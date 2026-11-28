@@ -1,17 +1,19 @@
 package net.yedili.guard;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Mesaj filtresi. Velocity'den bağımsızdır. Temizse null, değilse {kategori, detay} döner. */
+/**
+ * Mesaj filtresi. Velocity'den bağımsızdır.
+ * analyze(): temizse null, değilse {kategori, kural, eşleşen ifade}.
+ */
 public final class Filter {
     private Filter() {}
-
-    // Bu kelimeler mesajdan silinir (kendi domainini buraya ekle)
-    private static final String[] BEYAZ = {"yedilinetwork", "yedilimasa"};
 
     private static final String TLD = "com|net|org|xyz|live|me|gg|io|tr|biz|info|host|site|online|club|fun";
     private static final String PRE = "oyna|play|mc|join|craft|oyun|java|bedrock";
@@ -19,55 +21,121 @@ public final class Filter {
     private static final String LB = "(?<![a-z0-9çöıü])";
     private static final String LA = "(?![a-z0-9çöıü])";
 
-    private record Rule(String name, Pattern p) {}
+    private static final String[] BASE_WHITELIST = {"yedilinetwork", "yedilimasa", "yedili-network"};
 
-    private static final List<Rule> ADS = new ArrayList<>();
-    private static final List<Pattern> HOSTS = new ArrayList<>();
-    private static final List<Pattern> KP = new ArrayList<>();
-    private static final List<String> KW = new ArrayList<>();
-    private static final List<Pattern> SRV = new ArrayList<>();
-    private static final Pattern SRV_GUARD = Pattern.compile("[?]|(?<![a-z0-9])(degil|degildi|mi|mu|mı|not|isnt|never|dont|olmasin)(?![a-z0-9])");
-    private static final String[] GUCLU = {"orospu", "siktir", "sikerim", "sikeyim", "yarrak", "pezevenk", "fuck", "aminakoyim", "aminakoyayim", "amınakoy", "motherfuck"};
+    private static final String BASE_HOSTS = "aternos minehut falix falixnodes exaroton sparkedhost shockbyte bisecthosting scalacube apexhosting pebblehost nodecraft mcprohosting ngrok playit skymc mcsh keyubu rabisu saglamplay batihost";
+
+    private static final String BASE_BAD = "amk aq amq ananı anani piç göt gotunu gotune gotveren gotlek sik sikim sikeyim sikerim siktir sikik siker sikis yarak yarrak yarram kahpe ibne gavat yavsak oç gerizekalı gerizekali salak aptal serefsiz ezik dingil beyinsiz dangalak fuck fucking fucker fck shit bitch bastard asshole dumbass motherfucker nigger nigga faggot amcik amcık surtuk kaltak fahise tasak tassak dalyarak kancik kancık cunt whore slut pussy kys retard";
+
+    // bitişik/ayraçlı yazılsa da yakalanan uzun ve net küfürler
+    private static final String[] GUCLU = {"orospu", "siktir", "sikerim", "sikeyim", "siktim", "siktig", "yarrak", "yarrag",
+            "pezevenk", "fuck", "motherfuck", "aminakoyim", "aminakoyayim", "aminakoyarim", "aminakoydum", "amınakoy",
+            "amcik", "amcık", "dalyarak", "yavsak", "kahpe", "gotveren", "bitch", "asshole", "nigger"};
+
+    // sunucu aşağılama sözlükleri
+    private static final String[] TARGETS = {"sunucu", "sunucuyu", "sunucunun", "sunucusu", "sunucum", "sw", "skywars", "server", "serveri", "sv", "network"};
+    private static final String[] FILLERS = {"ck", "cok", "çok", "asiri", "asırı", "tam", "tamamen", "resmen", "gercekten", "gerçekten",
+            "iyice", "ciddi", "cidden", "artik", "artık", "hep", "sanki", "bence", "valla", "vallahi", "lan", "ya", "yaa", "bi", "bir",
+            "bu", "aralar", "suan", "simdi", "şimdi", "de", "da", "yine", "ayni", "is", "so", "very", "the", "a", "really", "total", "just", "too"};
+    private static final String[] NEGS = {"bok gibi", "boktan", "bok", "kotu", "kötu", "berbat", "rezil", "rezalet", "cop", "cöp", "çop", "çöp",
+            "igrenc", "igrenç", "sacma", "saçma", "fos", "cirkin", "çirkin", "kalitesiz", "mal gibi", "sucks", "suck", "trash", "garbage",
+            "awful", "terrible", "horrible", "shit", "worst", "kapatin", "kapatın", "kapansin"};
+    private static final String[] STAFF = {"adminler", "adminlar", "yetkililer", "moderatorler", "sahipler", "owner", "adminleri", "yetkilileri"};
+    private static final String[] STAFF_NEG = {"mal", "aptal", "salak", "gerizekalı", "gerizekali", "beyinsiz", "cahil", "haysiyetsiz",
+            "rezil", "çöp", "cop", "kotu", "kötu", "berbat", "sacma", "saçma", "ezik", "bok"};
+
+    private static final Pattern SRV_GUARD = Pattern.compile("[?]|(?<![a-z0-9])(degil|degildi|mi|mu|mı|not|isnt|never|dont|olmasin|olmaz)(?![a-z0-9])");
 
     private static final String SUP = "ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ";
     private static final String SC = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
     private static final String LAT = "abcdefghijklmnopqrstuvwxyz";
+    private static final String CYR = "аеорсхуіѕјкмт";
+    private static final String CYR_TO = "aeopcxyisjkmt";
 
-    static {
-        rule("ip", "(?<![0-9])[0-9]{1,3}( ?[.] ?[0-9]{1,3}){3}(?![0-9])");
-        rule("port", "[:](25[0-9]{3}|19132)(?![0-9])");
-        rule("domain", "(?<![a-z0-9])([a-z0-9][a-z0-9-]*[.])+(" + TLD + ")(?![a-z0-9])");
-        rule("domain (başlıklı)", "(?<![a-z0-9])(" + PRE + ")[.][a-z0-9-]{2,}[.][a-z]{2,6}(?![a-z0-9])");
-        rule("domain (noktasız)", "(?<![a-z0-9])(" + PRE + ")[ ,._*-]+(?!(" + STOP + ")([ ,._*-]|$))[a-z0-9-]{2,}[ ,._*-]+(com|net|org|xyz|tr|biz|info)(?![a-z0-9])");
-        rule("domain (noktasız)", "(?<![a-z0-9])(" + PRE + ")[ ,._*-]+(?!(" + STOP + ")([ ,._*-]|$))[a-z0-9-]{4,}[ ,._*-]+(me|gg|io|live)(?![a-z0-9])");
-        rule("com tr", "(?<![a-z0-9])[a-z0-9-]{3,}[ ._-]+(com|net|org|gen|web|biz)[ ._-]+tr(?![a-z0-9])");
-        rule("link", "(https?:|www[.])");
-        rule("davet", "(discord[ ._*-]{0,2}gg|discord[.]com/invite|dsc[ .]?gg|invite[ .]gg|t[.]me/|wa[.]me/|chat[.]whatsapp|whatsapp[.]com)");
+    private record Rule(String name, Pattern p) {}
 
-        for (String h : "aternos minehut falix falixnodes exaroton sparkedhost shockbyte bisecthosting scalacube apexhosting pebblehost nodecraft mcprohosting ngrok playit skymc mcsh keyubu rabisu saglamplay batihost".split(" ")) {
-            HOSTS.add(Pattern.compile(desen(h, 2)));
-        }
-
-        String kufur = "amk aq amq ananı anani piç göt gotunu gotune gotveren gotlek sik sikim sikeyim sikerim siktir sikik siker sikis yarak yarrak yarram kahpe ibne gavat yavsak oç gerizekalı gerizekali salak aptal serefsiz ezik dingil beyinsiz dangalak fuck fucking fucker fck shit bitch bastard asshole dumbass motherfucker nigger nigga faggot amcik amcık surtuk kaltak fahise tasak tassak dalyarak kancik kancık cunt whore slut pussy kys retard";
-        for (String w : kufur.split(" ")) {
-            KW.add(w);
-            KP.add(Pattern.compile(desen(w, w.length() < 3 ? 2 : 1)));
-        }
-
-        String hedef = "sunucu|sunucuyu|sunucunun|sunucusu|sw|skywars|server|sv|network|yedili[a-z]*";
-        String dolgu = "cok|çok|asiri|asırı|tam|bir|resmen|gercekten|gerçekten|iyice|ciddi|artik|artık|hep|is|so|very|the|a|really|total";
-        String neg = "bok gibi|boktan|bok|kotu|kötu|berbat|rezil|rezalet|cop|cöp|çop|çöp|igrenc|igrenç|sacma|saçma|sucks|suck|trash|garbage|awful|terrible|horrible|shit|worst|kapatin|kapatın|kapansin|kalitesiz";
-        String b = "(?<![a-z0-9çöı])";
-        String e = "(?![a-z0-9çöı])";
-        SRV.add(Pattern.compile(b + "(" + hedef + ")[ ]+((" + dolgu + ")[ ]+){0,2}(" + neg + ")" + e));
-        SRV.add(Pattern.compile(b + "(" + neg + ")[ ]+((" + dolgu + ")[ ]+)?(" + hedef + ")" + e));
-        String yetkili = "adminler|adminlar|yetkililer|moderatorler|sahipler|owner|adminleri|yetkilileri";
-        String negY = "mal|aptal|salak|gerizekalı|gerizekali|beyinsiz|cahil|haysiyetsiz|rezil|çöp|cop|kotu|kötu|berbat|sacma|saçma|ezik";
-        SRV.add(Pattern.compile(b + "(" + yetkili + ")[ ]+((" + dolgu + ")[ ]+){0,2}(" + negY + ")" + e));
+    private static final class Compiled {
+        final List<Rule> ads = new ArrayList<>();
+        final List<Pattern> hosts = new ArrayList<>();
+        final List<Pattern> kp = new ArrayList<>();
+        final List<String> kw = new ArrayList<>();
+        final List<Pattern> srv = new ArrayList<>();
+        final List<String> guclu = new ArrayList<>();
+        final List<String> whitelist = new ArrayList<>();
+        boolean adsOn = true, badOn = true, srvOn = true;
     }
 
-    private static void rule(String name, String regex) {
-        ADS.add(new Rule(name, Pattern.compile(regex)));
+    private static volatile Compiled C = build(List.of(), List.of(), List.of(), true, true, true);
+
+    /** Config'ten gelen ayarlarla filtreyi yeniden kurar (reload). */
+    public static void configure(Collection<String> whitelist, Collection<String> extraBad, Collection<String> extraHosts,
+                                 boolean ads, boolean bad, boolean srv) {
+        C = build(whitelist, extraBad, extraHosts, ads, bad, srv);
+    }
+
+    private static Compiled build(Collection<String> whitelist, Collection<String> extraBad, Collection<String> extraHosts,
+                                  boolean ads, boolean bad, boolean srv) {
+        Compiled c = new Compiled();
+        c.adsOn = ads;
+        c.badOn = bad;
+        c.srvOn = srv;
+        for (String w : BASE_WHITELIST) c.whitelist.add(w);
+        for (String w : whitelist) if (!w.isBlank()) c.whitelist.add(norm(w.trim()));
+
+        rule(c, "ip", "(?<![0-9])[0-9]{1,3}( ?[.] ?[0-9]{1,3}){3}(?![0-9])");
+        rule(c, "port", "[:](25[0-9]{3}|19132)(?![0-9])");
+        rule(c, "domain", "(?<![a-z0-9])([a-z0-9][a-z0-9-]*[.])+(" + TLD + ")(?![a-z0-9])");
+        rule(c, "domain (başlıklı)", "(?<![a-z0-9])(" + PRE + ")[.][a-z0-9-]{2,}[.][a-z]{2,6}(?![a-z0-9])");
+        rule(c, "domain (noktasız)", "(?<![a-z0-9])(" + PRE + ")[ ,._*-]+(?!(" + STOP + ")([ ,._*-]|$))[a-z0-9-]{2,}[ ,._*-]+(com|net|org|xyz|tr|biz|info)(?![a-z0-9])");
+        rule(c, "domain (noktasız)", "(?<![a-z0-9])(" + PRE + ")[ ,._*-]+(?!(" + STOP + ")([ ,._*-]|$))[a-z0-9-]{4,}[ ,._*-]+(me|gg|io|live)(?![a-z0-9])");
+        rule(c, "com tr", "(?<![a-z0-9])[a-z0-9-]{3,}[ ._-]+(com|net|org|gen|web|biz)[ ._-]+tr(?![a-z0-9])");
+        rule(c, "link", "(https?:|www[.])");
+        rule(c, "davet", "(discord[ ._*-]{0,2}gg|discord[.]com/invite|dsc[ .]?gg|invite[ .]gg|t[.]me/|wa[.]me/|chat[.]whatsapp|whatsapp[.]com)");
+
+        for (String h : BASE_HOSTS.split(" ")) c.hosts.add(Pattern.compile(desen(h, 2)));
+        for (String h : extraHosts) if (!h.isBlank()) c.hosts.add(Pattern.compile(desen(norm(h.trim()), 2)));
+
+        List<String> bads = new ArrayList<>(List.of(BASE_BAD.split(" ")));
+        for (String w : extraBad) if (!w.isBlank()) bads.add(norm(w.trim()));
+        for (String w : bads) {
+            c.kw.add(w);
+            c.kp.add(Pattern.compile(desen(w, w.length() < 3 ? 2 : 1)));
+        }
+        for (String g : GUCLU) c.guclu.add(g);
+
+        String b = "(?<![a-z0-9çöı])";
+        String e = "(?![a-z0-9çöı])";
+        String hedef = alt(TARGETS) + "|yedili[a-z]*";
+        String dolgu = alt(FILLERS);
+        String neg = alt(NEGS);
+        c.srv.add(Pattern.compile(b + "(" + hedef + ")[ ]+((" + dolgu + ")[ ]+){0,3}(" + neg + ")" + e));
+        c.srv.add(Pattern.compile(b + "(" + neg + ")[ ]+((" + dolgu + ")[ ]+){0,2}(" + hedef + ")" + e));
+        c.srv.add(Pattern.compile(b + "(" + alt(STAFF) + ")[ ]+((" + dolgu + ")[ ]+){0,3}(" + alt(STAFF_NEG) + ")" + e));
+        return c;
+    }
+
+    private static void rule(Compiled c, String name, String regex) {
+        c.ads.add(new Rule(name, Pattern.compile(regex)));
+    }
+
+    /** kelime listesini regex alternatifine çevirir (harf tekrarı serbest) */
+    private static String alt(String[] words) {
+        StringBuilder sb = new StringBuilder();
+        for (String w : words) {
+            if (sb.length() > 0) sb.append('|');
+            sb.append(rep(w));
+        }
+        return sb.toString();
+    }
+
+    private static String rep(String w) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < w.length(); i++) {
+            char ch = w.charAt(i);
+            if (ch == ' ') sb.append("[ ]+");
+            else sb.append(ch).append('+');
+        }
+        return sb.toString();
     }
 
     /** Kelimeden regex üretir (harf tekrarı + ayraç). mod 0: ayraç yok, 1: boşluk . _ * , -, 2: . _ * - */
@@ -81,22 +149,22 @@ public final class Filter {
         return sb.append(LA).toString();
     }
 
-    private static final String CYR = "аеорсхуіѕјкмт";
-    private static final String CYR_TO = "aeopcxyisjkmt";
-
     static String norm(String t) {
         t = Normalizer.normalize(t, Normalizer.Form.NFKC);
         t = t.replaceAll("[\\u200b-\\u200f\\u2060\\ufeff\\u00ad]", "");
-        t = t.replace("İ", "i").toLowerCase(java.util.Locale.ROOT);
+        t = t.replace("İ", "i").toLowerCase(Locale.ROOT);
         t = t.replace("ş", "s").replace("ğ", "g").replace("ü", "u");
         StringBuilder sb = new StringBuilder(t.length());
         for (int i = 0; i < t.length(); i++) {
-            char c = t.charAt(i);
-            int x = SUP.indexOf(c);
-            if (x < 0) x = SC.indexOf(c);
-            if (x >= 0) { sb.append(LAT.charAt(x)); continue; }
-            int y = CYR.indexOf(c);
-            sb.append(y >= 0 ? CYR_TO.charAt(y) : c);
+            char ch = t.charAt(i);
+            int x = SUP.indexOf(ch);
+            if (x < 0) x = SC.indexOf(ch);
+            if (x >= 0) {
+                sb.append(LAT.charAt(x));
+                continue;
+            }
+            int y = CYR.indexOf(ch);
+            sb.append(y >= 0 ? CYR_TO.charAt(y) : ch);
         }
         return sb.toString();
     }
@@ -113,36 +181,42 @@ public final class Filter {
 
     /** Temizse null; değilse {kategori, kural, eşleşen ifade}. */
     public static String[] analyze(String m) {
+        Compiled c = C;
         String s = norm(m);
         String a = s;
-        for (String b : BEYAZ) a = a.replace(b, "");
+        for (String b : c.whitelist) a = a.replace(b, "");
 
         // 1) REKLAM
-        String d = a.replace("(.)", ".").replace("[.]", ".").replace("(dot)", ".").replace(" nokta ", ".").replace(" dot ", ".");
-        for (Rule r : ADS) {
-            Matcher x = r.p().matcher(d);
-            if (x.find()) return hit("Reklam", r.name(), x);
-        }
-        for (Pattern h : HOSTS) {
-            Matcher x = h.matcher(a);
-            if (x.find()) return hit("Reklam", "host", x);
+        if (c.adsOn) {
+            String d = a.replace("(.)", ".").replace("[.]", ".").replace("(dot)", ".").replace(" nokta ", ".").replace(" dot ", ".");
+            for (Rule r : c.ads) {
+                Matcher x = r.p().matcher(d);
+                if (x.find()) return hit("Reklam", r.name(), x);
+            }
+            for (Pattern h : c.hosts) {
+                Matcher x = h.matcher(a);
+                if (x.find()) return hit("Reklam", "host", x);
+            }
         }
 
         // 2) KÜFÜR
-        String k = leet(a);
-        for (int i = 0; i < KP.size(); i++) {
-            Matcher x = KP.get(i).matcher(k);
-            if (x.find()) return hit("Küfür", KW.get(i), x);
-        }
-        String j = k.replaceAll("[ ._*,-]", "");
-        for (String g : GUCLU) {
-            if (j.contains(g)) return new String[]{"Küfür", g, g};
+        if (c.badOn) {
+            String k = leet(a);
+            for (int i = 0; i < c.kp.size(); i++) {
+                Matcher x = c.kp.get(i).matcher(k);
+                if (x.find()) return hit("Küfür", c.kw.get(i), x);
+            }
+            String j = k.replaceAll("[ ._*,-]", "");
+            for (String g : c.guclu) {
+                if (j.contains(g)) return new String[]{"Küfür", g, g};
+            }
         }
 
         // 3) SUNUCU / YETKİLİ AŞAĞILAMA
-        if (!SRV_GUARD.matcher(s).find()) {
-            for (int i = 0; i < SRV.size(); i++) {
-                Matcher x = SRV.get(i).matcher(s);
+        if (c.srvOn && !SRV_GUARD.matcher(s).find()) {
+            String s2 = s.replaceAll("[^a-z0-9çöı ]+", " ").replaceAll(" +", " ").trim();
+            for (int i = 0; i < c.srv.size(); i++) {
+                Matcher x = c.srv.get(i).matcher(s2);
                 if (x.find()) return hit("Sunucu Aşağılama", "kalıp " + (i + 1), x);
             }
         }

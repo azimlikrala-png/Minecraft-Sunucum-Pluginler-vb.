@@ -2,6 +2,8 @@ package net.yedili.guard;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.text.Normalizer;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Mesaj filtresi. Velocity'den bağımsızdır. Temizse null, değilse {kategori, detay} döner. */
@@ -34,7 +36,7 @@ public final class Filter {
     static {
         rule("ip", "(?<![0-9])[0-9]{1,3}( ?[.] ?[0-9]{1,3}){3}(?![0-9])");
         rule("port", "[:](25[0-9]{3}|19132)(?![0-9])");
-        rule("domain", "(?<![a-z0-9])[a-z0-9][a-z0-9-]*[.](" + TLD + ")(?![a-z0-9])");
+        rule("domain", "(?<![a-z0-9])([a-z0-9][a-z0-9-]*[.])+(" + TLD + ")(?![a-z0-9])");
         rule("domain (başlıklı)", "(?<![a-z0-9])(" + PRE + ")[.][a-z0-9-]{2,}[.][a-z]{2,6}(?![a-z0-9])");
         rule("domain (noktasız)", "(?<![a-z0-9])(" + PRE + ")[ ,._*-]+(?!(" + STOP + ")([ ,._*-]|$))[a-z0-9-]{2,}[ ,._*-]+(com|net|org|xyz|tr|biz|info)(?![a-z0-9])");
         rule("domain (noktasız)", "(?<![a-z0-9])(" + PRE + ")[ ,._*-]+(?!(" + STOP + ")([ ,._*-]|$))[a-z0-9-]{4,}[ ,._*-]+(me|gg|io|live)(?![a-z0-9])");
@@ -46,7 +48,7 @@ public final class Filter {
             HOSTS.add(Pattern.compile(desen(h, 2)));
         }
 
-        String kufur = "amk aq amq ananı anani piç göt gotunu gotune gotveren gotlek sik sikim sikeyim sikerim siktir sikik siker sikis yarak yarrak yarram kahpe ibne gavat yavsak oç gerizekalı gerizekali salak aptal serefsiz ezik dingil beyinsiz dangalak fuck fucking fucker fck shit bitch bastard asshole dumbass motherfucker nigger nigga faggot";
+        String kufur = "amk aq amq ananı anani piç göt gotunu gotune gotveren gotlek sik sikim sikeyim sikerim siktir sikik siker sikis yarak yarrak yarram kahpe ibne gavat yavsak oç gerizekalı gerizekali salak aptal serefsiz ezik dingil beyinsiz dangalak fuck fucking fucker fck shit bitch bastard asshole dumbass motherfucker nigger nigga faggot amcik amcık surtuk kaltak fahise tasak tassak dalyarak kancik kancık cunt whore slut pussy kys retard";
         for (String w : kufur.split(" ")) {
             KW.add(w);
             KP.add(Pattern.compile(desen(w, w.length() < 3 ? 2 : 1)));
@@ -54,11 +56,14 @@ public final class Filter {
 
         String hedef = "sunucu|sunucuyu|sunucunun|sunucusu|sw|skywars|server|sv|network|yedili[a-z]*";
         String dolgu = "cok|çok|asiri|asırı|tam|bir|resmen|gercekten|gerçekten|iyice|ciddi|artik|artık|hep|is|so|very|the|a|really|total";
-        String neg = "bok gibi|boktan|bok|kotu|kötu|berbat|rezil|rezalet|cop|cöp|çop|çöp|igrenc|igrenç|sacma|saçma|sucks|suck|trash|garbage|awful|terrible|horrible|shit|worst|kapatin|kapatın|kapansin";
+        String neg = "bok gibi|boktan|bok|kotu|kötu|berbat|rezil|rezalet|cop|cöp|çop|çöp|igrenc|igrenç|sacma|saçma|sucks|suck|trash|garbage|awful|terrible|horrible|shit|worst|kapatin|kapatın|kapansin|kalitesiz";
         String b = "(?<![a-z0-9çöı])";
         String e = "(?![a-z0-9çöı])";
         SRV.add(Pattern.compile(b + "(" + hedef + ")[ ]+((" + dolgu + ")[ ]+){0,2}(" + neg + ")" + e));
         SRV.add(Pattern.compile(b + "(" + neg + ")[ ]+((" + dolgu + ")[ ]+)?(" + hedef + ")" + e));
+        String yetkili = "adminler|adminlar|yetkililer|moderatorler|sahipler|owner|adminleri|yetkilileri";
+        String negY = "mal|aptal|salak|gerizekalı|gerizekali|beyinsiz|cahil|haysiyetsiz|rezil|çöp|cop|kotu|kötu|berbat|sacma|saçma|ezik";
+        SRV.add(Pattern.compile(b + "(" + yetkili + ")[ ]+((" + dolgu + ")[ ]+){0,2}(" + negY + ")" + e));
     }
 
     private static void rule(String name, String regex) {
@@ -76,7 +81,12 @@ public final class Filter {
         return sb.append(LA).toString();
     }
 
+    private static final String CYR = "аеорсхуіѕјкмт";
+    private static final String CYR_TO = "aeopcxyisjkmt";
+
     static String norm(String t) {
+        t = Normalizer.normalize(t, Normalizer.Form.NFKC);
+        t = t.replaceAll("[\\u200b-\\u200f\\u2060\\ufeff\\u00ad]", "");
         t = t.replace("İ", "i").toLowerCase(java.util.Locale.ROOT);
         t = t.replace("ş", "s").replace("ğ", "g").replace("ü", "u");
         StringBuilder sb = new StringBuilder(t.length());
@@ -84,7 +94,9 @@ public final class Filter {
             char c = t.charAt(i);
             int x = SUP.indexOf(c);
             if (x < 0) x = SC.indexOf(c);
-            sb.append(x >= 0 ? LAT.charAt(x) : c);
+            if (x >= 0) { sb.append(LAT.charAt(x)); continue; }
+            int y = CYR.indexOf(c);
+            sb.append(y >= 0 ? CYR_TO.charAt(y) : c);
         }
         return sb.toString();
     }
@@ -93,6 +105,13 @@ public final class Filter {
         return a.replace('0', 'o').replace('1', 'i').replace('3', 'e').replace('@', 'a').replace('$', 's');
     }
 
+    private static String[] hit(String kat, String kural, Matcher m) {
+        String g = m.group().trim();
+        if (g.length() > 40) g = g.substring(0, 40);
+        return new String[]{kat, kural, g};
+    }
+
+    /** Temizse null; değilse {kategori, kural, eşleşen ifade}. */
     public static String[] analyze(String m) {
         String s = norm(m);
         String a = s;
@@ -101,26 +120,30 @@ public final class Filter {
         // 1) REKLAM
         String d = a.replace("(.)", ".").replace("[.]", ".").replace("(dot)", ".").replace(" nokta ", ".").replace(" dot ", ".");
         for (Rule r : ADS) {
-            if (r.p().matcher(d).find()) return new String[]{"Reklam", r.name()};
+            Matcher x = r.p().matcher(d);
+            if (x.find()) return hit("Reklam", r.name(), x);
         }
         for (Pattern h : HOSTS) {
-            if (h.matcher(a).find()) return new String[]{"Reklam", "host"};
+            Matcher x = h.matcher(a);
+            if (x.find()) return hit("Reklam", "host", x);
         }
 
         // 2) KÜFÜR
         String k = leet(a);
         for (int i = 0; i < KP.size(); i++) {
-            if (KP.get(i).matcher(k).find()) return new String[]{"Küfür", KW.get(i)};
+            Matcher x = KP.get(i).matcher(k);
+            if (x.find()) return hit("Küfür", KW.get(i), x);
         }
         String j = k.replaceAll("[ ._*,-]", "");
         for (String g : GUCLU) {
-            if (j.contains(g)) return new String[]{"Küfür", g};
+            if (j.contains(g)) return new String[]{"Küfür", g, g};
         }
 
-        // 3) SUNUCU AŞAĞILAMA
+        // 3) SUNUCU / YETKİLİ AŞAĞILAMA
         if (!SRV_GUARD.matcher(s).find()) {
             for (int i = 0; i < SRV.size(); i++) {
-                if (SRV.get(i).matcher(s).find()) return new String[]{"Sunucu Aşağılama", "kalıp " + (i + 1)};
+                Matcher x = SRV.get(i).matcher(s);
+                if (x.find()) return hit("Sunucu Aşağılama", "kalıp " + (i + 1), x);
             }
         }
         return null;

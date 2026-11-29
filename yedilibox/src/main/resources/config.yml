@@ -47,3 +47,146 @@ resource-pack:
   send-on-join: true
   force: false
   url: "https://github.com/azimlikrala-png/Minecraft-Sunucum-Pluginler-vb./releases/download/box-son-surum/YediliBox-Pack.zip"
+
+# ---------------- Oyuncu seviyesi (/seviye) ----------------
+player:
+  max-level: 100
+  level-base: 50          # seviye L icin toplam XP = base * (L-1) * L / 2
+  xp-per-kill: 25
+  xp-per-minute: 1        # oynama suresi XP'si
+  death-xp-loss-pvp: 20   # oyuncu tarafindan oldurulunce kaybedilen XP (seviye dusebilir)
+  death-xp-loss: 10       # diger olumlerde kaybedilen XP
+
+# ---------------- Para ----------------
+money:
+  levelup-per-level: 100  # seviye atlayinca: yeni seviye x bu kadar para
+  kill-base: 50
+  kill-per-victim-level: 2
+
+# ---------------- Kill farm korumasi ----------------
+farm:
+  window-minutes: 60      # ayni kisiyi bu surede tekrar oldurme sayilir
+  drop-per-repeat: 0.5    # her tekrarda odul %50 azalir (2. kill %50, 3. kill 0). Ayni IP = 0
+
+# ---------------- Aletler ----------------
+tools:
+  pickaxe-haste-per-level: 0.4   # kazma hizi: haste = min(max, level*bu) (buzul +1)
+  pickaxe-haste-max: 5
+
+# ---------------- Ek guclar (market / depo / GUI) ----------------
+# type: hit-effect | hit-fire | lifesteal | bonus-damage | lightning | self-effect
+# applies: weapon | tool | armor | all  veya tur adi (sword, pickaxe, helmet ...)
+# effect: potion adi (poison, slowness, wither, speed, haste, night_vision, jump_boost, fire_resistance, resistance, water_breathing)
+powers:
+  zehir_dokunusu:
+    name: "Zehir Dokunuşu"
+    desc: "Vurunca hedefi 4 sn zehirler."
+    type: hit-effect
+    effect: poison
+    seconds: 4
+    amplifier: 0
+    price: 500
+    applies: [weapon]
+  buz_dokunusu:
+    name: "Buz Dokunuşu"
+    desc: "Vurunca hedefi 3 sn yavaşlatır."
+    type: hit-effect
+    effect: slowness
+    seconds: 3
+    amplifier: 1
+    price: 500
+    applies: [weapon]
+  wither_dokunusu:
+    name: "Çürütme"
+    desc: "Vurunca hedefe wither verir."
+    type: hit-effect
+    effect: wither
+    seconds: 3
+    amplifier: 0
+    price: 1200
+    applies: [weapon]
+  alev_dokunusu:
+    name: "Alev Dokunuşu"
+    desc: "Vurunca hedefi 4 sn yakar."
+    type: hit-fire
+    seconds: 4
+    price: 600
+    applies: [weapon]
+  can_calma:
+    name: "Can Çalma"
+    desc: "Her vuruşta 0.5 kalp can yeniler."
+    type: lifesteal
+    amount: 1.0
+    price: 1500
+    applies: [weapon]
+  hasar_artisi:
+    name: "Hasar Artışı"
+    desc: "Verdiğin hasarı %10 artırır."
+    type: bonus-damage
+    amount: 0.10
+    price: 2500
+    applies: [weapon]
+  yildirim:
+    name: "Yıldırım"
+    desc: "Vurunca %15 şansla yıldırım düşer."
+    type: lightning
+    chance: 0.15
+    amount: 4
+    price: 4000
+    applies: [weapon]
+  hiz_kosusu:
+    name: "Hız Koşusu"
+    desc: "Takılıyken hız verir."
+    type: self-effect
+    effect: speed
+    amplifier: 0
+    price: 800
+    applies: [armor, tool]
+  hizli_kazma:
+    name: "Hızlı Kazma"
+    desc: "Elde tutarken kazma hızını artırır."
+    type: self-effect
+    effect: haste
+    amplifier: 1
+    price: 1000
+    applies: [tool]
+  gece_gorusu:
+    name: "Gece Görüşü"
+    desc: "Takılıyken karanlıkta görürsün."
+    type: self-effect
+    effect: night_vision
+    amplifier: 0
+    price: 600
+    applies: [armor, tool]
+  ziplama:
+    name: "Zıplama"
+    desc: "Takılıyken daha yükseğe zıplarsın."
+    type: self-effect
+    effect: jump_boost
+    amplifier: 1
+    price: 800
+    applies: [armor]
+  ates_korumasi:
+    name: "Ateş Koruması"
+    desc: "Takılıyken ateş direnci verir."
+    type: self-effect
+    effect: fire_resistance
+    amplifier: 0
+    price: 900
+    applies: [armor, tool]
+  direnc:
+    name: "Direnç"
+    desc: "Takılıyken aldığın hasarı azaltır."
+    type: self-effect
+    effect: resistance
+    amplifier: 0
+    price: 3000
+    applies: [armor]
+  su_nefesi:
+    name: "Su Nefesi"
+    desc: "Takılıyken suda nefes alırsın."
+    type: self-effect
+    effect: water_breathing
+    amplifier: 0
+    price: 500
+    applies: [armor]

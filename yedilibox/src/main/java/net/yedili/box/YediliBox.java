@@ -4,7 +4,9 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -16,6 +18,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.DragonFireball;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -25,15 +28,25 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.FurnaceRecipe;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.RecipeChoice;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
@@ -45,6 +58,7 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -53,7 +67,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class YediliBox extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
-    private NamespacedKey xpKey, projKey;
+    private NamespacedKey xpKey, projKey, powKey;
     private final Map<String, Long> cd = new HashMap<>();
     private final Map<UUID, Long> frozen = new HashMap<>();
     private final Random rnd = new Random();
@@ -62,18 +76,39 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     private String prefix = "";
     private String packSha1 = "";
     private UUID packId = UUID.randomUUID();
+    private boolean busy; // ic ice hasar donguyu engeller
+    private Map<Material, ItemStack> smelt;
+    Data data;
+    final Powers powers = new Powers();
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         xpKey = new NamespacedKey(this, "xp");
         projKey = new NamespacedKey(this, "proj");
+        powKey = new NamespacedKey(this, "power");
+        getDataFolder().mkdirs();
+        data = new Data(getDataFolder());
+        data.load();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        getCommand("yedilibox").setExecutor(this);
-        getCommand("yedilibox").setTabCompleter(this);
+        for (String c : List.of("yedilibox", "seviye", "para")) {
+            getCommand(c).setExecutor(this);
+            getCommand(c).setTabCompleter(this);
+        }
         Bukkit.getScheduler().runTaskTimer(this, this::tick, 40L, 20L);
-        getLogger().info("YediliBox hazir: " + Items.ALL.size() + " esya.");
+        Bukkit.getScheduler().runTaskTimer(this, this::minute, 1200L, 1200L);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> data.save(), 6000L, 6000L);
+        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
+            new Papi(this).register();
+            getLogger().info("PlaceholderAPI bulundu: %yedili_...% yer tutucular hazir.");
+        }
+        getLogger().info("YediliBox hazir: " + Items.ALL.size() + " esya, " + powers.all.size() + " ek guc.");
+    }
+
+    @Override
+    public void onDisable() {
+        if (data != null) data.save();
     }
 
     private void loadAll() {
@@ -86,6 +121,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         List<Integer> l = c.getIntegerList("level-xp");
         if (l.isEmpty()) l = List.of(0, 40, 120, 260, 480, 800, 1300, 2000, 3000, 4500);
         lv = l.stream().mapToInt(Integer::intValue).toArray();
+        powers.load(c);
         try (InputStream in = getResource("YediliBox-Pack.zip")) {
             if (in != null) {
                 byte[] b = in.readAllBytes();
@@ -100,8 +136,8 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
     }
 
-    // ------------------------------------------------------------ yardimcilar
-    private void msg(CommandSender s, String text) { s.sendMessage(Items.deco(prefix + text)); }
+    // ================================================================ yardimcilar
+    void msg(CommandSender s, String text) { s.sendMessage(Items.deco(prefix + text)); }
 
     private boolean off(Location loc) {
         World w = loc.getWorld();
@@ -120,6 +156,20 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     private long secs(double s) { return (long) (s * 1000); }
 
+    private PotionEffectType eff(String name) {
+        return PotionEffectType.getByKey(NamespacedKey.minecraft(name.toLowerCase(Locale.ROOT)));
+    }
+
+    private void passive(Player p, PotionEffectType t, int amp, int ticks) {
+        if (t != null) p.addPotionEffect(new PotionEffect(t, ticks, Math.max(0, amp), true, false, false));
+    }
+
+    private void damage(LivingEntity v, double amt, Player src) {
+        busy = true;
+        try { v.damage(amt, src); } finally { busy = false; }
+    }
+
+    // ================================================================ esya seviyesi / lore
     private int levelOf(int xp) {
         int n = 0;
         for (int t : lv) if (xp >= t) n++;
@@ -133,31 +183,140 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     private int levelOf(ItemStack it) { return levelOf(xpOf(it)); }
 
-    private void writeXp(ItemStack it, int xp) {
+    Powers.Def extraOf(ItemStack it) {
+        if (it == null || !it.hasItemMeta()) return null;
+        String id = it.getItemMeta().getPersistentDataContainer().get(powKey, PersistentDataType.STRING);
+        return id == null ? null : powers.all.get(id);
+    }
+
+    private int pickHaste(YItem y, int L) {
+        FileConfiguration c = getConfig();
+        double per = c.getDouble("tools.pickaxe-haste-per-level", 0.4);
+        int max = c.getInt("tools.pickaxe-haste-max", 5);
+        int bonus = y.theme().equals("buzul") ? 1 : 0;
+        return Math.min(max, (int) (per * L) + bonus);
+    }
+
+    /** Esyanin lore'unu bastan kurar (guc aciklamasi, ek guc, seviye). */
+    void rebuildLore(ItemStack it) {
+        YItem y = YItem.of(it);
+        if (y == null) return;
         ItemMeta m = it.getItemMeta();
-        m.getPersistentDataContainer().set(xpKey, PersistentDataType.INTEGER, xp);
-        int L = levelOf(xp);
-        List<Component> lore = m.lore() == null ? new ArrayList<>() : new ArrayList<>(m.lore());
-        lore.removeIf(c -> PlainTextComponentSerializer.plainText().serialize(c).startsWith("Seviye"));
+        int xp = xpOf(it), L = levelOf(xp);
+        String[] th = Items.THEMES.get(y.theme());
+        String[] d = Items.desc(y.theme(), y.kind());
+        List<Component> lore = new ArrayList<>();
+        lore.add(Items.deco(th[1] + th[0] + " serisi &8- &7YediliNETWORK"));
+        lore.add(Items.deco(""));
+        lore.add(Items.deco("&6⚔ Ana Güç: &e" + d[0]));
+        for (int i = 1; i < d.length; i++) lore.add(Items.deco("&7  " + d[i]));
+        lore.add(Items.deco(""));
+        Powers.Def ex = extraOf(it);
+        lore.add(Items.deco("&d✦ Ek Güç: &f" + (ex == null ? "Yok &8(/seviye ile tak)" : ex.name())));
+        if (ex != null) lore.add(Items.deco("&7  " + ex.desc()));
+        lore.add(Items.deco(""));
         String next = L < lv.length ? String.valueOf(lv[L]) : "MAX";
         lore.add(Items.deco("&7Seviye: &e" + L + " &8(" + xp + "/" + next + ")"));
+        if (y.kind().equals("pickaxe")) lore.add(Items.deco("&7Kazma Hızı: &eHaste " + (pickHaste(y, L) + 1)));
         m.lore(lore);
         it.setItemMeta(m);
     }
 
-    /** Esyaya XP ekler; level atladiysa oyuncuya haber verir. */
+    private void writeXp(ItemStack it, int xp) {
+        ItemMeta m = it.getItemMeta();
+        m.getPersistentDataContainer().set(xpKey, PersistentDataType.INTEGER, xp);
+        it.setItemMeta(m);
+        rebuildLore(it);
+    }
+
     private void addXp(ItemStack it, int amt, Player p) {
         if (it == null || amt <= 0 || YItem.of(it) == null) return;
         int before = levelOf(it), xp = xpOf(it) + amt;
         writeXp(it, xp);
         int after = levelOf(xp);
         if (after > before && p != null) {
-            msg(p, "&a&lSEVİYE ATLADIN! &7Eşyan artık &eSeviye " + after + "&7!");
+            msg(p, "&a&lEŞYA SEVİYE ATLADI! &7Eşyan artık &eSeviye " + after + "&7!");
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
         }
     }
 
-    // ------------------------------------------------------------ set bonusu
+    // ================================================================ oyuncu seviyesi / para
+    int playerLevel(long xp) {
+        int max = getConfig().getInt("player.max-level", 100);
+        long base = getConfig().getLong("player.level-base", 50);
+        int L = 1;
+        while (L < max && xp >= base * (long) L * (L + 1) / 2) L++;
+        return L;
+    }
+
+    long xpForLevel(int L) {
+        return getConfig().getLong("player.level-base", 50) * (long) (L - 1) * L / 2;
+    }
+
+    void addPlayerXp(Player p, long delta) {
+        Data.PD d = data.get(p.getUniqueId());
+        int before = playerLevel(d.xp);
+        d.xp = Math.max(0, d.xp + delta);
+        int after = playerLevel(d.xp);
+        if (after > before) {
+            long coins = (long) after * getConfig().getLong("money.levelup-per-level", 100);
+            d.coins += coins;
+            msg(p, "&a&lSEVİYE ATLADIN! &7Seviye &e" + after + " &8| &6+" + Data.fmt(coins) + " para");
+            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
+        } else if (after < before) {
+            msg(p, "&c&lSEVİYE DÜŞTÜN! &7Seviye &e" + after);
+        }
+    }
+
+    private void minute() {
+        long xp = getConfig().getLong("player.xp-per-minute", 1);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            data.get(p.getUniqueId()).playMin++;
+            if (xp > 0) addPlayerXp(p, xp);
+        }
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent e) {
+        Player v = e.getEntity();
+        FileConfiguration c = getConfig();
+        Data.PD vd = data.get(v.getUniqueId());
+        vd.deaths++;
+        Player k = v.getKiller();
+        boolean pvp = k != null && !k.getUniqueId().equals(v.getUniqueId());
+        addPlayerXp(v, -(pvp ? c.getLong("player.death-xp-loss-pvp", 20) : c.getLong("player.death-xp-loss", 10)));
+        if (!pvp) return;
+        Data.PD kd = data.get(k.getUniqueId());
+        kd.kills++;
+        // kill farm korumasi
+        double mult = 1.0;
+        String why = null;
+        if (k.getAddress() != null && v.getAddress() != null
+                && k.getAddress().getAddress().equals(v.getAddress().getAddress())) { mult = 0; why = "aynı IP"; }
+        long now = System.currentTimeMillis();
+        long win = secs(c.getDouble("farm.window-minutes", 60) * 60);
+        List<Long> rec = kd.recent.computeIfAbsent(v.getUniqueId(), x -> new ArrayList<>());
+        rec.removeIf(t -> now - t > win);
+        double drop = c.getDouble("farm.drop-per-repeat", 0.5);
+        mult *= Math.max(0, 1 - drop * rec.size());
+        if (rec.size() > 0 && why == null && mult <= 0) why = "aynı kişiyi tekrar tekrar öldürdün";
+        rec.add(now);
+        if (mult <= 0) {
+            msg(k, "&c✖ &7Ödül yok: &e" + (why == null ? "kill farmı" : why) + "&7.");
+            return;
+        }
+        long xp = Math.round(c.getLong("player.xp-per-kill", 25) * mult);
+        long vl = playerLevel(vd.xp);
+        long coins = Math.round((c.getLong("money.kill-base", 50) + c.getLong("money.kill-per-victim-level", 2) * vl) * mult);
+        kd.coins += coins;
+        addPlayerXp(k, xp);
+        msg(k, "&a✔ &7Kill ödülü: &b+" + xp + " XP &8| &6+" + Data.fmt(coins) + " para" + (mult < 1 ? " &8(tekrar: %" + Math.round(mult * 100) + ")" : ""));
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) { Bukkit.getScheduler().runTaskAsynchronously(this, () -> data.save()); }
+
+    // ================================================================ set bonusu
     private record SetInfo(String theme, int pieces) {}
 
     private SetInfo setOf(Player p) {
@@ -178,7 +337,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         return s != null && s.pieces() >= 4 && s.theme().equals(theme);
     }
 
-    // ------------------------------------------------------------ hasar
+    // ================================================================ hasar
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player p)) return;
@@ -218,6 +377,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent e) {
+        if (busy) return;
         if (!(e.getEntity() instanceof LivingEntity v)) return;
         LivingEntity attacker = null;
         if (e.getDamager() instanceof LivingEntity le) attacker = le;
@@ -225,7 +385,6 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (attacker == null) return;
         if (off(v.getLocation()) || off(attacker.getLocation())) return;
 
-        // 1) Zirh tepkisi (dikenli): zirhli kisiye vuran yanar / zehirlenir / yavaslar
         if (v instanceof Player vp) {
             SetInfo s = setOf(vp);
             if (s != null && s.pieces() >= 4 && attacker != v) {
@@ -237,37 +396,46 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             }
         }
 
-        // 2) Silah gucu (sadece dogrudan oyuncu vurusu)
         if (!(e.getDamager() instanceof Player a)) return;
         ItemStack hand = a.getInventory().getItemInMainHand();
         YItem y = YItem.of(hand);
         if (y == null || !y.weapon()) return;
         int L = levelOf(hand);
-        hitPower(a, v, y, L, e);
+        switch (y.kind()) {
+            case "sword" -> swordHit(a, v, y.theme(), L, e);
+            case "mace" -> maceHit(a, v, y.theme(), L, e);
+            case "axe" -> axeHit(a, v, y.theme(), L, e);
+            case "trident" -> tridentHit(a, v, y.theme(), L, e);
+            case "spear" -> {
+                switch (y.theme()) {
+                    case "venom" -> v.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 40, 0));
+                    case "buzul" -> v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 0));
+                    default -> v.setFireTicks(40);
+                }
+            }
+            default -> { }
+        }
+        extraHit(a, v, hand, e);
         addXp(hand, v instanceof Player ? getConfig().getInt("xp.hit-player", 3) : getConfig().getInt("xp.hit-mob", 1), a);
         a.getInventory().setItemInMainHand(hand);
     }
 
-    private void hitPower(Player a, LivingEntity v, YItem y, int L, EntityDamageByEntityEvent e) {
+    // ---- kilic
+    private void swordHit(Player a, LivingEntity v, String theme, int L, EntityDamageByEntityEvent e) {
         FileConfiguration c = getConfig();
-        switch (y.theme()) {
+        switch (theme) {
             case "venom" -> {
                 v.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 40 + L * 10, Math.min(2, L / 4)));
                 if (L >= 3) v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 0));
                 if (L >= 6) v.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60, 0));
-                if (L >= 9) {
-                    double max = a.getAttribute(Attribute.MAX_HEALTH).getValue();
-                    a.setHealth(Math.min(max, a.getHealth() + 1.0));
-                }
+                if (L >= 9) a.setHealth(Math.min(a.getAttribute(Attribute.MAX_HEALTH).getValue(), a.getHealth() + 1.0));
                 double chance = c.getDouble("venom.blast-chance", 0.20) + 0.03 * L;
-                long cdm = secs(c.getDouble("venom.blast-cooldown", 9.0));
-                if (rnd.nextDouble() < chance && cool(a, "blast", cdm)) blast(a, v, L);
+                if (rnd.nextDouble() < chance && cool(a, "blast", secs(c.getDouble("venom.blast-cooldown", 9.0)))) blast(a, v, L);
             }
             case "buzul" -> {
                 v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60 + L * 10, 1));
                 double fcd = Math.max(8.0, c.getDouble("buzul.freeze-cooldown", 20.0) - L);
-                if (cool(a, "freeze", secs(fcd)))
-                    freeze(v, (int) ((c.getDouble("buzul.freeze-seconds", 5.0) + 0.2 * L) * 20), a);
+                if (cool(a, "freeze", secs(fcd))) freeze(v, (int) ((c.getDouble("buzul.freeze-seconds", 5.0) + 0.2 * L) * 20), a);
                 if (L >= 7 && isFrozen(v)) e.setDamage(e.getDamage() * 1.2);
             }
             default -> {
@@ -295,7 +463,114 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
     }
 
-    // ------------------------------------------------------------ donma
+    // ---- gurz: havadan dalis
+    private void maceHit(Player a, LivingEntity v, String theme, int L, EntityDamageByEntityEvent e) {
+        double fall = a.getFallDistance();
+        if (fall < 1.5 || !cool(a, "smash", 1500)) return;
+        e.setDamage(e.getDamage() + L * 0.7 + fall * 0.4);
+        double r = 3 + L * 0.2;
+        Location at = v.getLocation();
+        World w = at.getWorld();
+        switch (theme) {
+            case "venom" -> {
+                w.playSound(at, Sound.ENTITY_WARDEN_ANGRY, 0.9f, 1.3f);
+                w.playSound(at, Sound.ENTITY_SPIDER_AMBIENT, 1f, 0.5f);
+                w.spawnParticle(Particle.WITCH, at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.15);
+            }
+            case "buzul" -> {
+                w.playSound(at, Sound.BLOCK_GLASS_BREAK, 1f, 0.5f);
+                w.spawnParticle(Particle.SNOWFLAKE, at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.1);
+            }
+            default -> {
+                w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 0.8f);
+                w.spawnParticle(Particle.FLAME, at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.1);
+            }
+        }
+        for (Entity n : w.getNearbyEntities(at, r, r, r)) {
+            if (!(n instanceof LivingEntity le) || n == a) continue;
+            if (n instanceof Player np && off(np.getLocation())) continue;
+            switch (theme) {
+                case "venom" -> {
+                    le.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 60 + L * 10, 1));
+                    if (L >= 5) le.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60, 0));
+                }
+                case "buzul" -> freeze(le, 40 + L * 4, a);
+                default -> le.setFireTicks(80 + L * 10);
+            }
+        }
+        a.setFallDistance(0f);
+    }
+
+    // ---- balta
+    private void axeHit(Player a, LivingEntity v, String theme, int L, EntityDamageByEntityEvent e) {
+        switch (theme) {
+            case "venom" -> {
+                v.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60 + L * 5, 0));
+                e.setDamage(e.getDamage() * (1 + 0.02 * L));
+            }
+            case "buzul" -> {
+                if (v.hasPotionEffect(PotionEffectType.SLOWNESS) || isFrozen(v)) e.setDamage(e.getDamage() * (1.25 + 0.02 * L));
+                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 0));
+            }
+            default -> {
+                v.setFireTicks(60);
+                for (Entity n : v.getNearbyEntities(2.5, 1.5, 2.5)) {
+                    if (!(n instanceof LivingEntity le) || n == a) continue;
+                    le.setFireTicks(60);
+                    damage(le, 2 + L * 0.4, a);
+                }
+            }
+        }
+    }
+
+    // ---- trident
+    private void tridentHit(Player a, LivingEntity v, String theme, int L, EntityDamageByEntityEvent e) {
+        switch (theme) {
+            case "venom" -> {
+                Vector pull = a.getLocation().toVector().subtract(v.getLocation().toVector());
+                if (pull.lengthSquared() > 0.01) v.setVelocity(pull.normalize().multiply(0.9).setY(0.3));
+                v.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 60 + L * 8, 0));
+            }
+            case "buzul" -> {
+                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1));
+                for (Entity n : v.getNearbyEntities(3, 2, 3))
+                    if (n instanceof LivingEntity le && n != a) le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1));
+                v.getWorld().spawnParticle(Particle.SNOWFLAKE, v.getLocation().add(0, 1, 0), 30, 1.5, 0.5, 1.5, 0.02);
+            }
+            default -> {
+                if (cool(a, "bolt", 3000)) {
+                    v.getWorld().strikeLightningEffect(v.getLocation());
+                    e.setDamage(e.getDamage() + 2 + L * 0.5);
+                    v.setFireTicks(60);
+                }
+            }
+        }
+    }
+
+    // ---- ek guc (hit)
+    private void extraHit(Player a, LivingEntity v, ItemStack it, EntityDamageByEntityEvent e) {
+        Powers.Def pd = extraOf(it);
+        if (pd == null) return;
+        switch (pd.type()) {
+            case "hit-effect" -> {
+                PotionEffectType t = eff(pd.effect());
+                if (t != null && rnd.nextDouble() < pd.chance())
+                    v.addPotionEffect(new PotionEffect(t, (int) (pd.seconds() * 20), pd.amp()));
+            }
+            case "hit-fire" -> v.setFireTicks((int) (pd.seconds() * 20));
+            case "lifesteal" -> a.setHealth(Math.min(a.getAttribute(Attribute.MAX_HEALTH).getValue(), a.getHealth() + pd.amount()));
+            case "bonus-damage" -> e.setDamage(e.getDamage() * (1 + pd.amount()));
+            case "lightning" -> {
+                if (rnd.nextDouble() < pd.chance() && cool(a, "xbolt", 3000)) {
+                    v.getWorld().strikeLightningEffect(v.getLocation());
+                    damage(v, pd.amount(), a);
+                }
+            }
+            default -> { }
+        }
+    }
+
+    // ================================================================ donma
     private boolean isFrozen(LivingEntity v) {
         if (v instanceof Player p) {
             Long u = frozen.get(p.getUniqueId());
@@ -326,7 +601,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (e.hasChangedPosition()) e.setCancelled(true);
     }
 
-    // ------------------------------------------------------------ sag tik
+    // ================================================================ sag tik: kilic topu, mizrak atilisi
     @EventHandler
     public void onUse(PlayerInteractEvent e) {
         if (e.getHand() != EquipmentSlot.HAND) return;
@@ -334,24 +609,49 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         Player p = e.getPlayer();
         ItemStack hand = p.getInventory().getItemInMainHand();
         YItem y = YItem.of(hand);
-        if (y == null || !(y.kind().equals("sword") || y.kind().equals("mace"))) return;
+        if (y == null) return;
+        boolean sword = y.kind().equals("sword"), spear = y.kind().equals("spear");
+        if (!sword && !spear) return;
         if (off(p.getLocation())) return;
         int L = levelOf(hand);
         FileConfiguration c = getConfig();
         double cdSec = Math.max(c.getDouble("right-click.min-cooldown", 4.0),
                 c.getDouble("right-click.base-cooldown", 12.0) - c.getDouble("right-click.per-level", 0.6) * L);
-        if (!cool(p, "rc", secs(cdSec))) return;
-        Vector dir = p.getEyeLocation().getDirection().normalize().multiply(1.5);
-        Projectile pr;
-        if (y.theme().equals("alev")) {
-            pr = p.launchProjectile(DragonFireball.class, dir);
+        if (!cool(p, sword ? "rc" : "dash", secs(cdSec))) return;
+        if (sword) {
+            Vector dir = p.getEyeLocation().getDirection().normalize().multiply(1.5);
+            Projectile pr = y.theme().equals("alev") ? p.launchProjectile(DragonFireball.class, dir) : p.launchProjectile(Snowball.class, dir);
+            pr.getPersistentDataContainer().set(projKey, PersistentDataType.STRING, y.theme() + ":" + L);
+            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_SHOOT, 0.7f, y.theme().equals("buzul") ? 1.6f : 1.0f);
         } else {
-            pr = p.launchProjectile(Snowball.class, dir);
+            dash(p, y.theme(), L);
         }
-        pr.getPersistentDataContainer().set(projKey, PersistentDataType.STRING, y.theme() + ":" + L);
-        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_SHOOT, 0.7f, y.theme().equals("buzul") ? 1.6f : 1.0f);
         addXp(hand, 1, p);
         p.getInventory().setItemInMainHand(hand);
+    }
+
+    private void dash(Player p, String theme, int L) {
+        Vector dir = p.getEyeLocation().getDirection().setY(0.15).normalize().multiply(1.3 + L * 0.05);
+        p.setVelocity(dir);
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PHANTOM_SWOOP, 1f, 1.1f);
+        Set<UUID> hit = new HashSet<>();
+        Bukkit.getScheduler().runTaskTimer(this, new java.util.function.Consumer<org.bukkit.scheduler.BukkitTask>() {
+            int n = 0;
+            @Override public void accept(org.bukkit.scheduler.BukkitTask t) {
+                if (++n > 8 || !p.isOnline()) { t.cancel(); return; }
+                Particle part = theme.equals("alev") ? Particle.FLAME : theme.equals("buzul") ? Particle.SNOWFLAKE : Particle.WITCH;
+                p.getWorld().spawnParticle(part, p.getLocation().add(0, 1, 0), 10, 0.3, 0.4, 0.3, 0.02);
+                for (Entity en : p.getNearbyEntities(2, 1.5, 2)) {
+                    if (!(en instanceof LivingEntity le) || !hit.add(en.getUniqueId())) continue;
+                    damage(le, 3 + L * 0.5, p);
+                    switch (theme) {
+                        case "venom" -> le.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 80 + L * 10, 1));
+                        case "buzul" -> le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 80, 2));
+                        default -> le.setFireTicks(80 + L * 10);
+                    }
+                }
+            }
+        }, 2L, 2L);
     }
 
     @EventHandler
@@ -364,14 +664,13 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         Location at = e.getHitEntity() != null ? e.getHitEntity().getLocation() : e.getEntity().getLocation();
         if (off(at)) return;
         Player shooter = e.getEntity().getShooter() instanceof Player p ? p : null;
-        double dmg = 3 + L * 0.6;
-        double r = 2.5 + 0.1 * L;
+        double dmg = 3 + L * 0.6, r = 2.5 + 0.1 * L;
         for (Entity n : at.getWorld().getNearbyEntities(at, r, r, r)) {
             if (!(n instanceof LivingEntity le) || n == shooter) continue;
             if (n instanceof Player np && off(np.getLocation())) continue;
-            le.damage(dmg, shooter);
+            damage(le, dmg, shooter);
             switch (theme) {
-                case "alev" -> le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 2)); // 3 sn yavaş
+                case "alev" -> le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
                 case "buzul" -> {
                     le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60 + L * 6, 3));
                     if (L >= 5) freeze(le, 40 + L * 4, shooter);
@@ -386,7 +685,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         at.getWorld().spawnParticle(part, at.clone().add(0, 1, 0), 50, r / 2, 0.6, r / 2, 0.05);
     }
 
-    // ------------------------------------------------------------ aletler
+    // ================================================================ aletler
     @EventHandler(ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
         Player p = e.getPlayer();
@@ -399,21 +698,56 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
     }
 
+    @EventHandler(ignoreCancelled = true)
+    public void onDrops(BlockDropItemEvent e) {
+        YItem y = YItem.of(e.getPlayer().getInventory().getItemInMainHand());
+        if (y == null || !y.kind().equals("pickaxe") || !y.theme().equals("alev")) return;
+        if (smelt == null) {
+            smelt = new HashMap<>();
+            Iterator<Recipe> it = Bukkit.recipeIterator();
+            while (it.hasNext()) {
+                if (it.next() instanceof FurnaceRecipe fr && fr.getInputChoice() instanceof RecipeChoice.MaterialChoice mc)
+                    for (Material m : mc.getChoices()) smelt.putIfAbsent(m, fr.getResult());
+            }
+        }
+        for (Item i : e.getItems()) {
+            ItemStack s = i.getItemStack();
+            String n = s.getType().name();
+            if (!(n.endsWith("_ORE") || n.startsWith("RAW_") || n.equals("SAND") || n.equals("COBBLESTONE") || n.equals("ANCIENT_DEBRIS"))) continue;
+            ItemStack r = smelt.get(s.getType());
+            if (r == null) continue;
+            ItemStack out = r.clone();
+            out.setAmount(r.getAmount() * s.getAmount());
+            i.setItemStack(out);
+        }
+    }
+
     private void tick() {
+        FileConfiguration c = getConfig();
         for (Player p : Bukkit.getOnlinePlayers()) {
-            YItem y = YItem.of(p.getInventory().getItemInMainHand());
+            ItemStack hand = p.getInventory().getItemInMainHand();
+            YItem y = YItem.of(hand);
             if (y != null) {
-                int L = levelOf(p.getInventory().getItemInMainHand());
+                int L = levelOf(hand);
                 switch (y.kind()) {
-                    case "pickaxe" -> p.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 60, Math.min(4, L / 2)));
-                    case "axe" -> p.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 60, Math.min(3, L / 3)));
+                    case "pickaxe" -> {
+                        passive(p, PotionEffectType.HASTE, pickHaste(y, L), 60);
+                        if (y.theme().equals("venom")) passive(p, PotionEffectType.NIGHT_VISION, 0, 260);
+                    }
+                    case "axe" -> passive(p, PotionEffectType.HASTE, Math.min(3, L / 3), 60);
                     case "shovel" -> {
-                        p.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 60, Math.min(3, L / 3)));
-                        p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 60, Math.min(2, L / 4)));
+                        passive(p, PotionEffectType.HASTE, Math.min(3, L / 3), 60);
+                        switch (y.theme()) {
+                            case "venom" -> { passive(p, PotionEffectType.JUMP_BOOST, 1, 60); passive(p, PotionEffectType.SPEED, 0, 60); }
+                            case "buzul" -> passive(p, PotionEffectType.SPEED, 1, 60);
+                            default -> { passive(p, PotionEffectType.FIRE_RESISTANCE, 0, 100); passive(p, PotionEffectType.SPEED, 0, 60); }
+                        }
                     }
                     default -> { }
                 }
+                selfEffect(p, hand);
             }
+            for (ItemStack a : p.getInventory().getArmorContents()) selfEffect(p, a);
             SetInfo s = setOf(p);
             if (s != null && s.pieces() >= 4) {
                 switch (s.theme()) {
@@ -425,81 +759,405 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
     }
 
-    // ------------------------------------------------------------ kaynak paketi
+    private void selfEffect(Player p, ItemStack it) {
+        Powers.Def pd = extraOf(it);
+        if (pd == null || !pd.type().equals("self-effect")) return;
+        passive(p, eff(pd.effect()), pd.amp(), pd.effect().equalsIgnoreCase("night_vision") ? 260 : 60);
+    }
+
+    // ================================================================ kaynak paketi
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
+        data.get(e.getPlayer().getUniqueId());
+        sendPack(e.getPlayer(), 40L);
+    }
+
+    private void sendPack(Player p, long delay) {
         FileConfiguration c = getConfig();
         String url = c.getString("resource-pack.url", "");
         if (!c.getBoolean("resource-pack.send-on-join", true) || url.isBlank() || packSha1.isEmpty()) return;
-        Player p = e.getPlayer();
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (p.isOnline())
                 p.setResourcePack(packId, url, packSha1, Items.deco("&dYediliNETWORK eşya paketi"), c.getBoolean("resource-pack.force", false));
-        }, 40L);
+        }, delay);
     }
 
-    // ------------------------------------------------------------ komutlar
+    @EventHandler
+    public void onPackStatus(PlayerResourcePackStatusEvent e) {
+        if (!e.getID().equals(packId)) return;
+        String st = e.getStatus().name();
+        getLogger().info("Kaynak paketi durumu [" + e.getPlayer().getName() + "]: " + st);
+        if (st.contains("FAILED") || st.equals("DECLINED") || st.equals("INVALID_URL") || st.equals("DISCARDED"))
+            msg(e.getPlayer(), "&cEşya paketi yüklenemedi: &e" + st + " &7(Ayarlar > Sunucu Paketleri; sorun sürerse yetkiliye yaz)");
+        else if (st.equals("SUCCESSFULLY_LOADED"))
+            e.getPlayer().sendActionBar(Items.deco("&aEşya paketi yüklendi!"));
+    }
+
+    // ================================================================ GUI
+    private ItemStack icon(Material m, String name, String... lines) {
+        ItemStack it = new ItemStack(m);
+        ItemMeta meta = it.getItemMeta();
+        meta.displayName(Items.deco(name));
+        List<Component> l = new ArrayList<>();
+        for (String s : lines) l.add(Items.deco(s));
+        meta.lore(l);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    private String bar(double f) {
+        int n = 20, on = (int) Math.round(f * n);
+        return "&a" + "▌".repeat(Math.max(0, on)) + "&7" + "▌".repeat(Math.max(0, n - on));
+    }
+
+    void openMain(Player p) {
+        Gui g = new Gui(Gui.T.MAIN, 27, "&8YediliNETWORK &5Seviye", -1);
+        Data.PD d = data.get(p.getUniqueId());
+        int L = playerLevel(d.xp);
+        long cur = xpForLevel(L), nxt = xpForLevel(L + 1);
+        boolean max = L >= getConfig().getInt("player.max-level", 100);
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        SkullMeta sm = (SkullMeta) head.getItemMeta();
+        sm.setOwningPlayer(p);
+        sm.displayName(Items.deco("&e" + p.getName()));
+        sm.lore(List.of(
+                Items.deco("&7Seviye: &e" + L + (max ? " &8(MAX)" : "")),
+                Items.deco(max ? "&7XP: &b" + Data.fmt(d.xp) : bar((double) (d.xp - cur) / Math.max(1, nxt - cur)) + " &8" + Data.fmt(d.xp - cur) + "/" + Data.fmt(nxt - cur)),
+                Items.deco("&7Kill: &a" + Data.fmt(d.kills) + " &8| &7Ölüm: &c" + Data.fmt(d.deaths)),
+                Items.deco("&7Oynama süresi: &e" + (d.playMin / 60) + " sa " + (d.playMin % 60) + " dk"),
+                Items.deco("&7Para: &6" + Data.fmt(d.coins))));
+        head.setItemMeta(sm);
+        g.getInventory().setItem(11, head);
+        g.getInventory().setItem(13, icon(Material.NETHERITE_SWORD, "&d✦ Eşyalarım & Ek Güçler", "&7Üzerindeki özel eşyaların", "&7seviyelerini gör, ek güç tak.", "", "&eTıkla"));
+        g.getInventory().setItem(15, icon(Material.EMERALD, "&a⛃ Güç Marketi", "&7Paranla yeni ek güçler satın al.", "&7Paran: &6" + Data.fmt(d.coins), "", "&eTıkla"));
+        g.getInventory().setItem(22, icon(Material.GOLD_INGOT, "&6Para: " + Data.fmt(d.coins), "&7Tam: &e" + d.coins));
+        p.openInventory(g.getInventory());
+    }
+
+    void openItems(Player p) {
+        Gui g = new Gui(Gui.T.ITEMS, 54, "&8Eşyalarım &7(tıkla: ek güç)", -1);
+        int gs = 0;
+        for (int i = 0; i <= 40 && gs < 45; i++) {
+            ItemStack it = p.getInventory().getItem(i);
+            YItem y = YItem.of(it);
+            if (y == null) continue;
+            ItemStack show = it.clone();
+            ItemMeta m = show.getItemMeta();
+            List<Component> lore = m.lore() == null ? new ArrayList<>() : new ArrayList<>(m.lore());
+            lore.add(Items.deco(""));
+            lore.add(Items.deco("&e▶ Tıkla: ek güç ayarla"));
+            m.lore(lore);
+            show.setItemMeta(m);
+            g.getInventory().setItem(gs, show);
+            g.map[gs++] = i;
+        }
+        if (gs == 0) g.getInventory().setItem(22, icon(Material.BARRIER, "&cÜzerinde özel eşya yok", "&7Envanterinde YediliBox eşyası olmalı."));
+        g.getInventory().setItem(49, icon(Material.ARROW, "&7Geri"));
+        p.openInventory(g.getInventory());
+    }
+
+    void openPick(Player p, int slot) {
+        ItemStack it = p.getInventory().getItem(slot);
+        YItem y = YItem.of(it);
+        if (y == null) { openItems(p); return; }
+        Gui g = new Gui(Gui.T.PICK, 54, "&8Ek Güç Seç", slot);
+        g.getInventory().setItem(4, it.clone());
+        Data.PD d = data.get(p.getUniqueId());
+        Powers.Def cur = extraOf(it);
+        g.getInventory().setItem(45, icon(Material.RED_STAINED_GLASS_PANE, "&cEk gücü çıkar", cur == null ? "&7Takılı ek güç yok." : "&7Çıkarınca &f" + cur.name() + " &7depoya döner."));
+        int gs = 9;
+        for (Powers.Def pd : powers.forKind(y.kind())) {
+            int have = d.depot.getOrDefault(pd.id(), 0);
+            if (have <= 0 || gs >= 45) continue;
+            g.getInventory().setItem(gs, icon(Material.ENCHANTED_BOOK, "&d" + pd.name() + " &8x" + have, "&7" + pd.desc(), "", "&eTıkla: bu eşyaya tak",
+                    cur == null ? "" : "&8(Takılı olan &f" + cur.name() + " &8depoya düşer)"));
+            g.ids[gs++] = pd.id();
+        }
+        if (gs == 9) g.getInventory().setItem(22, icon(Material.BARRIER, "&cDepoda uygun ek güç yok", "&7Güç Marketi'nden satın alabilirsin."));
+        g.getInventory().setItem(49, icon(Material.ARROW, "&7Geri"));
+        p.openInventory(g.getInventory());
+    }
+
+    void openMarket(Player p) {
+        Gui g = new Gui(Gui.T.MARKET, 54, "&8Güç Marketi", -1);
+        Data.PD d = data.get(p.getUniqueId());
+        int gs = 0;
+        for (Powers.Def pd : powers.all.values()) {
+            if (gs >= 45) break;
+            g.getInventory().setItem(gs, icon(Material.ENCHANTED_BOOK, "&d" + pd.name(), "&7" + pd.desc(), "&7Uygun: &f" + String.join(", ", pd.applies()),
+                    "&7Fiyat: &6" + Data.fmt(pd.price()), "&7Depoda: &e" + d.depot.getOrDefault(pd.id(), 0), "", "&eTıkla: satın al"));
+            g.ids[gs++] = pd.id();
+        }
+        g.getInventory().setItem(48, icon(Material.GOLD_INGOT, "&6Paran: " + Data.fmt(d.coins)));
+        g.getInventory().setItem(49, icon(Material.ARROW, "&7Geri"));
+        p.openInventory(g.getInventory());
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent e) {
+        if (e.getInventory().getHolder() instanceof Gui) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onClick(InventoryClickEvent e) {
+        if (!(e.getInventory().getHolder() instanceof Gui g)) return;
+        e.setCancelled(true);
+        if (!(e.getWhoClicked() instanceof Player p)) return;
+        if (e.getClickedInventory() == null || e.getClickedInventory() != e.getInventory()) return;
+        int s = e.getRawSlot();
+        if (s < 0 || s >= 54) return;
+        switch (g.type) {
+            case MAIN -> { if (s == 13) openItems(p); else if (s == 15) openMarket(p); }
+            case ITEMS -> {
+                if (s == 49) openMain(p);
+                else if (g.map[s] >= 0) openPick(p, g.map[s]);
+            }
+            case PICK -> {
+                if (s == 49) { openItems(p); return; }
+                ItemStack it = p.getInventory().getItem(g.invSlot);
+                YItem y = YItem.of(it);
+                if (y == null) { openItems(p); return; }
+                Data.PD d = data.get(p.getUniqueId());
+                Powers.Def cur = extraOf(it);
+                if (s == 45) {
+                    if (cur == null) return;
+                    d.depot.merge(cur.id(), 1, Integer::sum);
+                    setPower(it, null);
+                    p.getInventory().setItem(g.invSlot, it);
+                    msg(p, "&7Ek güç çıkarıldı: &f" + cur.name());
+                    openPick(p, g.invSlot);
+                } else if (g.ids[s] != null) {
+                    Powers.Def pd = powers.all.get(g.ids[s]);
+                    if (pd == null || !pd.fits(y.kind()) || d.depot.getOrDefault(pd.id(), 0) <= 0) return;
+                    if (cur != null) d.depot.merge(cur.id(), 1, Integer::sum);
+                    d.depot.merge(pd.id(), -1, Integer::sum);
+                    setPower(it, pd.id());
+                    p.getInventory().setItem(g.invSlot, it);
+                    msg(p, "&aEk güç takıldı: &d" + pd.name() + (cur != null ? " &7(eski güç depoya döndü: &f" + cur.name() + "&7)" : ""));
+                    p.playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1.2f);
+                    openPick(p, g.invSlot);
+                }
+            }
+            case MARKET -> {
+                if (s == 49) { openMain(p); return; }
+                if (g.ids[s] == null) return;
+                Powers.Def pd = powers.all.get(g.ids[s]);
+                Data.PD d = data.get(p.getUniqueId());
+                if (pd == null) return;
+                if (d.coins < pd.price()) { msg(p, "&cYeterli paran yok. &7Gerekli: &6" + Data.fmt(pd.price())); return; }
+                d.coins -= pd.price();
+                d.depot.merge(pd.id(), 1, Integer::sum);
+                msg(p, "&aSatın alındı: &d" + pd.name() + " &8| &6-" + Data.fmt(pd.price()));
+                p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
+                openMarket(p);
+            }
+        }
+    }
+
+    private void setPower(ItemStack it, String id) {
+        ItemMeta m = it.getItemMeta();
+        if (id == null) m.getPersistentDataContainer().remove(powKey);
+        else m.getPersistentDataContainer().set(powKey, PersistentDataType.STRING, id);
+        it.setItemMeta(m);
+        rebuildLore(it);
+    }
+
+    // ================================================================ komutlar
+    private long parseAmount(String s) {
+        s = s.toLowerCase(Locale.ROOT).replace(",", ".");
+        double mul = 1;
+        if (s.endsWith("k")) { mul = 1e3; s = s.substring(0, s.length() - 1); }
+        else if (s.endsWith("m")) { mul = 1e6; s = s.substring(0, s.length() - 1); }
+        else if (s.endsWith("b")) { mul = 1e9; s = s.substring(0, s.length() - 1); }
+        return (long) (Double.parseDouble(s) * mul);
+    }
+
+    private OfflinePlayer findPlayer(String name) {
+        Player on = Bukkit.getPlayerExact(name);
+        if (on != null) return on;
+        OfflinePlayer off = Bukkit.getOfflinePlayer(name);
+        return off.hasPlayedBefore() ? off : null;
+    }
+
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
-        if (!s.hasPermission("yedilibox.admin")) { msg(s, "&cBu komut için yetkin yok."); return true; }
+        switch (cmd.getName().toLowerCase(Locale.ROOT)) {
+            case "seviye" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                openMain(p);
+            }
+            case "para" -> para(s, a);
+            default -> admin(s, a);
+        }
+        return true;
+    }
+
+    private void para(CommandSender s, String[] a) {
+        boolean adm = s.hasPermission("yedilibox.admin");
+        String sub = a.length == 0 ? "" : a[0].toLowerCase(Locale.ROOT);
+        try {
+            switch (sub) {
+                case "" -> {
+                    if (!(s instanceof Player p)) { msg(s, "&cKullanım: /para <oyuncu>"); return; }
+                    long c = data.get(p.getUniqueId()).coins;
+                    msg(s, "&7Paran: &6" + Data.fmt(c) + " &8(" + c + ")");
+                }
+                case "yardim", "help" -> {
+                    msg(s, "&e/para &8- &7bakiyen   &e/para <oyuncu> &8- &7başkasının parası");
+                    msg(s, "&e/para gonder <oyuncu> <miktar> &8- &7para yolla");
+                    msg(s, "&e/seviye &8- &7seviye menüsü ve market");
+                    if (adm) {
+                        msg(s, "&c[Yetkili] &e/para ver <oyuncu> <miktar>");
+                        msg(s, "&c[Yetkili] &e/para al <oyuncu> <miktar>");
+                        msg(s, "&c[Yetkili] &e/para ayarla <oyuncu> <miktar>");
+                        msg(s, "&c[Yetkili] &e/yedilibox &8- &7eşya ve ayar komutları");
+                        msg(s, "&7Miktar örnekleri: &e500 1.5k 2m 1b");
+                    }
+                }
+                case "gonder" -> {
+                    if (!(s instanceof Player p) || a.length < 3) { msg(s, "&cKullanım: /para gonder <oyuncu> <miktar>"); return; }
+                    OfflinePlayer t = findPlayer(a[1]);
+                    long amt = parseAmount(a[2]);
+                    if (t == null) { msg(s, "&cOyuncu bulunamadı."); return; }
+                    if (t.getUniqueId().equals(p.getUniqueId())) { msg(s, "&cKendine para gönderemezsin."); return; }
+                    if (amt <= 0) { msg(s, "&cMiktar pozitif olmalı."); return; }
+                    Data.PD d = data.get(p.getUniqueId());
+                    if (d.coins < amt) { msg(s, "&cYeterli paran yok."); return; }
+                    d.coins -= amt;
+                    data.get(t.getUniqueId()).coins += amt;
+                    msg(s, "&a" + Data.fmt(amt) + " &7para gönderildi: &e" + t.getName());
+                    if (t.isOnline()) msg(t.getPlayer(), "&e" + p.getName() + " &7sana &6" + Data.fmt(amt) + " &7para gönderdi.");
+                }
+                case "ver", "al", "ayarla" -> {
+                    if (!adm) { msg(s, "&cBu komut için yetkin yok."); return; }
+                    if (a.length < 3) { msg(s, "&cKullanım: /para " + sub + " <oyuncu> <miktar>"); return; }
+                    OfflinePlayer t = findPlayer(a[1]);
+                    if (t == null) { msg(s, "&cOyuncu bulunamadı."); return; }
+                    long amt = parseAmount(a[2]);
+                    if (amt < 0) { msg(s, "&cMiktar negatif olamaz."); return; }
+                    Data.PD d = data.get(t.getUniqueId());
+                    switch (sub) {
+                        case "ver" -> d.coins += amt;
+                        case "al" -> d.coins = Math.max(0, d.coins - amt);
+                        default -> d.coins = amt;
+                    }
+                    msg(s, "&a" + t.getName() + " &7yeni bakiye: &6" + Data.fmt(d.coins));
+                    if (t.isOnline()) msg(t.getPlayer(), "&7Bakiyen güncellendi: &6" + Data.fmt(d.coins));
+                }
+                default -> {
+                    OfflinePlayer t = findPlayer(a[0]);
+                    if (t == null) { msg(s, "&cOyuncu bulunamadı. &7/para yardim"); return; }
+                    msg(s, "&e" + t.getName() + " &7parası: &6" + Data.fmt(data.get(t.getUniqueId()).coins));
+                }
+            }
+        } catch (NumberFormatException ex) {
+            msg(s, "&cGeçersiz miktar. Örnek: 500, 1.5k, 2m");
+        }
+    }
+
+    private void admin(CommandSender s, String[] a) {
+        if (!s.hasPermission("yedilibox.admin")) { msg(s, "&cBu komut için yetkin yok."); return; }
         String sub = a.length == 0 ? "help" : a[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "reload" -> { loadAll(); msg(s, "&aYediliBox ayarları yenilendi."); }
             case "list" -> msg(s, "&7Eşyalar: &e" + String.join("&7, &e", Items.BY_ID.keySet()));
+            case "powers" -> msg(s, "&7Ek güçler: &e" + String.join("&7, &e", powers.all.keySet()));
+            case "pack" -> {
+                if (s instanceof Player p) { sendPack(p, 1L); msg(s, "&7Paket yeniden gönderiliyor, durumu sohbette görürsün."); }
+                else msg(s, "&7Paket SHA1: &e" + packSha1);
+            }
             case "give" -> {
-                if (a.length < 3) { msg(s, "&cKullanım: /yedilibox give <oyuncu> <eşya|all>"); return true; }
+                if (a.length < 3) { msg(s, "&cKullanım: /yedilibox give <oyuncu> <eşya|all>"); return; }
                 Player t = Bukkit.getPlayerExact(a[1]);
-                if (t == null) { msg(s, "&cOyuncu çevrimiçi değil: " + a[1]); return true; }
+                if (t == null) { msg(s, "&cOyuncu çevrimiçi değil: " + a[1]); return; }
                 if (a[2].equalsIgnoreCase("all")) {
-                    for (Items.Def d : Items.ALL) t.getInventory().addItem(Items.make(d)).values().forEach(r -> t.getWorld().dropItemNaturally(t.getLocation(), r));
+                    for (Items.Def d : Items.ALL) give(t, d);
                     msg(s, "&a36 eşya verildi: &e" + t.getName());
                 } else {
                     Items.Def d = Items.BY_ID.get(a[2].toLowerCase(Locale.ROOT));
-                    if (d == null) { msg(s, "&cBilinmeyen eşya. /yedilibox list yaz."); return true; }
-                    t.getInventory().addItem(Items.make(d)).values().forEach(r -> t.getWorld().dropItemNaturally(t.getLocation(), r));
+                    if (d == null) { msg(s, "&cBilinmeyen eşya. /yedilibox list yaz."); return; }
+                    give(t, d);
                     msg(s, "&aVerildi: &e" + d.id() + " &7→ &e" + t.getName());
                 }
             }
+            case "givepower" -> {
+                if (a.length < 3) { msg(s, "&cKullanım: /yedilibox givepower <oyuncu> <güç> [adet]"); return; }
+                OfflinePlayer t = findPlayer(a[1]);
+                Powers.Def pd = powers.all.get(a[2].toLowerCase(Locale.ROOT));
+                if (t == null || pd == null) { msg(s, "&cOyuncu veya güç bulunamadı. /yedilibox powers"); return; }
+                int n = a.length > 3 ? Math.max(1, Integer.parseInt(a[3])) : 1;
+                data.get(t.getUniqueId()).depot.merge(pd.id(), n, Integer::sum);
+                msg(s, "&a" + t.getName() + " deposuna eklendi: &d" + pd.name() + " &7x" + n);
+            }
             case "info" -> {
-                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return; }
                 ItemStack h = p.getInventory().getItemInMainHand();
                 YItem y = YItem.of(h);
-                if (y == null) { msg(s, "&cElindeki bir YediliBox eşyası değil."); return true; }
+                if (y == null) { msg(s, "&cElindeki bir YediliBox eşyası değil."); return; }
                 msg(s, "&e" + y.theme() + "_" + y.kind() + " &7- Seviye &e" + levelOf(h) + " &7- XP &e" + xpOf(h));
             }
             case "setlevel" -> {
-                if (!(s instanceof Player p) || a.length < 2) { msg(s, "&cKullanım: /yedilibox setlevel <1-" + lv.length + ">"); return true; }
+                if (!(s instanceof Player p) || a.length < 2) { msg(s, "&cKullanım: /yedilibox setlevel <1-" + lv.length + ">"); return; }
                 ItemStack h = p.getInventory().getItemInMainHand();
-                if (YItem.of(h) == null) { msg(s, "&cElindeki bir YediliBox eşyası değil."); return true; }
+                if (YItem.of(h) == null) { msg(s, "&cElindeki bir YediliBox eşyası değil."); return; }
                 int n;
-                try { n = Integer.parseInt(a[1]); } catch (NumberFormatException ex) { msg(s, "&cSayı yaz."); return true; }
+                try { n = Integer.parseInt(a[1]); } catch (NumberFormatException ex) { msg(s, "&cSayı yaz."); return; }
                 n = Math.max(1, Math.min(lv.length, n));
                 writeXp(h, lv[n - 1]);
                 p.getInventory().setItemInMainHand(h);
                 msg(s, "&aEşya seviyesi &e" + n + " &ayapıldı.");
             }
+            case "playerlevel" -> {
+                if (a.length < 3) { msg(s, "&cKullanım: /yedilibox playerlevel <oyuncu> <seviye>"); return; }
+                OfflinePlayer t = findPlayer(a[1]);
+                if (t == null) { msg(s, "&cOyuncu bulunamadı."); return; }
+                int n = Math.max(1, Math.min(getConfig().getInt("player.max-level", 100), Integer.parseInt(a[2])));
+                data.get(t.getUniqueId()).xp = xpForLevel(n);
+                msg(s, "&a" + t.getName() + " oyuncu seviyesi &e" + n + " &ayapıldı.");
+            }
             default -> {
                 msg(s, "&e/yedilibox give <oyuncu> <eşya|all> &8- &7eşya ver");
-                msg(s, "&e/yedilibox list &8- &7eşya listesi");
-                msg(s, "&e/yedilibox info &8- &7eldeki eşyanın seviyesi");
-                msg(s, "&e/yedilibox setlevel <n> &8- &7eldeki eşyanın seviyesini ayarla");
+                msg(s, "&e/yedilibox list &8| &epowers &8- &7eşya ve ek güç listesi");
+                msg(s, "&e/yedilibox givepower <oyuncu> <güç> [adet] &8- &7depoya ek güç ver");
+                msg(s, "&e/yedilibox info &8| &esetlevel <n> &8- &7eldeki eşya");
+                msg(s, "&e/yedilibox playerlevel <oyuncu> <seviye> &8- &7oyuncu seviyesi");
+                msg(s, "&e/yedilibox pack &8- &7kaynak paketini yeniden gönder (test)");
                 msg(s, "&e/yedilibox reload &8- &7ayarları yenile");
+                msg(s, "&e/para yardim &8- &7para komutları");
             }
         }
-        return true;
+    }
+
+    private void give(Player t, Items.Def d) {
+        ItemStack it = Items.make(d);
+        rebuildLore(it);
+        t.getInventory().addItem(it).values().forEach(r -> t.getWorld().dropItemNaturally(t.getLocation(), r));
     }
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> out = new ArrayList<>();
-        if (!s.hasPermission("yedilibox.admin")) return out;
+        String last = a.length == 0 ? "" : a[a.length - 1].toLowerCase(Locale.ROOT);
+        String name = cmd.getName().toLowerCase(Locale.ROOT);
+        if (name.equals("para")) {
+            if (a.length == 1) {
+                for (String x : List.of("yardim", "gonder")) if (x.startsWith(last)) out.add(x);
+                if (s.hasPermission("yedilibox.admin")) for (String x : List.of("ver", "al", "ayarla")) if (x.startsWith(last)) out.add(x);
+            } else if (a.length == 2) {
+                for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
+            }
+            return out;
+        }
+        if (!name.equals("yedilibox") || !s.hasPermission("yedilibox.admin")) return out;
         if (a.length == 1) {
-            for (String x : List.of("give", "list", "info", "setlevel", "reload")) if (x.startsWith(a[0].toLowerCase(Locale.ROOT))) out.add(x);
-        } else if (a.length == 2 && a[0].equalsIgnoreCase("give")) {
-            for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(a[1].toLowerCase(Locale.ROOT))) out.add(p.getName());
+            for (String x : List.of("give", "givepower", "list", "powers", "info", "setlevel", "playerlevel", "pack", "reload")) if (x.startsWith(last)) out.add(x);
+        } else if (a.length == 2 && List.of("give", "givepower", "playerlevel").contains(a[0].toLowerCase(Locale.ROOT))) {
+            for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
         } else if (a.length == 3 && a[0].equalsIgnoreCase("give")) {
             out.add("all");
-            for (String id : Items.BY_ID.keySet()) if (id.startsWith(a[2].toLowerCase(Locale.ROOT))) out.add(id);
+            for (String id : Items.BY_ID.keySet()) if (id.startsWith(last)) out.add(id);
+        } else if (a.length == 3 && a[0].equalsIgnoreCase("givepower")) {
+            for (String id : powers.all.keySet()) if (id.startsWith(last)) out.add(id);
         }
         return out;
     }

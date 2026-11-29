@@ -61,12 +61,62 @@ final class Items {
         ItemMeta m = it.getItemMeta();
         String[] th = THEMES.get(d.theme());
         m.displayName(deco(th[1] + "&l" + th[0] + " " + d.name()));
-        m.lore(List.of(deco(th[1] + th[0] + " serisi &7- YediliNETWORK"), deco("&7Seviye: &e1 &8(0/" + 40 + ")")));
         m.setItemModel(d.model());
         m.setUnbreakable(true);
         m.getPersistentDataContainer().set(ID_KEY, PersistentDataType.STRING, d.id());
         it.setItemMeta(m);
         return it;
+    }
+
+    /** {Guc adi, aciklama satirlari...} */
+    static String[] desc(String theme, String kind) {
+        String t = theme;
+        switch (kind) {
+            case "sword": return switch (t) {
+                case "venom" -> new String[]{"Zehir Çarpması", "Vurunca zehirler, bazen yakındakileri havaya fırlatır.", "Sağ tık: zehir topu (hasar + zehir + wither)."};
+                case "buzul" -> new String[]{"Buz Çarpması", "Vurunca yavaşlatır, belli aralıkla 5 sn dondurur.", "Sağ tık: buz topu (hasar + yavaşlama)."};
+                default -> new String[]{"Ejderha Alevi", "Vurunca yakar, level 3'ten sonra çevreye alev yayar.", "Sağ tık: ejderha topu (hasar + 3 sn yavaşlatma)."};
+            };
+            case "pickaxe": return switch (t) {
+                case "venom" -> new String[]{"Zehir Gözü", "Elde tutarken gece görüşü ve kazma hızı verir."};
+                case "buzul" -> new String[]{"Kristal Hız", "Elde tutarken çok yüksek kazma hızı verir."};
+                default -> new String[]{"Eritici", "Kazılan madenleri otomatik eritir, kazma hızı verir."};
+            };
+            case "axe": return switch (t) {
+                case "venom" -> new String[]{"Kanama", "Vurunca kanatır (wither), level başına bonus hasar verir."};
+                case "buzul" -> new String[]{"Buz Kırığı", "Yavaşlamış veya donmuş hedeflere ekstra hasar verir."};
+                default -> new String[]{"Lav Yarığı", "Vurduğun kişinin yanındakilere de alev hasarı verir."};
+            };
+            case "shovel": return switch (t) {
+                case "venom" -> new String[]{"Çevik Adım", "Elde tutarken zıplama ve hız verir."};
+                case "buzul" -> new String[]{"Buz Pateni", "Elde tutarken yüksek hız verir."};
+                default -> new String[]{"Kor Adımı", "Elde tutarken ateş direnci ve hız verir."};
+            };
+            case "trident": return switch (t) {
+                case "venom" -> new String[]{"Zehir Çekimi", "Vurduğun hedefi sana doğru çeker ve zehirler."};
+                case "buzul" -> new String[]{"Buz Halkası", "Vurunca çevredekileri yavaşlatır."};
+                default -> new String[]{"Yıldırım", "Vurunca hedefe yıldırım düşürür."};
+            };
+            case "spear": return switch (t) {
+                case "venom" -> new String[]{"Zehirli Atılış", "Sağ tık: ileri atıl, çarptıklarını zehirle."};
+                case "buzul" -> new String[]{"Buz Atılışı", "Sağ tık: ileri atıl, çarptıklarını yavaşlat."};
+                default -> new String[]{"Alev Atılışı", "Sağ tık: ileri atıl, çarptıklarını yak."};
+            };
+            case "mace": return switch (t) {
+                case "venom" -> new String[]{"Venom Dalışı", "Havadan düşerek vurunca zehir şoku: hasar, zehir ve venom sesi."};
+                case "buzul" -> new String[]{"Buz Çöküşü", "Havadan düşerek vurunca buz şoku: hasar ve dondurma."};
+                default -> new String[]{"Magma Çöküşü", "Havadan düşerek vurunca alev şoku: hasar ve yakma."};
+            };
+            default: {
+                String bonus = switch (t) {
+                    case "venom" -> "zehir ve wither bağışıklığı, saldıranı zehirler";
+                    case "buzul" -> "donma bağışıklığı, saldıranı yavaşlatır";
+                    default -> "ateş ve lav bağışıklığı, vuranı yakar";
+                };
+                String extra = kind.equals("elytra") ? "Duvara çarpma hasarını engeller." : "Her parça hasarı azaltır.";
+                return new String[]{"Set Gücü", extra, "4 parça takınca: " + bonus + "."};
+            }
+        }
     }
 
     static Component deco(String legacy) {

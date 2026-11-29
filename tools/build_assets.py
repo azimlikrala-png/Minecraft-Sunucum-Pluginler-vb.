@@ -26,7 +26,7 @@ def jdump(o): return json.dumps(o, ensure_ascii=False, indent=2).encode('utf-8')
 # ---- Java kaynak paketi
 jp = os.path.join(RES, 'YediliBox-Pack.zip')
 with zipfile.ZipFile(jp, 'w') as z:
-    zput(z, 'pack.mcmeta', jdump({'pack': {'description': 'YediliNETWORK esyalari', 'min_format': 65, 'max_format': 9999}}))
+    zput(z, 'pack.mcmeta', jdump({'pack': {'description': 'YediliNETWORK esyalari', 'pack_format': 84, 'min_format': 55, 'max_format': 9999}}))
     for id, t, k in items:
         zput(z, f'assets/yedili/items/{id}.json', jdump({'model': {'type': 'minecraft:model', 'model': f'yedili:item/{id}'}}))
         parent = 'minecraft:item/handheld' if KINDS[k][2] else 'minecraft:item/generated'

@@ -1,0 +1,83 @@
+package net.yedili.box;
+
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Oyuncu verisi: seviye XP'si, para, kill/olum, oynama suresi, ek guc deposu. */
+final class Data {
+    static final class PD {
+        long xp, coins, kills, deaths, playMin;
+        final Map<String, Integer> depot = new HashMap<>();
+        final Map<UUID, List<Long>> recent = new HashMap<>(); // kilitli kill farm takibi (kaydedilmez)
+    }
+
+    private final File file;
+    final Map<UUID, PD> map = new HashMap<>();
+
+    Data(File dir) {
+        this.file = new File(dir, "playerdata.yml");
+    }
+
+    PD get(UUID u) { return map.computeIfAbsent(u, k -> new PD()); }
+
+    void load() {
+        map.clear();
+        if (!file.exists()) return;
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
+        ConfigurationSection s = y.getConfigurationSection("players");
+        if (s == null) return;
+        for (String k : s.getKeys(false)) {
+            try {
+                PD d = new PD();
+                ConfigurationSection p = s.getConfigurationSection(k);
+                d.xp = p.getLong("xp"); d.coins = p.getLong("coins"); d.kills = p.getLong("kills");
+                d.deaths = p.getLong("deaths"); d.playMin = p.getLong("play");
+                ConfigurationSection dep = p.getConfigurationSection("depot");
+                if (dep != null) for (String id : dep.getKeys(false)) d.depot.put(id, dep.getInt(id));
+                map.put(UUID.fromString(k), d);
+            } catch (Exception ignored) { }
+        }
+    }
+
+    synchronized void save() {
+        YamlConfiguration y = new YamlConfiguration();
+        for (Map.Entry<UUID, PD> e : new ArrayList<>(map.entrySet())) {
+            String b = "players." + e.getKey();
+            PD d = e.getValue();
+            y.set(b + ".xp", d.xp); y.set(b + ".coins", d.coins); y.set(b + ".kills", d.kills);
+            y.set(b + ".deaths", d.deaths); y.set(b + ".play", d.playMin);
+            for (Map.Entry<String, Integer> p : d.depot.entrySet())
+                if (p.getValue() > 0) y.set(b + ".depot." + p.getKey(), p.getValue());
+        }
+        try {
+            File tmp = new File(file.getParentFile(), "playerdata.tmp");
+            y.save(tmp);
+            java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException ex) {
+            ex.printStackTrace();
+        }
+    }
+
+    /** 1500 -> 1.5K, 2300000 -> 2.3M, 1e9 -> 1B */
+    static String fmt(long n) {
+        boolean neg = n < 0;
+        double v = Math.abs((double) n);
+        String[] suf = {"", "K", "M", "B", "T"};
+        int i = 0;
+        while (v >= 1000 && i < suf.length - 1) { v /= 1000; i++; }
+        String s = i == 0 ? String.valueOf((long) v) : trim(Math.floor(v * 10) / 10.0) + suf[i];
+        return neg ? "-" + s : s;
+    }
+
+    private static String trim(double d) {
+        return d == Math.floor(d) ? String.valueOf((long) d) : String.valueOf(d);
+    }
+}

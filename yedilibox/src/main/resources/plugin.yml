@@ -4,8 +4,18 @@ version: 1.0.0
 api-version: '26.1'
 authors: [YediliNETWORK]
 description: Venom, Buzul ve Alev eşyaları için özel güçler ve level sistemi
-softdepend: [ItemsAdder, WorldGuard]
+softdepend: [PlaceholderAPI, WorldGuard]
 commands:
   yedilibox:
     description: YediliBox yönetim komutu
     aliases: [ybox]
+  seviye:
+    description: Seviye menüsü, eşyalar ve güç marketi
+    aliases: [level, lvl]
+  para:
+    description: Para komutları
+    aliases: [bakiye, money]
+permissions:
+  yedilibox.admin:
+    description: YediliBox yönetim ve para yetkisi
+    default: op

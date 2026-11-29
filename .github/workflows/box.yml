@@ -1,0 +1,26 @@
+name: BuildBox
+on:
+  push:
+    paths: ['yedilibox/**', 'tools/**', '.github/workflows/box.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Paketleri uret
+        run: python3 tools/build_assets.py
+      - name: Derle
+        run: mvn -B -f yedilibox/pom.xml package
+      - name: Release olustur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete box-son-surum -y --cleanup-tag || true
+          gh release create box-son-surum yedilibox/target/YediliBox.jar release-assets/YediliBox-Pack.zip release-assets/YediliBox-Bedrock.mcpack release-assets/yedili_items.json --title "YediliBox (son sürüm)" --notes "Paper eklentisi + Java/Bedrock paketleri" --target "${{ github.sha }}"

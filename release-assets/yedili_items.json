@@ -1,0 +1,497 @@
+{
+  "format_version": 2,
+  "items": {
+    "minecraft:netherite_sword": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_sword",
+        "bedrock_identifier": "yedili:venom_sword",
+        "display_name": "Venom Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:venom_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_sword",
+        "bedrock_identifier": "yedili:buzul_sword",
+        "display_name": "Buzul Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:buzul_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_sword",
+        "bedrock_identifier": "yedili:alev_sword",
+        "display_name": "Alev Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:alev_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:netherite_pickaxe": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_pickaxe",
+        "bedrock_identifier": "yedili:venom_pickaxe",
+        "display_name": "Venom Kazması",
+        "bedrock_options": {
+          "icon": "yedili:venom_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_pickaxe",
+        "bedrock_identifier": "yedili:buzul_pickaxe",
+        "display_name": "Buzul Kazması",
+        "bedrock_options": {
+          "icon": "yedili:buzul_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_pickaxe",
+        "bedrock_identifier": "yedili:alev_pickaxe",
+        "display_name": "Alev Kazması",
+        "bedrock_options": {
+          "icon": "yedili:alev_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:netherite_axe": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_axe",
+        "bedrock_identifier": "yedili:venom_axe",
+        "display_name": "Venom Baltası",
+        "bedrock_options": {
+          "icon": "yedili:venom_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_axe",
+        "bedrock_identifier": "yedili:buzul_axe",
+        "display_name": "Buzul Baltası",
+        "bedrock_options": {
+          "icon": "yedili:buzul_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_axe",
+        "bedrock_identifier": "yedili:alev_axe",
+        "display_name": "Alev Baltası",
+        "bedrock_options": {
+          "icon": "yedili:alev_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:netherite_shovel": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_shovel",
+        "bedrock_identifier": "yedili:venom_shovel",
+        "display_name": "Venom Küreği",
+        "bedrock_options": {
+          "icon": "yedili:venom_shovel",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_shovel",
+        "bedrock_identifier": "yedili:buzul_shovel",
+        "display_name": "Buzul Küreği",
+        "bedrock_options": {
+          "icon": "yedili:buzul_shovel",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_shovel",
+        "bedrock_identifier": "yedili:alev_shovel",
+        "display_name": "Alev Küreği",
+        "bedrock_options": {
+          "icon": "yedili:alev_shovel",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:trident": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_trident",
+        "bedrock_identifier": "yedili:venom_trident",
+        "display_name": "Venom Üçlü Mızrağı",
+        "bedrock_options": {
+          "icon": "yedili:venom_trident",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_trident",
+        "bedrock_identifier": "yedili:buzul_trident",
+        "display_name": "Buzul Üçlü Mızrağı",
+        "bedrock_options": {
+          "icon": "yedili:buzul_trident",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_trident",
+        "bedrock_identifier": "yedili:alev_trident",
+        "display_name": "Alev Üçlü Mızrağı",
+        "bedrock_options": {
+          "icon": "yedili:alev_trident",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:netherite_spear": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_spear",
+        "bedrock_identifier": "yedili:venom_spear",
+        "display_name": "Venom Mızrağı",
+        "bedrock_options": {
+          "icon": "yedili:venom_spear",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_spear",
+        "bedrock_identifier": "yedili:buzul_spear",
+        "display_name": "Buzul Mızrağı",
+        "bedrock_options": {
+          "icon": "yedili:buzul_spear",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_spear",
+        "bedrock_identifier": "yedili:alev_spear",
+        "display_name": "Alev Mızrağı",
+        "bedrock_options": {
+          "icon": "yedili:alev_spear",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:mace": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_mace",
+        "bedrock_identifier": "yedili:venom_mace",
+        "display_name": "Venom Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:venom_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_mace",
+        "bedrock_identifier": "yedili:buzul_mace",
+        "display_name": "Buzul Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:buzul_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_mace",
+        "bedrock_identifier": "yedili:alev_mace",
+        "display_name": "Alev Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:alev_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:elytra": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_elytra",
+        "bedrock_identifier": "yedili:venom_elytra",
+        "display_name": "Venom Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:venom_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_elytra",
+        "bedrock_identifier": "yedili:buzul_elytra",
+        "display_name": "Buzul Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:buzul_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_elytra",
+        "bedrock_identifier": "yedili:alev_elytra",
+        "display_name": "Alev Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:alev_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:netherite_helmet": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_helmet",
+        "bedrock_identifier": "yedili:venom_helmet",
+        "display_name": "Venom Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:venom_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_helmet",
+        "bedrock_identifier": "yedili:buzul_helmet",
+        "display_name": "Buzul Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:buzul_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_helmet",
+        "bedrock_identifier": "yedili:alev_helmet",
+        "display_name": "Alev Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:alev_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:netherite_chestplate": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_chestplate",
+        "bedrock_identifier": "yedili:venom_chestplate",
+        "display_name": "Venom Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:venom_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_chestplate",
+        "bedrock_identifier": "yedili:buzul_chestplate",
+        "display_name": "Buzul Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:buzul_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_chestplate",
+        "bedrock_identifier": "yedili:alev_chestplate",
+        "display_name": "Alev Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:alev_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:netherite_leggings": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_leggings",
+        "bedrock_identifier": "yedili:venom_leggings",
+        "display_name": "Venom Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:venom_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_leggings",
+        "bedrock_identifier": "yedili:buzul_leggings",
+        "display_name": "Buzul Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:buzul_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_leggings",
+        "bedrock_identifier": "yedili:alev_leggings",
+        "display_name": "Alev Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:alev_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ],
+    "minecraft:netherite_boots": [
+      {
+        "type": "definition",
+        "model": "yedili:venom_boots",
+        "bedrock_identifier": "yedili:venom_boots",
+        "display_name": "Venom Botları",
+        "bedrock_options": {
+          "icon": "yedili:venom_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:buzul_boots",
+        "bedrock_identifier": "yedili:buzul_boots",
+        "display_name": "Buzul Botları",
+        "bedrock_options": {
+          "icon": "yedili:buzul_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:alev_boots",
+        "bedrock_identifier": "yedili:alev_boots",
+        "display_name": "Alev Botları",
+        "bedrock_options": {
+          "icon": "yedili:alev_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      }
+    ]
+  }
+}

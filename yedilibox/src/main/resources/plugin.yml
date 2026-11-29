@@ -1,0 +1,11 @@
+name: YediliBox
+main: net.yedili.box.YediliBox
+version: 1.0.0
+api-version: '26.1'
+authors: [YediliNETWORK]
+description: Venom, Buzul ve Alev eşyaları için özel güçler ve level sistemi
+softdepend: [ItemsAdder, WorldGuard]
+commands:
+  yedilibox:
+    description: YediliBox yönetim komutu
+    aliases: [ybox]

@@ -1,0 +1,49 @@
+# YediliBox ayarlari. Degistirdikten sonra: /yedilibox reload
+prefix: "&8[&dYediliBox&8] "
+
+# Bu WorldGuard bolgelerinde ozel gucler CALISMAZ (kucuk/buyuk harf fark etmez)
+disabled-regions:
+  - lobby
+# Bu dunyalarin tamaminda ozel gucler calismaz
+disabled-worlds: []
+
+# Level icin gereken toplam XP. Liste sirasi = level 1,2,3... (10 level)
+level-xp: [0, 40, 120, 260, 480, 800, 1300, 2000, 3000, 4500]
+xp:
+  hit-player: 3
+  hit-mob: 1
+  block-break: 1
+  armor-hit-taken: 1
+
+# Sag tik gucu bekleme suresi (saniye): max(min, base - level*per-level)
+right-click:
+  base-cooldown: 12.0
+  per-level: 0.6
+  min-cooldown: 4.0
+
+buzul:
+  freeze-seconds: 5.0          # vurdugun kisi kac saniye donsun (level basina +0.2)
+  freeze-cooldown: 20.0        # vurusla donma bekleme suresi (level basina -1, min 8)
+venom:
+  blast-chance: 0.20           # vurusta havaya firlatma sansi (level basina +0.03)
+  blast-cooldown: 9.0
+  blast-radius: 3.0            # level basina +0.3
+alev:
+  ignite-seconds: 3.0          # level basina +0.5
+
+# Zirh: parca basina hasar azaltma (4 parca = tam set)
+armor:
+  reduction-per-piece: 0.04
+  reduction-per-level: 0.003
+  max-reduction: 0.70
+
+# Kaynak paketi (oyuncu girince indirir). Bos birakirsan gonderilmez.
+resource-pack:
+  url: "https://github.com/azimlikrala-png/Minecraft-Sunucum-Pluginler-vb./releases/download/box-son-surum/YediliBoxPack.zip"
+  force: false
+
+# Java kaynak paketi (ozel eslesme dokulari). Url, GitHub release uzerindeki YediliBox-Pack.zip dosyasidir.
+resource-pack:
+  send-on-join: true
+  force: false
+  url: "https://github.com/azimlikrala-png/Minecraft-Sunucum-Pluginler-vb./releases/download/box-son-surum/YediliBox-Pack.zip"

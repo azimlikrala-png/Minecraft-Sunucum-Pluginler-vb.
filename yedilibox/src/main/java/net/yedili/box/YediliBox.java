@@ -772,7 +772,13 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         sendPack(e.getPlayer(), 40L);
     }
 
+    private boolean bedrock(Player p) {
+        String pre = getConfig().getString("bedrock-prefix", ".");
+        return !pre.isEmpty() && p.getName().startsWith(pre);
+    }
+
     private void sendPack(Player p, long delay) {
+        if (bedrock(p)) return; // Bedrock oyuncular Java paketini kullanamaz (Geyser reddeder)
         FileConfiguration c = getConfig();
         String url = c.getString("resource-pack.url", "");
         if (!c.getBoolean("resource-pack.send-on-join", true) || url.isBlank() || packSha1.isEmpty()) return;
@@ -784,7 +790,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     @EventHandler
     public void onPackStatus(PlayerResourcePackStatusEvent e) {
-        if (!e.getID().equals(packId)) return;
+        if (!e.getID().equals(packId) || bedrock(e.getPlayer())) return;
         String st = e.getStatus().name();
         getLogger().info("Kaynak paketi durumu [" + e.getPlayer().getName() + "]: " + st);
         if (st.contains("FAILED") || st.equals("DECLINED") || st.equals("INVALID_URL") || st.equals("DISCARDED"))

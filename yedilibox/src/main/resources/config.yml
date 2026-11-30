@@ -190,3 +190,6 @@ powers:
     amplifier: 0
     price: 500
     applies: [armor]
+
+# Floodgate/Geyser Bedrock oyuncu ismi on eki. Bu isimle baslayanlara Java kaynak paketi gonderilmez.
+bedrock-prefix: "."

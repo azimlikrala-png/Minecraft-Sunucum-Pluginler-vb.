@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """YediliBox: Java kaynak paketi + Bedrock paketi + Geyser eslemesi uretir."""
 import json, os, zipfile, sys
+BUILD = int(os.environ.get('BUILD', '2'))  # Bedrock paket surumu her derlemede artar (onbellek icin)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PNG = os.path.join(ROOT, 'yedilibox/assets/png')
 OUT = os.path.join(ROOT, 'release-assets')
@@ -47,8 +48,8 @@ with zipfile.ZipFile(bp, 'w') as z:
     zput(z, 'manifest.json', jdump({
         'format_version': 2,
         'header': {'name': 'YediliNETWORK Esyalar', 'description': 'YediliBox ozel esya dokulari',
-                   'uuid': '7c1d8f5a-3b2e-4a6d-9f10-2e5b8c4d7a11', 'version': [1, 0, 0], 'min_engine_version': [1, 21, 0]},
-        'modules': [{'type': 'resources', 'uuid': 'b4e2a9c7-5d61-4f38-8a0b-91c3d6e7f202', 'version': [1, 0, 0]}]}))
+                   'uuid': '7c1d8f5a-3b2e-4a6d-9f10-2e5b8c4d7a11', 'version': [1, 1, BUILD], 'min_engine_version': [1, 21, 0]},
+        'modules': [{'type': 'resources', 'uuid': 'b4e2a9c7-5d61-4f38-8a0b-91c3d6e7f202', 'version': [1, 1, BUILD]}]}))
     zput(z, 'textures/item_texture.json', jdump({
         'resource_pack_name': 'yedili', 'texture_name': 'atlas.items',
         'texture_data': {f'yedili:{id}': {'textures': f'textures/items/{id}'} for id, _, _ in items}}))
@@ -70,7 +71,7 @@ with zipfile.ZipFile(bp, 'a') as z:
                 'minecraft:attachable': {'description': {
                     'identifier': f'yedili:{t}_{k}',
                     'materials': {'default': 'armor', 'enchanted': 'armor_enchanted'},
-                    'textures': {'default': f'textures/models/armor/{t}_{layer}', 'enchanted': 'textures/misc/enchanted_item_glint'},
+                    'textures': {'default': f'textures/models/armor/{t}_{layer}', 'enchanted': 'textures/misc/enchanted_actor_glint'},
                     'geometry': {'default': geo},
                     'scripts': {'parent_setup': setup},
                     'render_controllers': ['controller.render.armor']}}}))

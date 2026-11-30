@@ -7,15 +7,21 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.Registry;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.Container;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.DragonFireball;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
@@ -51,9 +57,12 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -78,6 +87,9 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     private UUID packId = UUID.randomUUID();
     private boolean busy; // ic ice hasar donguyu engeller
     private Map<Material, ItemStack> smelt;
+    private boolean areaBusy;
+    private final Map<String, Long> lastCdMsg = new HashMap<>();
+    private List<Enchantment> enchList;
     Data data;
     final Powers powers = new Powers();
 
@@ -114,6 +126,15 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     private void loadAll() {
         reloadConfig();
         FileConfiguration c = getConfig();
+        try (InputStream din = getResource("config.yml")) {
+            if (din != null) {
+                c.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(din, StandardCharsets.UTF_8)));
+                c.options().copyDefaults(true);
+                saveConfig(); // yeni surumde eklenen ayarlar otomatik gelir
+            }
+        } catch (Exception ex) {
+            getLogger().warning("Config birlestirilemedi: " + ex);
+        }
         prefix = c.getString("prefix", "&8[&dYediliBox&8] ");
         offRegions = new HashSet<>();
         for (String s : c.getStringList("disabled-regions")) offRegions.add(s.toLowerCase(Locale.ROOT));
@@ -155,6 +176,23 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     }
 
     private long secs(double s) { return (long) (s * 1000); }
+
+    /** Bekleme suresindeyse oyuncuya kalan sureyi yazar (1 sn'de bir). Hazirsa suresi baslatir. */
+    private boolean coolMsg(Player p, String key, long ms, String label) {
+        String k = p.getUniqueId() + key;
+        long now = System.currentTimeMillis();
+        Long until = cd.get(k);
+        if (until != null && until > now) {
+            Long last = lastCdMsg.get(k);
+            if (last == null || now - last >= 1000) {
+                lastCdMsg.put(k, now);
+                msg(p, "&c⏳ &7" + label + " bekleme süresinde: &e" + String.format(Locale.ROOT, "%.1f", (until - now) / 1000.0) + " &7saniye kaldı.");
+            }
+            return false;
+        }
+        cd.put(k, now + ms);
+        return true;
+    }
 
     private PotionEffectType eff(String name) {
         return PotionEffectType.getByKey(NamespacedKey.minecraft(name.toLowerCase(Locale.ROOT)));
@@ -617,7 +655,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         FileConfiguration c = getConfig();
         double cdSec = Math.max(c.getDouble("right-click.min-cooldown", 4.0),
                 c.getDouble("right-click.base-cooldown", 12.0) - c.getDouble("right-click.per-level", 0.6) * L);
-        if (!cool(p, sword ? "rc" : "dash", secs(cdSec))) return;
+        if (!coolMsg(p, sword ? "rc" : "dash", secs(cdSec), sword ? "Sağ tık gücü" : "Atılış gücü")) return;
         if (sword) {
             Vector dir = p.getEyeLocation().getDirection().normalize().multiply(1.5);
             Projectile pr = y.theme().equals("alev") ? p.launchProjectile(DragonFireball.class, dir) : p.launchProjectile(Snowball.class, dir);
@@ -688,14 +726,54 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     // ================================================================ aletler
     @EventHandler(ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
+        if (areaBusy) return;
         Player p = e.getPlayer();
         ItemStack hand = p.getInventory().getItemInMainHand();
         YItem y = YItem.of(hand);
         if (y == null) return;
         if (y.kind().equals("pickaxe") || y.kind().equals("axe") || y.kind().equals("shovel")) {
             addXp(hand, getConfig().getInt("xp.block-break", 1), p);
+            Powers.Def pd = extraOf(hand);
+            if (pd != null && pd.type().equals("mine-area") && !p.isSneaking())
+                mineArea(p, e.getBlock(), hand, Math.max(1, (int) pd.amount()));
             p.getInventory().setItemInMainHand(hand);
         }
+    }
+
+    /** Kirilan blogun etrafinda (2r+1)x(2r+1) alan kazar. Koruma eklentileri (WorldGuard block-break) BlockBreakEvent ile kontrol edilir. */
+    private void mineArea(Player p, Block origin, ItemStack tool, int r) {
+        BlockFace face = null;
+        RayTraceResult hit = p.rayTraceBlocks(7.0);
+        if (hit != null && origin.equals(hit.getHitBlock())) face = hit.getHitBlockFace();
+        if (face == null) {
+            float pitch = p.getLocation().getPitch();
+            face = pitch > 55 ? BlockFace.UP : pitch < -55 ? BlockFace.DOWN : p.getFacing().getOppositeFace();
+        }
+        boolean vertical = face == BlockFace.UP || face == BlockFace.DOWN;
+        boolean ns = face == BlockFace.NORTH || face == BlockFace.SOUTH;
+        for (int i = -r; i <= r; i++) {
+            for (int j = -r; j <= r; j++) {
+                if (i == 0 && j == 0) continue;
+                Block b = vertical ? origin.getRelative(i, 0, j) : ns ? origin.getRelative(i, j, 0) : origin.getRelative(0, j, i);
+                if (!mineable(b, tool)) continue;
+                areaBusy = true;
+                try {
+                    BlockBreakEvent ev = new BlockBreakEvent(b, p);
+                    Bukkit.getPluginManager().callEvent(ev);
+                    if (!ev.isCancelled()) b.breakNaturally(tool);
+                } finally {
+                    areaBusy = false;
+                }
+            }
+        }
+    }
+
+    private boolean mineable(Block b, ItemStack tool) {
+        Material t = b.getType();
+        if (t.isAir() || b.isLiquid() || t == Material.BEDROCK || t == Material.BARRIER || t == Material.SPAWNER) return false;
+        if (t.getHardness() < 0) return false;
+        if (b.getState() instanceof Container) return false;
+        return b.isPreferredTool(tool);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -818,6 +896,68 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             e.getPlayer().sendActionBar(Items.deco("&aEşya paketi yüklendi!"));
     }
 
+    // ================================================================ buyuler (market/depo)
+    private static final Map<String, String> ENCH_TR = new HashMap<>();
+    static {
+        String[] p = {"protection:Koruma", "fire_protection:Ateşten Koruma", "feather_falling:Hafif Düşüş", "blast_protection:Patlamadan Koruma",
+                "projectile_protection:Okçuluktan Koruma", "respiration:Solunum", "aqua_affinity:Su Afinitesi", "thorns:Dikenler",
+                "depth_strider:Derinlik Gezgini", "frost_walker:Buz Yürüyüşü", "binding_curse:Bağlanma Laneti", "soul_speed:Ruh Hızı",
+                "swift_sneak:Hızlı Sinsilik", "sharpness:Keskinlik", "smite:Kutsal Darbe", "bane_of_arthropods:Eklembacaklı Belası",
+                "knockback:Geri Tepme", "fire_aspect:Ateş Yönü", "looting:Yağma", "sweeping_edge:Süpürme Kenarı", "efficiency:Verimlilik",
+                "silk_touch:İpek Dokunuş", "unbreaking:Sağlamlık", "fortune:Servet", "power:Güç", "punch:Yumruk", "flame:Alev",
+                "infinity:Sonsuzluk", "luck_of_the_sea:Denizin Şansı", "lure:Cazibe", "loyalty:Sadakat", "impaling:Delme",
+                "riptide:Akıntı", "channeling:Yıldırım Çağırma", "multishot:Çoklu Atış", "quick_charge:Hızlı Dolum", "piercing:Delici",
+                "density:Yoğunluk", "breach:Gedik", "wind_burst:Rüzgar Patlaması", "mending:Onarım", "vanishing_curse:Yok Olma Laneti",
+                "lunge:Atılma"};
+        for (String x : p) { int i = x.indexOf(':'); ENCH_TR.put(x.substring(0, i), x.substring(i + 1)); }
+    }
+
+    private List<Enchantment> enchants() {
+        if (enchList == null) {
+            enchList = new ArrayList<>();
+            for (Enchantment e : Registry.ENCHANTMENT) enchList.add(e);
+            enchList.sort((a, b) -> enchName(a).compareToIgnoreCase(enchName(b)));
+        }
+        return enchList;
+    }
+
+    private Enchantment enchantOf(String id) {
+        if (id == null || !id.startsWith("e:")) return null;
+        return Registry.ENCHANTMENT.get(NamespacedKey.minecraft(id.substring(2)));
+    }
+
+    private String enchName(Enchantment e) {
+        String k = e.getKey().getKey();
+        String tr = ENCH_TR.get(k);
+        if (tr != null) return tr;
+        StringBuilder sb = new StringBuilder();
+        for (String w : k.split("_")) sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1)).append(' ');
+        return sb.toString().trim();
+    }
+
+    private long enchPrice(Enchantment e) {
+        String k = e.getKey().getKey();
+        FileConfiguration c = getConfig();
+        if (c.contains("enchants.price-overrides." + k)) return c.getLong("enchants.price-overrides." + k);
+        return c.getLong("enchants.price-per-level", 600) * Math.max(1, e.getMaxLevel());
+    }
+
+    private record Entry(String id, String name, String desc, long price, int owned) {}
+
+    /** Marketteki satirlar: 0 = ek gucler, 1 = buyuler. */
+    private List<Entry> marketEntries(int cat, Data.PD d) {
+        List<Entry> out = new ArrayList<>();
+        if (cat == 0) {
+            for (Powers.Def pd : powers.all.values())
+                out.add(new Entry(pd.id(), pd.name(), pd.desc() + " &8(uygun: " + String.join(", ", pd.applies()) + ")", pd.price(), d.depot.getOrDefault(pd.id(), 0)));
+        } else {
+            for (Enchantment e : enchants())
+                out.add(new Entry("e:" + e.getKey().getKey(), enchName(e), "Uygun eşyaya en yüksek seviyede (" + Math.max(1, e.getMaxLevel()) + ") eklenir.", enchPrice(e),
+                        d.depot.getOrDefault("e:" + e.getKey().getKey(), 0)));
+        }
+        return out;
+    }
+
     // ================================================================ GUI
     private ItemStack icon(Material m, String name, String... lines) {
         ItemStack it = new ItemStack(m);
@@ -881,38 +1021,63 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         p.openInventory(g.getInventory());
     }
 
-    void openPick(Player p, int slot) {
+    void openPick(Player p, int slot, int page) {
         ItemStack it = p.getInventory().getItem(slot);
         YItem y = YItem.of(it);
         if (y == null) { openItems(p); return; }
-        Gui g = new Gui(Gui.T.PICK, 54, "&8Ek Güç Seç", slot);
+        Gui g = new Gui(Gui.T.PICK, 54, "&8Ek Güç & Büyü Seç", slot);
+        g.page = page;
         g.getInventory().setItem(4, it.clone());
         Data.PD d = data.get(p.getUniqueId());
         Powers.Def cur = extraOf(it);
         g.getInventory().setItem(45, icon(Material.RED_STAINED_GLASS_PANE, "&cEk gücü çıkar", cur == null ? "&7Takılı ek güç yok." : "&7Çıkarınca &f" + cur.name() + " &7depoya döner."));
-        int gs = 9;
+        g.getInventory().setItem(46, icon(Material.BARRIER, "&cBüyüleri sıfırla", "&7Eşyadaki büyüleri kaldırır,", "&7tomarlar depoya geri döner."));
+        List<Entry> owned = new ArrayList<>();
         for (Powers.Def pd : powers.forKind(y.kind())) {
             int have = d.depot.getOrDefault(pd.id(), 0);
-            if (have <= 0 || gs >= 45) continue;
-            g.getInventory().setItem(gs, icon(Material.ENCHANTED_BOOK, "&d" + pd.name() + " &8x" + have, "&7" + pd.desc(), "", "&eTıkla: bu eşyaya tak",
-                    cur == null ? "" : "&8(Takılı olan &f" + cur.name() + " &8depoya düşer)"));
-            g.ids[gs++] = pd.id();
+            if (have > 0) owned.add(new Entry(pd.id(), pd.name(), pd.desc(), pd.price(), have));
         }
-        if (gs == 9) g.getInventory().setItem(22, icon(Material.BARRIER, "&cDepoda uygun ek güç yok", "&7Güç Marketi'nden satın alabilirsin."));
+        for (Enchantment e : enchants()) {
+            String id = "e:" + e.getKey().getKey();
+            int have = d.depot.getOrDefault(id, 0);
+            if (have > 0 && e.canEnchantItem(it)) owned.add(new Entry(id, enchName(e) + " (büyü)", "Eşyaya en yüksek seviyede (" + e.getMaxLevel() + ") eklenir.", 0, have));
+        }
+        int per = 36, pages = Math.max(1, (owned.size() + per - 1) / per);
+        g.page = Math.max(0, Math.min(page, pages - 1));
+        for (int i = 0; i < per; i++) {
+            int idx = g.page * per + i;
+            if (idx >= owned.size()) break;
+            Entry en = owned.get(idx);
+            boolean ench = en.id().startsWith("e:");
+            g.getInventory().setItem(9 + i, icon(ench ? Material.ENCHANTED_BOOK : Material.BOOK, "&d" + en.name() + " &8x" + en.owned(), "&7" + en.desc(), "", "&eTıkla: bu eşyaya uygula",
+                    !ench && cur != null ? "&8(Takılı olan &f" + cur.name() + " &8depoya düşer)" : ""));
+            g.ids[9 + i] = en.id();
+        }
+        if (owned.isEmpty()) g.getInventory().setItem(22, icon(Material.BARRIER, "&cDepoda uygun ek güç/büyü yok", "&7Güç Marketi'nden satın alabilirsin."));
+        if (g.page > 0) g.getInventory().setItem(47, icon(Material.ARROW, "&7Önceki sayfa"));
+        if (g.page < pages - 1) g.getInventory().setItem(51, icon(Material.ARROW, "&7Sonraki sayfa"));
         g.getInventory().setItem(49, icon(Material.ARROW, "&7Geri"));
         p.openInventory(g.getInventory());
     }
 
-    void openMarket(Player p) {
-        Gui g = new Gui(Gui.T.MARKET, 54, "&8Güç Marketi", -1);
+    void openMarket(Player p, int cat, int page) {
+        Gui g = new Gui(Gui.T.MARKET, 54, cat == 0 ? "&8Güç Marketi &7(ek güçler)" : "&8Güç Marketi &7(büyüler)", -1);
         Data.PD d = data.get(p.getUniqueId());
-        int gs = 0;
-        for (Powers.Def pd : powers.all.values()) {
-            if (gs >= 45) break;
-            g.getInventory().setItem(gs, icon(Material.ENCHANTED_BOOK, "&d" + pd.name(), "&7" + pd.desc(), "&7Uygun: &f" + String.join(", ", pd.applies()),
-                    "&7Fiyat: &6" + Data.fmt(pd.price()), "&7Depoda: &e" + d.depot.getOrDefault(pd.id(), 0), "", "&eTıkla: satın al"));
-            g.ids[gs++] = pd.id();
+        List<Entry> list = marketEntries(cat, d);
+        int per = 45, pages = Math.max(1, (list.size() + per - 1) / per);
+        g.cat = cat;
+        g.page = Math.max(0, Math.min(page, pages - 1));
+        for (int i = 0; i < per; i++) {
+            int idx = g.page * per + i;
+            if (idx >= list.size()) break;
+            Entry en = list.get(idx);
+            g.getInventory().setItem(i, icon(cat == 0 ? Material.BOOK : Material.ENCHANTED_BOOK, "&d" + en.name(), "&7" + en.desc(),
+                    "&7Fiyat: &6" + Data.fmt(en.price()), "&7Depoda: &e" + en.owned(), "", "&eTıkla: satın al"));
+            g.ids[i] = en.id();
         }
+        if (g.page > 0) g.getInventory().setItem(45, icon(Material.ARROW, "&7Önceki sayfa"));
+        if (g.page < pages - 1) g.getInventory().setItem(53, icon(Material.ARROW, "&7Sonraki sayfa"));
+        g.getInventory().setItem(47, icon(cat == 0 ? Material.ENCHANTED_BOOK : Material.BOOK, cat == 0 ? "&dBüyülere geç" : "&dEk güçlere geç", "&7Sayfa " + (g.page + 1) + "/" + pages));
         g.getInventory().setItem(48, icon(Material.GOLD_INGOT, "&6Paran: " + Data.fmt(d.coins)));
         g.getInventory().setItem(49, icon(Material.ARROW, "&7Geri"));
         p.openInventory(g.getInventory());
@@ -932,51 +1097,100 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         int s = e.getRawSlot();
         if (s < 0 || s >= 54) return;
         switch (g.type) {
-            case MAIN -> { if (s == 13) openItems(p); else if (s == 15) openMarket(p); }
+            case MAIN -> { if (s == 13) openItems(p); else if (s == 15) openMarket(p, 0, 0); }
             case ITEMS -> {
                 if (s == 49) openMain(p);
-                else if (g.map[s] >= 0) openPick(p, g.map[s]);
+                else if (g.map[s] >= 0) openPick(p, g.map[s], 0);
             }
-            case PICK -> {
-                if (s == 49) { openItems(p); return; }
-                ItemStack it = p.getInventory().getItem(g.invSlot);
-                YItem y = YItem.of(it);
-                if (y == null) { openItems(p); return; }
-                Data.PD d = data.get(p.getUniqueId());
-                Powers.Def cur = extraOf(it);
-                if (s == 45) {
-                    if (cur == null) return;
-                    d.depot.merge(cur.id(), 1, Integer::sum);
-                    setPower(it, null);
-                    p.getInventory().setItem(g.invSlot, it);
-                    msg(p, "&7Ek güç çıkarıldı: &f" + cur.name());
-                    openPick(p, g.invSlot);
-                } else if (g.ids[s] != null) {
-                    Powers.Def pd = powers.all.get(g.ids[s]);
-                    if (pd == null || !pd.fits(y.kind()) || d.depot.getOrDefault(pd.id(), 0) <= 0) return;
-                    if (cur != null) d.depot.merge(cur.id(), 1, Integer::sum);
-                    d.depot.merge(pd.id(), -1, Integer::sum);
-                    setPower(it, pd.id());
-                    p.getInventory().setItem(g.invSlot, it);
-                    msg(p, "&aEk güç takıldı: &d" + pd.name() + (cur != null ? " &7(eski güç depoya döndü: &f" + cur.name() + "&7)" : ""));
-                    p.playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1.2f);
-                    openPick(p, g.invSlot);
-                }
-            }
-            case MARKET -> {
-                if (s == 49) { openMain(p); return; }
-                if (g.ids[s] == null) return;
-                Powers.Def pd = powers.all.get(g.ids[s]);
-                Data.PD d = data.get(p.getUniqueId());
-                if (pd == null) return;
-                if (d.coins < pd.price()) { msg(p, "&cYeterli paran yok. &7Gerekli: &6" + Data.fmt(pd.price())); return; }
-                d.coins -= pd.price();
-                d.depot.merge(pd.id(), 1, Integer::sum);
-                msg(p, "&aSatın alındı: &d" + pd.name() + " &8| &6-" + Data.fmt(pd.price()));
-                p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
-                openMarket(p);
-            }
+            case PICK -> clickPick(p, g, s);
+            case MARKET -> clickMarket(p, g, s);
         }
+    }
+
+    private void clickPick(Player p, Gui g, int s) {
+        if (s == 49) { openItems(p); return; }
+        if (s == 47) { openPick(p, g.invSlot, g.page - 1); return; }
+        if (s == 51) { openPick(p, g.invSlot, g.page + 1); return; }
+        ItemStack it = p.getInventory().getItem(g.invSlot);
+        YItem y = YItem.of(it);
+        if (y == null) { openItems(p); return; }
+        Data.PD d = data.get(p.getUniqueId());
+        Powers.Def cur = extraOf(it);
+        if (s == 45) {
+            if (cur == null) return;
+            d.depot.merge(cur.id(), 1, Integer::sum);
+            setPower(it, null);
+            p.getInventory().setItem(g.invSlot, it);
+            msg(p, "&7Ek güç çıkarıldı: &f" + cur.name());
+            openPick(p, g.invSlot, g.page);
+        } else if (s == 46) {
+            ItemMeta m = it.getItemMeta();
+            int n = 0;
+            for (Enchantment en : new ArrayList<>(m.getEnchants().keySet())) {
+                d.depot.merge("e:" + en.getKey().getKey(), 1, Integer::sum);
+                m.removeEnchant(en);
+                n++;
+            }
+            it.setItemMeta(m);
+            p.getInventory().setItem(g.invSlot, it);
+            msg(p, n == 0 ? "&7Eşyada büyü yok." : "&a" + n + " büyü kaldırıldı, tomarlar depoya döndü.");
+            openPick(p, g.invSlot, g.page);
+        } else if (g.ids[s] != null) {
+            String id = g.ids[s];
+            if (id.startsWith("e:")) { applyEnchant(p, g, it, id, d); return; }
+            Powers.Def pd = powers.all.get(id);
+            if (pd == null || !pd.fits(y.kind()) || d.depot.getOrDefault(pd.id(), 0) <= 0) return;
+            if (cur != null) d.depot.merge(cur.id(), 1, Integer::sum);
+            d.depot.merge(pd.id(), -1, Integer::sum);
+            setPower(it, pd.id());
+            p.getInventory().setItem(g.invSlot, it);
+            msg(p, "&aEk güç takıldı: &d" + pd.name() + (cur != null ? " &7(eski güç depoya döndü: &f" + cur.name() + "&7)" : ""));
+            p.playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1.2f);
+            openPick(p, g.invSlot, g.page);
+        }
+    }
+
+    private void applyEnchant(Player p, Gui g, ItemStack it, String id, Data.PD d) {
+        Enchantment en = enchantOf(id);
+        if (en == null || d.depot.getOrDefault(id, 0) <= 0) return;
+        if (!en.canEnchantItem(it)) { msg(p, "&cBu büyü bu eşyayla uyumlu değil."); return; }
+        ItemMeta m = it.getItemMeta();
+        int cur = m.getEnchantLevel(en), max = Math.max(1, en.getMaxLevel());
+        if (cur >= max) { msg(p, "&cBu büyü zaten en yüksek seviyede."); return; }
+        if (cur == 0 && m.hasConflictingEnchant(en)) { msg(p, "&cBu büyü, eşyadaki başka bir büyüyle çakışıyor."); return; }
+        m.addEnchant(en, max, true);
+        it.setItemMeta(m);
+        d.depot.merge(id, -1, Integer::sum);
+        p.getInventory().setItem(g.invSlot, it);
+        msg(p, "&aBüyü eklendi: &d" + enchName(en) + " &7" + max);
+        p.playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1.2f);
+        openPick(p, g.invSlot, g.page);
+    }
+
+    private void clickMarket(Player p, Gui g, int s) {
+        if (s == 49) { openMain(p); return; }
+        if (s == 47) { openMarket(p, 1 - g.cat, 0); return; }
+        if (s == 45) { openMarket(p, g.cat, g.page - 1); return; }
+        if (s == 53) { openMarket(p, g.cat, g.page + 1); return; }
+        if (s >= 45 || g.ids[s] == null) return;
+        String id = g.ids[s];
+        Data.PD d = data.get(p.getUniqueId());
+        long price;
+        String name;
+        Enchantment en = enchantOf(id);
+        if (en != null) { price = enchPrice(en); name = enchName(en) + " (büyü)"; }
+        else {
+            Powers.Def pd = powers.all.get(id);
+            if (pd == null) return;
+            price = pd.price();
+            name = pd.name();
+        }
+        if (d.coins < price) { msg(p, "&cYeterli paran yok. &7Gerekli: &6" + Data.fmt(price)); return; }
+        d.coins -= price;
+        d.depot.merge(id, 1, Integer::sum);
+        msg(p, "&aSatın alındı: &d" + name + " &8| &6-" + Data.fmt(price));
+        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
+        openMarket(p, g.cat, g.page);
     }
 
     private void setPower(ItemStack it, String id) {
@@ -1111,11 +1325,13 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "givepower" -> {
                 if (a.length < 3) { msg(s, "&cKullanım: /yedilibox givepower <oyuncu> <güç> [adet]"); return; }
                 OfflinePlayer t = findPlayer(a[1]);
-                Powers.Def pd = powers.all.get(a[2].toLowerCase(Locale.ROOT));
-                if (t == null || pd == null) { msg(s, "&cOyuncu veya güç bulunamadı. /yedilibox powers"); return; }
+                String pid = a[2].toLowerCase(Locale.ROOT);
+                Enchantment gen = enchantOf(pid);
+                Powers.Def pd = powers.all.get(pid);
+                if (t == null || (pd == null && gen == null)) { msg(s, "&cOyuncu veya güç bulunamadı. /yedilibox powers (büyü: e:sharpness)"); return; }
                 int n = a.length > 3 ? Math.max(1, Integer.parseInt(a[3])) : 1;
-                data.get(t.getUniqueId()).depot.merge(pd.id(), n, Integer::sum);
-                msg(s, "&a" + t.getName() + " deposuna eklendi: &d" + pd.name() + " &7x" + n);
+                data.get(t.getUniqueId()).depot.merge(pid, n, Integer::sum);
+                msg(s, "&a" + t.getName() + " deposuna eklendi: &d" + (pd != null ? pd.name() : enchName(gen)) + " &7x" + n);
             }
             case "info" -> {
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return; }

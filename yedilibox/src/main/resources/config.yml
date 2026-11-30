@@ -191,5 +191,99 @@ powers:
     price: 500
     applies: [armor]
 
+  yenilenme:
+    name: "Yenilenme"
+    desc: "Takılıyken canını yavaşça yeniler."
+    type: self-effect
+    effect: regeneration
+    amplifier: 0
+    price: 2500
+    applies: [armor]
+  guc_artisi:
+    name: "Güç Artışı"
+    desc: "Elde tutarken veya takılıyken güç efekti verir."
+    type: self-effect
+    effect: strength
+    amplifier: 0
+    price: 3500
+    applies: [weapon, armor]
+  altin_kalp:
+    name: "Altın Kalp"
+    desc: "Takılıyken ekstra emilim kalpleri verir."
+    type: self-effect
+    effect: absorption
+    amplifier: 1
+    price: 2000
+    applies: [armor]
+  yavas_dusus:
+    name: "Yavaş Düşüş"
+    desc: "Takılıyken yavaş düşersin."
+    type: self-effect
+    effect: slow_falling
+    amplifier: 0
+    price: 700
+    applies: [armor]
+  doyma:
+    name: "Doyma"
+    desc: "Takılıyken açlık çekmezsin."
+    type: self-effect
+    effect: saturation
+    amplifier: 0
+    price: 5000
+    applies: [armor]
+  zayiflatma:
+    name: "Zayıflatma"
+    desc: "Vurunca hedefi 5 sn zayıflatır."
+    type: hit-effect
+    effect: weakness
+    seconds: 5
+    amplifier: 0
+    price: 900
+    applies: [weapon]
+  kor_etme:
+    name: "Kör Etme"
+    desc: "Vurunca %30 şansla hedefi 2 sn kör eder."
+    type: hit-effect
+    effect: blindness
+    seconds: 2
+    amplifier: 0
+    chance: 0.30
+    price: 1500
+    applies: [weapon]
+  mide_bulandirma:
+    name: "Mide Bulandırma"
+    desc: "Vurunca hedefin ekranı 4 sn bulanır."
+    type: hit-effect
+    effect: nausea
+    seconds: 4
+    amplifier: 0
+    price: 700
+    applies: [weapon]
+  kazma_3x3:
+    name: "3x3 Kazma"
+    desc: "Kazarken 3x3 alan kazar (bedrock kırmaz, sinsilikte kapalı)."
+    type: mine-area
+    amount: 1
+    price: 8000
+    applies: [pickaxe, shovel]
+  kazma_5x5:
+    name: "5x5 Kazma"
+    desc: "Kazarken 5x5 alan kazar (bedrock kırmaz, sinsilikte kapalı)."
+    type: mine-area
+    amount: 2
+    price: 30000
+    applies: [pickaxe, shovel]
+
+# ---------------- Buyuler (market > Buyuler) ----------------
+enchants:
+  price-per-level: 600    # fiyat = bu x buyunun en yuksek seviyesi
+  price-overrides:        # ozel fiyatlar
+    mending: 12000
+    infinity: 8000
+    silk_touch: 4000
+    wind_burst: 6000
+    breach: 5000
+    density: 5000
+
 # Floodgate/Geyser Bedrock oyuncu ismi on eki. Bu isimle baslayanlara Java kaynak paketi gonderilmez.
 bedrock-prefix: "."

@@ -5,6 +5,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PNG = os.path.join(ROOT, 'yedilibox/assets/png')
 OUT = os.path.join(ROOT, 'release-assets')
 RES = os.path.join(ROOT, 'yedilibox/src/main/resources')
+ARM = os.path.join(ROOT, 'yedilibox/assets/armor')
 os.makedirs(OUT, exist_ok=True)
 THEMES = {'venom': 'Venom', 'buzul': 'Buzul', 'alev': 'Alev'}
 KINDS = {  # kind: (java base item, TrAd, handheld)
@@ -32,6 +33,13 @@ with zipfile.ZipFile(jp, 'w') as z:
         parent = 'minecraft:item/handheld' if KINDS[k][2] else 'minecraft:item/generated'
         zput(z, f'assets/yedili/models/item/{id}.json', jdump({'parent': parent, 'textures': {'layer0': f'yedili:item/{id}'}}))
         zput(z, f'assets/yedili/textures/item/{id}.png', open(f'{PNG}/{id}.png', 'rb').read())
+    for t in THEMES:
+        zput(z, f'assets/yedili/equipment/{t}.json', jdump({'layers': {
+            'humanoid': [{'texture': f'yedili:{t}'}], 'humanoid_leggings': [{'texture': f'yedili:{t}'}],
+            'wings': [{'texture': f'yedili:{t}', 'use_player_texture': False}]}}))
+        zput(z, f'assets/yedili/textures/entity/equipment/humanoid/{t}.png', open(f'{ARM}/{t}_1.png', 'rb').read())
+        zput(z, f'assets/yedili/textures/entity/equipment/humanoid_leggings/{t}.png', open(f'{ARM}/{t}_2.png', 'rb').read())
+        zput(z, f'assets/yedili/textures/entity/equipment/wings/{t}.png', open(f'{ARM}/{t}_wings.png', 'rb').read())
 
 # ---- Bedrock paketi (.mcpack)
 bp = os.path.join(OUT, 'YediliBox-Bedrock.mcpack')
@@ -46,6 +54,26 @@ with zipfile.ZipFile(bp, 'w') as z:
         'texture_data': {f'yedili:{id}': {'textures': f'textures/items/{id}'} for id, _, _ in items}}))
     for id, _, _ in items:
         zput(z, f'textures/items/{id}.png', open(f'{PNG}/{id}.png', 'rb').read())
+
+# ---- Bedrock zirh giyilme gorunumu (attachable)
+GEO = {'helmet': ('geometry.player.armor.helmet', 'variable.helmet_layer_visible = 0.0;', 1),
+       'chestplate': ('geometry.player.armor.chestplate', 'variable.chest_layer_visible = 0.0;', 1),
+       'leggings': ('geometry.player.armor.leggings', 'variable.leg_layer_visible = 0.0;', 2),
+       'boots': ('geometry.player.armor.boots', 'variable.boot_layer_visible = 0.0;', 1)}
+with zipfile.ZipFile(bp, 'a') as z:
+    for t in THEMES:
+        zput(z, f'textures/models/armor/{t}_1.png', open(f'{ARM}/{t}_1.png', 'rb').read())
+        zput(z, f'textures/models/armor/{t}_2.png', open(f'{ARM}/{t}_2.png', 'rb').read())
+        for k, (geo, setup, layer) in GEO.items():
+            zput(z, f'attachables/{t}_{k}.attachable.json', jdump({
+                'format_version': '1.10.0',
+                'minecraft:attachable': {'description': {
+                    'identifier': f'yedili:{t}_{k}',
+                    'materials': {'default': 'armor', 'enchanted': 'armor_enchanted'},
+                    'textures': {'default': f'textures/models/armor/{t}_{layer}', 'enchanted': 'textures/misc/enchanted_item_glint'},
+                    'geometry': {'default': geo},
+                    'scripts': {'parent_setup': setup},
+                    'render_controllers': ['controller.render.armor']}}}))
 
 # ---- Geyser eslemesi (v2)
 mp = {'format_version': 2, 'items': {}}

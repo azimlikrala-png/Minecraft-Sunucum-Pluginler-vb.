@@ -5,7 +5,9 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.components.EquippableComponent;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -61,11 +63,29 @@ final class Items {
         ItemMeta m = it.getItemMeta();
         String[] th = THEMES.get(d.theme());
         m.displayName(deco(th[1] + "&l" + th[0] + " " + d.name()));
-        m.setItemModel(d.model());
+        applyLook(m, d);
         m.setUnbreakable(true);
         m.getPersistentDataContainer().set(ID_KEY, PersistentDataType.STRING, d.id());
         it.setItemMeta(m);
         return it;
+    }
+
+    /** item_model + (zirhsa) giyilince gorunen ozel model. Eski esyalari yenilemek icin tekrar cagrilabilir. */
+    static void applyLook(ItemMeta m, Def d) {
+        m.setItemModel(d.model());
+        EquipmentSlot slot = switch (d.kind()) {
+            case "helmet" -> EquipmentSlot.HEAD;
+            case "chestplate", "elytra" -> EquipmentSlot.CHEST;
+            case "leggings" -> EquipmentSlot.LEGS;
+            case "boots" -> EquipmentSlot.FEET;
+            default -> null;
+        };
+        if (slot != null) {
+            EquippableComponent eq = m.getEquippable();
+            eq.setSlot(slot);
+            eq.setModel(new NamespacedKey("yedili", d.theme()));
+            m.setEquippable(eq);
+        }
     }
 
     /** {Guc adi, aciklama satirlari...} */

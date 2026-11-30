@@ -770,6 +770,25 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     public void onJoin(PlayerJoinEvent e) {
         data.get(e.getPlayer().getUniqueId());
         sendPack(e.getPlayer(), 40L);
+        Bukkit.getScheduler().runTaskLater(this, () -> refreshItems(e.getPlayer()), 20L);
+    }
+
+    /** Eski esyalara yeni gorunum (item_model, giyilen zirh modeli) uygular. */
+    private int refreshItems(Player p) {
+        int n = 0;
+        for (int i = 0; i <= 40; i++) {
+            ItemStack it = p.getInventory().getItem(i);
+            if (it == null || !it.hasItemMeta()) continue;
+            String id = it.getItemMeta().getPersistentDataContainer().get(Items.ID_KEY, PersistentDataType.STRING);
+            Items.Def d = id == null ? null : Items.BY_ID.get(id);
+            if (d == null) continue;
+            ItemMeta m = it.getItemMeta();
+            Items.applyLook(m, d);
+            it.setItemMeta(m);
+            p.getInventory().setItem(i, it);
+            n++;
+        }
+        return n;
     }
 
     private boolean bedrock(Player p) {
@@ -1068,6 +1087,9 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "reload" -> { loadAll(); msg(s, "&aYediliBox ayarları yenilendi."); }
             case "list" -> msg(s, "&7Eşyalar: &e" + String.join("&7, &e", Items.BY_ID.keySet()));
             case "powers" -> msg(s, "&7Ek güçler: &e" + String.join("&7, &e", powers.all.keySet()));
+            case "refresh" -> {
+                if (s instanceof Player p) msg(s, "&a" + refreshItems(p) + " eşya yenilendi.");
+            }
             case "pack" -> {
                 if (s instanceof Player p) { sendPack(p, 1L); msg(s, "&7Paket yeniden gönderiliyor, durumu sohbette görürsün."); }
                 else msg(s, "&7Paket SHA1: &e" + packSha1);
@@ -1128,6 +1150,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 msg(s, "&e/yedilibox info &8| &esetlevel <n> &8- &7eldeki eşya");
                 msg(s, "&e/yedilibox playerlevel <oyuncu> <seviye> &8- &7oyuncu seviyesi");
                 msg(s, "&e/yedilibox pack &8- &7kaynak paketini yeniden gönder (test)");
+                msg(s, "&e/yedilibox refresh &8- &7üzerindeki eski eşyalara yeni görünümü uygula");
                 msg(s, "&e/yedilibox reload &8- &7ayarları yenile");
                 msg(s, "&e/para yardim &8- &7para komutları");
             }
@@ -1156,7 +1179,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
         if (!name.equals("yedilibox") || !s.hasPermission("yedilibox.admin")) return out;
         if (a.length == 1) {
-            for (String x : List.of("give", "givepower", "list", "powers", "info", "setlevel", "playerlevel", "pack", "reload")) if (x.startsWith(last)) out.add(x);
+            for (String x : List.of("give", "givepower", "list", "powers", "info", "setlevel", "playerlevel", "pack", "refresh", "reload")) if (x.startsWith(last)) out.add(x);
         } else if (a.length == 2 && List.of("give", "givepower", "playerlevel").contains(a[0].toLowerCase(Locale.ROOT))) {
             for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
         } else if (a.length == 3 && a[0].equalsIgnoreCase("give")) {

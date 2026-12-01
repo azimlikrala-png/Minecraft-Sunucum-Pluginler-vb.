@@ -83,7 +83,7 @@ final class Items {
         if (slot != null) {
             EquippableComponent eq = m.getEquippable();
             eq.setSlot(slot);
-            eq.setModel(new NamespacedKey("yedili", d.theme()));
+            eq.setModel(new NamespacedKey("yedili", d.kind().equals("elytra") ? d.theme() + "_wings" : d.theme()));
             m.setEquippable(eq);
         }
     }

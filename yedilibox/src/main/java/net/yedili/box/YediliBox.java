@@ -22,7 +22,9 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.DragonFireball;
+import org.bukkit.entity.Trident;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
@@ -740,6 +742,26 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
         Particle part = theme.equals("alev") ? Particle.FLAME : theme.equals("buzul") ? Particle.SNOWFLAKE : Particle.WITCH;
         at.getWorld().spawnParticle(part, at.clone().add(0, 1, 0), 50, r / 2, 0.6, r / 2, 0.05);
+    }
+
+    // ================================================================ trident geri donusu
+    @EventHandler
+    public void onTridentHit(ProjectileHitEvent e) {
+        if (!(e.getEntity() instanceof Trident t)) return;
+        if (YItem.of(t.getItemStack()) == null) return;
+        t.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (!t.isValid()) return;
+            ItemStack back = t.getItemStack();
+            Location at = t.getLocation();
+            t.remove();
+            if (t.getShooter() instanceof Player p && p.isOnline() && !p.isDead()) {
+                p.getInventory().addItem(back).values().forEach(r -> p.getWorld().dropItemNaturally(p.getLocation(), r));
+                p.playSound(p.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 1f);
+            } else {
+                at.getWorld().dropItemNaturally(at, back);
+            }
+        }, 8L);
     }
 
     // ================================================================ aletler

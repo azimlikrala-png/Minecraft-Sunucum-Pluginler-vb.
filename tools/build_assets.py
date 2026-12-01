@@ -36,7 +36,8 @@ with zipfile.ZipFile(jp, 'w') as z:
         zput(z, f'assets/yedili/textures/item/{id}.png', open(f'{PNG}/{id}.png', 'rb').read())
     for t in THEMES:
         zput(z, f'assets/yedili/equipment/{t}.json', jdump({'layers': {
-            'humanoid': [{'texture': f'yedili:{t}'}], 'humanoid_leggings': [{'texture': f'yedili:{t}'}],
+            'humanoid': [{'texture': f'yedili:{t}'}], 'humanoid_leggings': [{'texture': f'yedili:{t}'}]}}))
+        zput(z, f'assets/yedili/equipment/{t}_wings.json', jdump({'layers': {
             'wings': [{'texture': f'yedili:{t}', 'use_player_texture': False}]}}))
         zput(z, f'assets/yedili/textures/entity/equipment/humanoid/{t}.png', open(f'{ARM}/{t}_1.png', 'rb').read())
         zput(z, f'assets/yedili/textures/entity/equipment/humanoid_leggings/{t}.png', open(f'{ARM}/{t}_2.png', 'rb').read())

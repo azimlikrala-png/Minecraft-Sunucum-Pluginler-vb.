@@ -80,7 +80,8 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     private final Map<String, Long> cd = new HashMap<>();
     private final Map<UUID, Long> frozen = new HashMap<>();
     private final Random rnd = new Random();
-    private Set<String> offRegions = new HashSet<>(), offWorlds = new HashSet<>();
+    private Set<String> offRegions = new HashSet<>(), offWorlds = new HashSet<>(), mineOff = new HashSet<>();
+    private final Map<String, Long> lastDeny = new HashMap<>();
     private int[] lv = {0};
     private String prefix = "";
     private String packSha1 = "";
@@ -135,7 +136,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         } catch (Exception ex) {
             getLogger().warning("Config birlestirilemedi: " + ex);
         }
+        for (String old : List.of("kazma_5x5")) { // kaldirilan ek gucler
+            if (c.contains("powers." + old)) { c.set("powers." + old, null); saveConfig(); }
+        }
         prefix = c.getString("prefix", "&8[&dYediliBox&8] ");
+        mineOff = new HashSet<>();
+        for (String r : c.getStringList("mine-area-disabled-regions")) mineOff.add(r.toLowerCase(Locale.ROOT));
         offRegions = new HashSet<>();
         for (String s : c.getStringList("disabled-regions")) offRegions.add(s.toLowerCase(Locale.ROOT));
         offWorlds = new HashSet<>(c.getStringList("disabled-worlds"));
@@ -176,6 +182,16 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     }
 
     private long secs(double s) { return (long) (s * 1000); }
+
+    /** Yasak bolgede guc kullanilmaya calisilinca oyuncuya (3 sn'de bir) bilgi verir. */
+    private void deny(Player p, String key) {
+        long now = System.currentTimeMillis();
+        String k = p.getUniqueId() + key;
+        Long last = lastDeny.get(k);
+        if (last != null && now - last < 3000) return;
+        lastDeny.put(k, now);
+        msg(p, getConfig().getString("messages." + key, "&c✖ &7Bu bölgede özel güçler kullanılamaz."));
+    }
 
     /** Bekleme suresindeyse oyuncuya kalan sureyi yazar (1 sn'de bir). Hazirsa suresi baslatir. */
     private boolean coolMsg(Player p, String key, long ms, String label) {
@@ -421,7 +437,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (e.getDamager() instanceof LivingEntity le) attacker = le;
         else if (e.getDamager() instanceof Projectile pr && pr.getShooter() instanceof LivingEntity s) attacker = s;
         if (attacker == null) return;
-        if (off(v.getLocation()) || off(attacker.getLocation())) return;
+        if (off(v.getLocation()) || off(attacker.getLocation())) {
+            if (e.getDamager() instanceof Player ap && YItem.of(ap.getInventory().getItemInMainHand()) != null) deny(ap, "region-disabled");
+            return;
+        }
 
         if (v instanceof Player vp) {
             SetInfo s = setOf(vp);
@@ -650,7 +669,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (y == null) return;
         boolean sword = y.kind().equals("sword"), spear = y.kind().equals("spear");
         if (!sword && !spear) return;
-        if (off(p.getLocation())) return;
+        if (off(p.getLocation())) { deny(p, "region-disabled"); return; }
         int L = levelOf(hand);
         FileConfiguration c = getConfig();
         double cdSec = Math.max(c.getDouble("right-click.min-cooldown", 4.0),
@@ -742,6 +761,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     /** Kirilan blogun etrafinda (2r+1)x(2r+1) alan kazar. Koruma eklentileri (WorldGuard block-break) BlockBreakEvent ile kontrol edilir. */
     private void mineArea(Player p, Block origin, ItemStack tool, int r) {
+        if (off(origin.getLocation()) || Regions.inAny(origin.getLocation(), mineOff, getLogger())) { deny(p, "mine-disabled"); return; }
         BlockFace face = null;
         RayTraceResult hit = p.rayTraceBlocks(7.0);
         if (hit != null && origin.equals(hit.getHitBlock())) face = hit.getHitBlockFace();
@@ -755,7 +775,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             for (int j = -r; j <= r; j++) {
                 if (i == 0 && j == 0) continue;
                 Block b = vertical ? origin.getRelative(i, 0, j) : ns ? origin.getRelative(i, j, 0) : origin.getRelative(0, j, i);
-                if (!mineable(b, tool)) continue;
+                if (!mineable(b, tool) || Regions.inAny(b.getLocation(), mineOff, getLogger())) continue;
                 areaBusy = true;
                 try {
                     BlockBreakEvent ev = new BlockBreakEvent(b, p);

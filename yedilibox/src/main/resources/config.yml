@@ -4,6 +4,10 @@ prefix: "&8[&dYediliBox&8] "
 # Bu WorldGuard bolgelerinde ozel gucler CALISMAZ (kucuk/buyuk harf fark etmez)
 disabled-regions:
   - lobby
+# 3x3 kazma ek gucunun CALISMAYACAGI WorldGuard bolgeleri (kucuk/buyuk harf fark etmez). Kendin doldur:
+mine-area-disabled-regions: []
+# ornek: mine-area-disabled-regions: [spawn, market]
+
 # Bu dunyalarin tamaminda ozel gucler calismaz
 disabled-worlds: []
 
@@ -47,6 +51,11 @@ resource-pack:
   send-on-join: true
   force: false
   url: "https://github.com/azimlikrala-png/Minecraft-Sunucum-Pluginler-vb./releases/download/box-son-surum/YediliBox-Pack.zip"
+
+# ---------------- Mesajlar ----------------
+messages:
+  region-disabled: "&c✖ &7Bu bölgede özel güçler kullanılamaz."
+  mine-disabled: "&c✖ &7Bu bölgede 3x3 kazma kullanılamaz."
 
 # ---------------- Oyuncu seviyesi (/seviye) ----------------
 player:
@@ -265,13 +274,6 @@ powers:
     type: mine-area
     amount: 1
     price: 8000
-    applies: [pickaxe, shovel]
-  kazma_5x5:
-    name: "5x5 Kazma"
-    desc: "Kazarken 5x5 alan kazar (bedrock kırmaz, sinsilikte kapalı)."
-    type: mine-area
-    amount: 2
-    price: 30000
     applies: [pickaxe, shovel]
 
 # ---------------- Buyuler (market > Buyuler) ----------------

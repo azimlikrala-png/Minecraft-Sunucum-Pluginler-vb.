@@ -8,7 +8,13 @@ OUT = os.path.join(ROOT, 'release-assets')
 RES = os.path.join(ROOT, 'yedilibox/src/main/resources')
 ARM = os.path.join(ROOT, 'yedilibox/assets/armor')
 os.makedirs(OUT, exist_ok=True)
-THEMES = {'venom': 'Venom', 'buzul': 'Buzul', 'alev': 'Alev'}
+THEMES = {'venom': 'Venom', 'buzul': 'Buzul', 'alev': 'Alev', 'amethyst': 'Ametist', 'zombie': 'Zombi', 'orumcek': 'Örümcek',
+          'enderman': 'Enderman', 'cadi': 'Cadı', 'warden': 'Warden', 'shulker': 'Shulker', 'ejderha': 'Ender Ejderhası', 'creeper': 'Creeper'}
+NO_EXTRA = {'shovel', 'trident', 'spear'}   # yeni temalarda yok
+NO_MACE = {'amethyst', 'zombie', 'orumcek'}
+def has(t, k):
+    if t in ('venom', 'buzul', 'alev'): return True
+    return k not in NO_EXTRA and not (k == 'mace' and t in NO_MACE)
 KINDS = {  # kind: (java base item, TrAd, handheld)
  'sword': ('netherite_sword', 'Kılıcı', True), 'pickaxe': ('netherite_pickaxe', 'Kazması', True),
  'axe': ('netherite_axe', 'Baltası', True), 'shovel': ('netherite_shovel', 'Küreği', True),
@@ -16,7 +22,7 @@ KINDS = {  # kind: (java base item, TrAd, handheld)
  'mace': ('mace', 'Gürzü', True), 'elytra': ('elytra', 'Kanatları', False),
  'helmet': ('netherite_helmet', 'Miğferi', False), 'chestplate': ('netherite_chestplate', 'Göğüslüğü', False),
  'leggings': ('netherite_leggings', 'Pantolonu', False), 'boots': ('netherite_boots', 'Botları', False)}
-items = [(f'{t}_{k}', t, k) for t in THEMES for k in KINDS]
+items = [(f'{t}_{k}', t, k) for t in THEMES for k in KINDS if has(t, k)]
 FIXED = (2026, 1, 1, 0, 0, 0)
 
 def zput(z, name, data):

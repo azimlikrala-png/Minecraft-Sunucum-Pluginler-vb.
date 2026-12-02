@@ -34,6 +34,8 @@ venom:
   blast-radius: 3.0            # level basina +0.3
 alev:
   ignite-seconds: 3.0          # level basina +0.5
+zombie:
+  revive-cooldown: 180.0       # Zombi seti: olumden donus bekleme suresi (saniye)
 
 # Zirh: parca basina hasar azaltma (4 parca = tam set)
 armor:

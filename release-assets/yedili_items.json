@@ -40,6 +40,123 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:amethyst_sword",
+        "bedrock_identifier": "yedili:amethyst_sword",
+        "display_name": "Ametist Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:amethyst_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:zombie_sword",
+        "bedrock_identifier": "yedili:zombie_sword",
+        "display_name": "Zombi Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:zombie_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:orumcek_sword",
+        "bedrock_identifier": "yedili:orumcek_sword",
+        "display_name": "Örümcek Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:orumcek_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:enderman_sword",
+        "bedrock_identifier": "yedili:enderman_sword",
+        "display_name": "Enderman Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:enderman_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:cadi_sword",
+        "bedrock_identifier": "yedili:cadi_sword",
+        "display_name": "Cadı Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:cadi_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:warden_sword",
+        "bedrock_identifier": "yedili:warden_sword",
+        "display_name": "Warden Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:warden_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:shulker_sword",
+        "bedrock_identifier": "yedili:shulker_sword",
+        "display_name": "Shulker Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:shulker_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ejderha_sword",
+        "bedrock_identifier": "yedili:ejderha_sword",
+        "display_name": "Ender Ejderhası Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:ejderha_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:creeper_sword",
+        "bedrock_identifier": "yedili:creeper_sword",
+        "display_name": "Creeper Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:creeper_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:netherite_pickaxe": [
@@ -81,6 +198,123 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:amethyst_pickaxe",
+        "bedrock_identifier": "yedili:amethyst_pickaxe",
+        "display_name": "Ametist Kazması",
+        "bedrock_options": {
+          "icon": "yedili:amethyst_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:zombie_pickaxe",
+        "bedrock_identifier": "yedili:zombie_pickaxe",
+        "display_name": "Zombi Kazması",
+        "bedrock_options": {
+          "icon": "yedili:zombie_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:orumcek_pickaxe",
+        "bedrock_identifier": "yedili:orumcek_pickaxe",
+        "display_name": "Örümcek Kazması",
+        "bedrock_options": {
+          "icon": "yedili:orumcek_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:enderman_pickaxe",
+        "bedrock_identifier": "yedili:enderman_pickaxe",
+        "display_name": "Enderman Kazması",
+        "bedrock_options": {
+          "icon": "yedili:enderman_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:cadi_pickaxe",
+        "bedrock_identifier": "yedili:cadi_pickaxe",
+        "display_name": "Cadı Kazması",
+        "bedrock_options": {
+          "icon": "yedili:cadi_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:warden_pickaxe",
+        "bedrock_identifier": "yedili:warden_pickaxe",
+        "display_name": "Warden Kazması",
+        "bedrock_options": {
+          "icon": "yedili:warden_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:shulker_pickaxe",
+        "bedrock_identifier": "yedili:shulker_pickaxe",
+        "display_name": "Shulker Kazması",
+        "bedrock_options": {
+          "icon": "yedili:shulker_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ejderha_pickaxe",
+        "bedrock_identifier": "yedili:ejderha_pickaxe",
+        "display_name": "Ender Ejderhası Kazması",
+        "bedrock_options": {
+          "icon": "yedili:ejderha_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:creeper_pickaxe",
+        "bedrock_identifier": "yedili:creeper_pickaxe",
+        "display_name": "Creeper Kazması",
+        "bedrock_options": {
+          "icon": "yedili:creeper_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:netherite_axe": [
@@ -117,6 +351,123 @@
         "display_name": "Alev Baltası",
         "bedrock_options": {
           "icon": "yedili:alev_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:amethyst_axe",
+        "bedrock_identifier": "yedili:amethyst_axe",
+        "display_name": "Ametist Baltası",
+        "bedrock_options": {
+          "icon": "yedili:amethyst_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:zombie_axe",
+        "bedrock_identifier": "yedili:zombie_axe",
+        "display_name": "Zombi Baltası",
+        "bedrock_options": {
+          "icon": "yedili:zombie_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:orumcek_axe",
+        "bedrock_identifier": "yedili:orumcek_axe",
+        "display_name": "Örümcek Baltası",
+        "bedrock_options": {
+          "icon": "yedili:orumcek_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:enderman_axe",
+        "bedrock_identifier": "yedili:enderman_axe",
+        "display_name": "Enderman Baltası",
+        "bedrock_options": {
+          "icon": "yedili:enderman_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:cadi_axe",
+        "bedrock_identifier": "yedili:cadi_axe",
+        "display_name": "Cadı Baltası",
+        "bedrock_options": {
+          "icon": "yedili:cadi_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:warden_axe",
+        "bedrock_identifier": "yedili:warden_axe",
+        "display_name": "Warden Baltası",
+        "bedrock_options": {
+          "icon": "yedili:warden_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:shulker_axe",
+        "bedrock_identifier": "yedili:shulker_axe",
+        "display_name": "Shulker Baltası",
+        "bedrock_options": {
+          "icon": "yedili:shulker_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ejderha_axe",
+        "bedrock_identifier": "yedili:ejderha_axe",
+        "display_name": "Ender Ejderhası Baltası",
+        "bedrock_options": {
+          "icon": "yedili:ejderha_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:creeper_axe",
+        "bedrock_identifier": "yedili:creeper_axe",
+        "display_name": "Creeper Baltası",
+        "bedrock_options": {
+          "icon": "yedili:creeper_axe",
           "display_handheld": true
         },
         "components": {
@@ -286,6 +637,84 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:enderman_mace",
+        "bedrock_identifier": "yedili:enderman_mace",
+        "display_name": "Enderman Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:enderman_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:cadi_mace",
+        "bedrock_identifier": "yedili:cadi_mace",
+        "display_name": "Cadı Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:cadi_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:warden_mace",
+        "bedrock_identifier": "yedili:warden_mace",
+        "display_name": "Warden Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:warden_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:shulker_mace",
+        "bedrock_identifier": "yedili:shulker_mace",
+        "display_name": "Shulker Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:shulker_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ejderha_mace",
+        "bedrock_identifier": "yedili:ejderha_mace",
+        "display_name": "Ender Ejderhası Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:ejderha_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:creeper_mace",
+        "bedrock_identifier": "yedili:creeper_mace",
+        "display_name": "Creeper Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:creeper_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:elytra": [
@@ -322,6 +751,123 @@
         "display_name": "Alev Kanatları",
         "bedrock_options": {
           "icon": "yedili:alev_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:amethyst_elytra",
+        "bedrock_identifier": "yedili:amethyst_elytra",
+        "display_name": "Ametist Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:amethyst_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:zombie_elytra",
+        "bedrock_identifier": "yedili:zombie_elytra",
+        "display_name": "Zombi Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:zombie_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:orumcek_elytra",
+        "bedrock_identifier": "yedili:orumcek_elytra",
+        "display_name": "Örümcek Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:orumcek_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:enderman_elytra",
+        "bedrock_identifier": "yedili:enderman_elytra",
+        "display_name": "Enderman Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:enderman_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:cadi_elytra",
+        "bedrock_identifier": "yedili:cadi_elytra",
+        "display_name": "Cadı Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:cadi_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:warden_elytra",
+        "bedrock_identifier": "yedili:warden_elytra",
+        "display_name": "Warden Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:warden_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:shulker_elytra",
+        "bedrock_identifier": "yedili:shulker_elytra",
+        "display_name": "Shulker Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:shulker_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ejderha_elytra",
+        "bedrock_identifier": "yedili:ejderha_elytra",
+        "display_name": "Ender Ejderhası Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:ejderha_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:creeper_elytra",
+        "bedrock_identifier": "yedili:creeper_elytra",
+        "display_name": "Creeper Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:creeper_elytra",
           "display_handheld": false
         },
         "components": {
@@ -368,6 +914,123 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:amethyst_helmet",
+        "bedrock_identifier": "yedili:amethyst_helmet",
+        "display_name": "Ametist Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:amethyst_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:zombie_helmet",
+        "bedrock_identifier": "yedili:zombie_helmet",
+        "display_name": "Zombi Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:zombie_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:orumcek_helmet",
+        "bedrock_identifier": "yedili:orumcek_helmet",
+        "display_name": "Örümcek Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:orumcek_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:enderman_helmet",
+        "bedrock_identifier": "yedili:enderman_helmet",
+        "display_name": "Enderman Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:enderman_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:cadi_helmet",
+        "bedrock_identifier": "yedili:cadi_helmet",
+        "display_name": "Cadı Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:cadi_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:warden_helmet",
+        "bedrock_identifier": "yedili:warden_helmet",
+        "display_name": "Warden Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:warden_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:shulker_helmet",
+        "bedrock_identifier": "yedili:shulker_helmet",
+        "display_name": "Shulker Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:shulker_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ejderha_helmet",
+        "bedrock_identifier": "yedili:ejderha_helmet",
+        "display_name": "Ender Ejderhası Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:ejderha_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:creeper_helmet",
+        "bedrock_identifier": "yedili:creeper_helmet",
+        "display_name": "Creeper Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:creeper_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:netherite_chestplate": [
@@ -404,6 +1067,123 @@
         "display_name": "Alev Göğüslüğü",
         "bedrock_options": {
           "icon": "yedili:alev_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:amethyst_chestplate",
+        "bedrock_identifier": "yedili:amethyst_chestplate",
+        "display_name": "Ametist Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:amethyst_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:zombie_chestplate",
+        "bedrock_identifier": "yedili:zombie_chestplate",
+        "display_name": "Zombi Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:zombie_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:orumcek_chestplate",
+        "bedrock_identifier": "yedili:orumcek_chestplate",
+        "display_name": "Örümcek Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:orumcek_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:enderman_chestplate",
+        "bedrock_identifier": "yedili:enderman_chestplate",
+        "display_name": "Enderman Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:enderman_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:cadi_chestplate",
+        "bedrock_identifier": "yedili:cadi_chestplate",
+        "display_name": "Cadı Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:cadi_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:warden_chestplate",
+        "bedrock_identifier": "yedili:warden_chestplate",
+        "display_name": "Warden Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:warden_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:shulker_chestplate",
+        "bedrock_identifier": "yedili:shulker_chestplate",
+        "display_name": "Shulker Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:shulker_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ejderha_chestplate",
+        "bedrock_identifier": "yedili:ejderha_chestplate",
+        "display_name": "Ender Ejderhası Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:ejderha_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:creeper_chestplate",
+        "bedrock_identifier": "yedili:creeper_chestplate",
+        "display_name": "Creeper Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:creeper_chestplate",
           "display_handheld": false
         },
         "components": {
@@ -450,6 +1230,123 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:amethyst_leggings",
+        "bedrock_identifier": "yedili:amethyst_leggings",
+        "display_name": "Ametist Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:amethyst_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:zombie_leggings",
+        "bedrock_identifier": "yedili:zombie_leggings",
+        "display_name": "Zombi Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:zombie_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:orumcek_leggings",
+        "bedrock_identifier": "yedili:orumcek_leggings",
+        "display_name": "Örümcek Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:orumcek_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:enderman_leggings",
+        "bedrock_identifier": "yedili:enderman_leggings",
+        "display_name": "Enderman Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:enderman_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:cadi_leggings",
+        "bedrock_identifier": "yedili:cadi_leggings",
+        "display_name": "Cadı Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:cadi_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:warden_leggings",
+        "bedrock_identifier": "yedili:warden_leggings",
+        "display_name": "Warden Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:warden_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:shulker_leggings",
+        "bedrock_identifier": "yedili:shulker_leggings",
+        "display_name": "Shulker Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:shulker_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ejderha_leggings",
+        "bedrock_identifier": "yedili:ejderha_leggings",
+        "display_name": "Ender Ejderhası Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:ejderha_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:creeper_leggings",
+        "bedrock_identifier": "yedili:creeper_leggings",
+        "display_name": "Creeper Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:creeper_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:netherite_boots": [
@@ -486,6 +1383,123 @@
         "display_name": "Alev Botları",
         "bedrock_options": {
           "icon": "yedili:alev_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:amethyst_boots",
+        "bedrock_identifier": "yedili:amethyst_boots",
+        "display_name": "Ametist Botları",
+        "bedrock_options": {
+          "icon": "yedili:amethyst_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:zombie_boots",
+        "bedrock_identifier": "yedili:zombie_boots",
+        "display_name": "Zombi Botları",
+        "bedrock_options": {
+          "icon": "yedili:zombie_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:orumcek_boots",
+        "bedrock_identifier": "yedili:orumcek_boots",
+        "display_name": "Örümcek Botları",
+        "bedrock_options": {
+          "icon": "yedili:orumcek_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:enderman_boots",
+        "bedrock_identifier": "yedili:enderman_boots",
+        "display_name": "Enderman Botları",
+        "bedrock_options": {
+          "icon": "yedili:enderman_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:cadi_boots",
+        "bedrock_identifier": "yedili:cadi_boots",
+        "display_name": "Cadı Botları",
+        "bedrock_options": {
+          "icon": "yedili:cadi_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:warden_boots",
+        "bedrock_identifier": "yedili:warden_boots",
+        "display_name": "Warden Botları",
+        "bedrock_options": {
+          "icon": "yedili:warden_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:shulker_boots",
+        "bedrock_identifier": "yedili:shulker_boots",
+        "display_name": "Shulker Botları",
+        "bedrock_options": {
+          "icon": "yedili:shulker_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ejderha_boots",
+        "bedrock_identifier": "yedili:ejderha_boots",
+        "display_name": "Ender Ejderhası Botları",
+        "bedrock_options": {
+          "icon": "yedili:ejderha_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:creeper_boots",
+        "bedrock_identifier": "yedili:creeper_boots",
+        "display_name": "Creeper Botları",
+        "bedrock_options": {
+          "icon": "yedili:creeper_boots",
           "display_handheld": false
         },
         "components": {

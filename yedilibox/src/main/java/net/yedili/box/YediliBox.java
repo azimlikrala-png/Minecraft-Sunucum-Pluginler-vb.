@@ -185,6 +185,21 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     private long secs(double s) { return (long) (s * 1000); }
 
+    /** Bekleme anahtarini elde tutulan esyaya ozel yapar: her esyanin kendi bekleme suresi olur. */
+    private String ik(Player p, String key) {
+        ItemStack it = p.getInventory().getItemInMainHand();
+        if (YItem.of(it) == null) return key;
+        ItemMeta m = it.getItemMeta();
+        String u = m.getPersistentDataContainer().get(Items.UID_KEY, PersistentDataType.STRING);
+        if (u == null) {
+            u = UUID.randomUUID().toString().substring(0, 8);
+            m.getPersistentDataContainer().set(Items.UID_KEY, PersistentDataType.STRING, u);
+            it.setItemMeta(m);
+            p.getInventory().setItemInMainHand(it);
+        }
+        return key + ":" + u;
+    }
+
     /** Yasak bolgede guc kullanilmaya calisilinca oyuncuya (3 sn'de bir) bilgi verir. */
     private void deny(Player p, String key) {
         long now = System.currentTimeMillis();
@@ -524,17 +539,17 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 if (L >= 6) v.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60, 0));
                 if (L >= 9) a.setHealth(Math.min(a.getAttribute(Attribute.MAX_HEALTH).getValue(), a.getHealth() + 1.0));
                 double chance = c.getDouble("venom.blast-chance", 0.20) + 0.03 * L;
-                if (rnd.nextDouble() < chance && cool(a, "blast", secs(c.getDouble("venom.blast-cooldown", 9.0)))) blast(a, v, L);
+                if (rnd.nextDouble() < chance && cool(a, ik(a, "blast"), secs(c.getDouble("venom.blast-cooldown", 9.0)))) blast(a, v, L);
             }
             case "buzul" -> {
                 v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60 + L * 10, 1));
                 double fcd = Math.max(8.0, c.getDouble("buzul.freeze-cooldown", 20.0) - L);
-                if (cool(a, "freeze", secs(fcd))) freeze(v, (int) ((c.getDouble("buzul.freeze-seconds", 5.0) + 0.2 * L) * 20), a);
+                if (cool(a, ik(a, "freeze"), secs(fcd))) freeze(v, (int) ((c.getDouble("buzul.freeze-seconds", 5.0) + 0.2 * L) * 20), a);
                 if (L >= 7 && isFrozen(v)) e.setDamage(e.getDamage() * 1.2);
             }
             case "amethyst" -> {
                 v.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 80 + L * 10, 0));
-                if (rnd.nextDouble() < 0.18 + 0.01 * L && cool(a, "shard", 5000)) {
+                if (rnd.nextDouble() < 0.18 + 0.01 * L && cool(a, ik(a, "shard"), 5000)) {
                     v.getWorld().playSound(v.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.8f);
                     v.getWorld().spawnParticle(Particle.END_ROD, v.getLocation().add(0, 1, 0), 40, 1, 0.6, 1, 0.05);
                     for (Entity n : v.getNearbyEntities(3, 2, 3))
@@ -559,7 +574,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "cadi" -> curse(v, L);
             case "warden" -> {
                 v.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 80, 0));
-                if (rnd.nextDouble() < 0.18 + 0.01 * L && cool(a, "sonic", 6000)) {
+                if (rnd.nextDouble() < 0.18 + 0.01 * L && cool(a, ik(a, "sonic"), 6000)) {
                     v.getWorld().playSound(v.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 1f, 1f);
                     v.getWorld().spawnParticle(Particle.SONIC_BOOM, v.getLocation().add(0, 1, 0), 1);
                     for (Entity n : v.getNearbyEntities(3, 2, 3))
@@ -568,7 +583,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             }
             case "shulker" -> v.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 30 + L * 3, 0));
             case "ejderha" -> {
-                if (cool(a, "breath", 5000)) {
+                if (cool(a, ik(a, "breath"), 5000)) {
                     v.getWorld().playSound(v.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.5f, 1.2f);
                     v.getWorld().spawnParticle(Particle.PORTAL, v.getLocation().add(0, 1, 0), 60, 1.2, 0.6, 1.2, 0.2);
                     for (Entity n : v.getNearbyEntities(3.5, 2, 3.5))
@@ -579,13 +594,13 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 }
             }
             case "creeper" -> {
-                if (rnd.nextDouble() < 0.20 + 0.01 * L && cool(a, "boom", 5000)) boom(a, v.getLocation(), 3, 2 + L * 0.5);
+                if (rnd.nextDouble() < 0.20 + 0.01 * L && cool(a, ik(a, "boom"), 5000)) boom(a, v.getLocation(), 3, 2 + L * 0.5);
             }
             default -> {
                 v.setFireTicks((int) ((c.getDouble("alev.ignite-seconds", 3.0) + 0.5 * L) * 20));
                 if (L >= 5) v.setVelocity(v.getVelocity().add(a.getLocation().getDirection().setY(0.25).multiply(0.35)));
                 if (L >= 8 && v.getFireTicks() > 0) e.setDamage(e.getDamage() * 1.15);
-                if (L >= 3 && cool(a, "burst", 6000)) {
+                if (L >= 3 && cool(a, ik(a, "burst"), 6000)) {
                     for (Entity n : v.getNearbyEntities(3, 2, 3))
                         if (n instanceof LivingEntity le && n != a) le.setFireTicks(60);
                     v.getWorld().spawnParticle(Particle.FLAME, v.getLocation().add(0, 1, 0), 40, 1, 0.6, 1, 0.05);
@@ -685,7 +700,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     // ---- gurz: havadan dalis
     private void maceHit(Player a, LivingEntity v, String theme, int L, EntityDamageByEntityEvent e) {
         double fall = a.getFallDistance();
-        if (fall < 1.5 || !cool(a, "smash", 1500)) return;
+        if (fall < 1.5 || !cool(a, ik(a, "smash"), 1500)) return;
         e.setDamage(e.getDamage() + L * 0.7 + fall * 0.4);
         double r = 3 + L * 0.2;
         Location at = v.getLocation();
@@ -775,7 +790,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             }
             case "creeper" -> {
                 e.setDamage(e.getDamage() * (1 + 0.02 * L));
-                if (rnd.nextDouble() < 0.20 && cool(a, "fuse", 4000)) boom(a, v.getLocation(), 2.5, 2 + L * 0.4);
+                if (rnd.nextDouble() < 0.20 && cool(a, ik(a, "fuse"), 4000)) boom(a, v.getLocation(), 2.5, 2 + L * 0.4);
             }
             default -> {
                 v.setFireTicks(60);
@@ -803,7 +818,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 v.getWorld().spawnParticle(Particle.SNOWFLAKE, v.getLocation().add(0, 1, 0), 30, 1.5, 0.5, 1.5, 0.02);
             }
             default -> {
-                if (cool(a, "bolt", 3000)) {
+                if (cool(a, ik(a, "bolt"), 3000)) {
                     v.getWorld().strikeLightningEffect(v.getLocation());
                     e.setDamage(e.getDamage() + 2 + L * 0.5);
                     v.setFireTicks(60);
@@ -826,7 +841,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "lifesteal" -> a.setHealth(Math.min(a.getAttribute(Attribute.MAX_HEALTH).getValue(), a.getHealth() + pd.amount()));
             case "bonus-damage" -> e.setDamage(e.getDamage() * (1 + pd.amount()));
             case "lightning" -> {
-                if (rnd.nextDouble() < pd.chance() && cool(a, "xbolt", 3000)) {
+                if (rnd.nextDouble() < pd.chance() && cool(a, ik(a, "xbolt"), 3000)) {
                     v.getWorld().strikeLightningEffect(v.getLocation());
                     damage(v, pd.amount(), a);
                 }
@@ -882,7 +897,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         FileConfiguration c = getConfig();
         double cdSec = Math.max(c.getDouble("right-click.min-cooldown", 4.0),
                 c.getDouble("right-click.base-cooldown", 12.0) - c.getDouble("right-click.per-level", 0.6) * L);
-        if (!coolMsg(p, sword ? "rc" : "dash", secs(cdSec), sword ? "Sağ tık gücü" : "Atılış gücü")) return;
+        if (!coolMsg(p, ik(p, sword ? "rc" : "dash"), secs(cdSec), sword ? "Sağ tık gücü" : "Atılış gücü")) return;
         if (sword && y.theme().equals("enderman")) {
             if (!blink(p)) { msg(p, "&5✦ &7Önünde ışınlanacak boş yer yok."); return; }
         } else if (sword) {

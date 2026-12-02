@@ -20,6 +20,7 @@ import java.util.Map;
 final class Items {
     static final LegacyComponentSerializer LEG = LegacyComponentSerializer.legacyAmpersand();
     static final NamespacedKey ID_KEY = new NamespacedKey("yedilibox", "id");
+    static final NamespacedKey UID_KEY = new NamespacedKey("yedilibox", "uid");
 
     record Def(String id, String theme, String kind, String base, String name) {
         NamespacedKey model() { return new NamespacedKey("yedili", id); }
@@ -83,6 +84,7 @@ final class Items {
         applyLook(m, d);
         m.setUnbreakable(true);
         m.getPersistentDataContainer().set(ID_KEY, PersistentDataType.STRING, d.id());
+        m.getPersistentDataContainer().set(UID_KEY, PersistentDataType.STRING, java.util.UUID.randomUUID().toString().substring(0, 8));
         it.setItemMeta(m);
         return it;
     }

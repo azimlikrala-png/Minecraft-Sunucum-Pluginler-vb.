@@ -48,6 +48,13 @@ final class Items {
         THEMES.put("shulker", new String[]{"Shulker", "&d"});
         THEMES.put("ejderha", new String[]{"Ender Ejderhası", "&5"});
         THEMES.put("creeper", new String[]{"Creeper", "&a"});
+        THEMES.put("devil", new String[]{"Şeytan", "&c"});
+        THEMES.put("golem", new String[]{"Demir Golem", "&7"});
+        THEMES.put("ocean", new String[]{"Okyanus", "&b"});
+        THEMES.put("wither", new String[]{"Wither", "&8"});
+        THEMES.put("ghast", new String[]{"Ghast", "&f"});
+        THEMES.put("legendary", new String[]{"Efsanevi", "&6"});
+        THEMES.put("king", new String[]{"Kral", "&e"});
         KINDS.put("sword", new String[]{"NETHERITE_SWORD", "Kılıcı"});
         KINDS.put("pickaxe", new String[]{"NETHERITE_PICKAXE", "Kazması"});
         KINDS.put("axe", new String[]{"NETHERITE_AXE", "Baltası"});
@@ -72,8 +79,9 @@ final class Items {
     /** Eski 3 temada 12 esya, yeni temalarda resmi olan 8-9 esya var. */
     static boolean has(String theme, String kind) {
         if (theme.equals("venom") || theme.equals("buzul") || theme.equals("alev")) return true;
-        if (kind.equals("shovel") || kind.equals("trident") || kind.equals("spear")) return false;
-        return !(kind.equals("mace") && (theme.equals("amethyst") || theme.equals("zombie") || theme.equals("orumcek")));
+        if (kind.equals("shovel")) return false;
+        if (kind.equals("trident") || kind.equals("spear")) return theme.equals("legendary") || theme.equals("king");
+        return !(kind.equals("mace") && (theme.equals("amethyst") || theme.equals("zombie") || theme.equals("orumcek") || theme.equals("ghast")));
     }
 
     static ItemStack make(Def d) {
@@ -221,6 +229,58 @@ final class Items {
                 case "axe" -> new String[]{"Fitil", "Vurunca bazen küçük patlama yapar, bonus hasar verir."};
                 case "mace" -> new String[]{"Büyük Patlama", "Havadan düşerek vurunca blok kırmayan büyük patlama yapar."};
                 default -> setDesc(kind, "patlama bağışıklığı, vurulunca %15 şansla saldıranın yanında patlama");
+            };
+            case "devil": return switch (kind) {
+                case "sword" -> new String[]{"Cehennem Mührü", "Vurunca hedefi yakar, bazen zayıflatır.", "Sağ tık: cehennem topu (hasar + yanma)."};
+                case "pickaxe" -> new String[]{"Lav Kalbi", "Elde tutarken kazma hızı ve ateş direnci verir."};
+                case "axe" -> new String[]{"Cehennem Pençesi", "Vurunca yakar, level başına bonus hasar verir."};
+                case "mace" -> new String[]{"Cehennem Çöküşü", "Havadan düşerek vurunca çevreyi yakar."};
+                default -> setDesc(kind, "ateş ve lav bağışıklığı, saldıranı yakar");
+            };
+            case "golem": return switch (kind) {
+                case "sword" -> new String[]{"Demir Yumruk", "Vurunca hedefi güçlü şekilde geri savurur ve yavaşlatır.", "Sağ tık: demir top (hasar + yavaşlama)."};
+                case "pickaxe" -> new String[]{"Demir Deri", "Elde tutarken kazma hızı ve direnç verir."};
+                case "axe" -> new String[]{"Ezici Yumruk", "Vurunca yavaşlatır, level başına bonus hasar verir."};
+                case "mace" -> new String[]{"Golem Darbesi", "Havadan düşerek vurunca çevredekileri havaya fırlatır."};
+                default -> setDesc(kind, "düşme hasarı bağışıklığı, sürekli direnç, saldıranı geri savurur");
+            };
+            case "ocean": return switch (kind) {
+                case "sword" -> new String[]{"Med-Cezir", "Vurunca hedefi dalga gibi geri iter ve yavaşlatır.", "Sağ tık: su topu (hasar + yavaşlama + mide bulantısı)."};
+                case "pickaxe" -> new String[]{"Derin Kazı", "Elde tutarken kazma hızı, su altı nefesi ve kanal gücü verir."};
+                case "axe" -> new String[]{"Derin Pençe", "Vurunca yavaşlatır, sudaki hedeflere ekstra hasar verir."};
+                case "mace" -> new String[]{"Tsunami", "Havadan düşerek vurunca çevreyi dalga gibi savurur ve yavaşlatır."};
+                default -> setDesc(kind, "boğulma bağışıklığı, su altı nefesi, yunus hızı, saldıranı yavaşlatır");
+            };
+            case "wither": return switch (kind) {
+                case "sword" -> new String[]{"Wither Kafatası", "Vurunca hedefi witherlar.", "Sağ tık: kafatası topu (hasar + wither + karanlık)."};
+                case "pickaxe" -> new String[]{"Kemik Madeni", "Elde tutarken gece görüşü ve kazma hızı verir."};
+                case "axe" -> new String[]{"Kemik Parçalayıcı", "Vurunca witherlar, witherlı hedefe ekstra hasar verir."};
+                case "mace" -> new String[]{"Wither Çöküşü", "Havadan düşerek vurunca çevreyi witherlar."};
+                default -> setDesc(kind, "wither bağışıklığı, saldıranı witherlar");
+            };
+            case "ghast": return switch (kind) {
+                case "sword" -> new String[]{"Hayalet Çığlığı", "Vurunca hedefi parlatır ve yavaşlatır.", "Sağ tık: gözyaşı topu (blok kırmayan patlama)."};
+                case "pickaxe" -> new String[]{"Ağıt Kazması", "Elde tutarken kazma hızı ve yavaş düşme verir."};
+                case "axe" -> new String[]{"Ağıt", "Vurunca zayıflatır, level başına bonus hasar verir."};
+                default -> setDesc(kind, "patlama bağışıklığı, yavaş düşme, saldırana gözyaşı patlaması");
+            };
+            case "legendary": return switch (kind) {
+                case "sword" -> new String[]{"Efsanevi Yıldırım", "Vurunca hedefi parlatır, bazen yıldırım düşürür.", "Sağ tık: altın ışın (hasar + parlama + zayıflık)."};
+                case "pickaxe" -> new String[]{"Altın Damar", "Elde tutarken yüksek kazma hızı, gece görüşü ve hız verir."};
+                case "axe" -> new String[]{"Efsanevi Balta", "Vurunca çevredekilere de hasar verir, parlatır."};
+                case "spear" -> new String[]{"Altın Mızrak", "Vurunca parlatır ve zayıflatır.", "Sağ tık: ileri atılış."};
+                case "mace" -> new String[]{"Altın Çöküş", "Havadan düşerek vurunca çevreyi parlatır ve zayıflatır."};
+                case "trident" -> new String[]{"Gök Gürültüsü", "Vurunca yıldırım efekti ve ekstra hasar verir."};
+                default -> setDesc(kind, "ateş ve büyü bağışıklığı, saldıranı parlatır");
+            };
+            case "king": return switch (kind) {
+                case "sword" -> new String[]{"Kraliyet Fermanı", "Vurunca hedefi yavaşlatıp zayıflatır.", "Sağ tık: taç ışını (hasar + yavaşlama + parlama)."};
+                case "pickaxe" -> new String[]{"Kraliyet Hazinesi", "Elde tutarken yüksek kazma hızı, gece görüşü ve hız verir."};
+                case "axe" -> new String[]{"Cellat Baltası", "Vurunca yavaşlatır, level başına bonus hasar verir."};
+                case "spear" -> new String[]{"Kraliyet Mızrağı", "Vurunca yavaşlatır ve parlatır.", "Sağ tık: ileri atılış."};
+                case "mace" -> new String[]{"Taç Çöküşü", "Havadan düşerek vurunca çevreyi yavaşlatır ve savurur."};
+                case "trident" -> new String[]{"Kral Üçlüsü", "Vurunca yıldırım efekti ve ekstra hasar verir."};
+                default -> setDesc(kind, "düşme ve büyü bağışıklığı, saldıranı parlatır");
             };
             default: return null;
         }

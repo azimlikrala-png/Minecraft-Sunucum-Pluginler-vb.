@@ -2,7 +2,10 @@ package net.yedili.box;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -113,6 +116,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
         Bukkit.getScheduler().runTaskTimer(this, this::tick, 40L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, this::minute, 1200L, 1200L);
+        Bukkit.getScheduler().runTaskTimer(this, this::fxTick, 60L, 4L);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> data.save(), 6000L, 6000L);
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new Papi(this).register();
@@ -264,7 +268,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         FileConfiguration c = getConfig();
         double per = c.getDouble("tools.pickaxe-haste-per-level", 0.4);
         int max = c.getInt("tools.pickaxe-haste-max", 5);
-        int bonus = switch (y.theme()) { case "buzul", "amethyst", "warden", "ejderha" -> 1; default -> 0; };
+        int bonus = switch (y.theme()) { case "buzul", "amethyst", "warden", "ejderha", "devil", "legendary", "king" -> 1; default -> 0; };
         return Math.min(max, (int) (per * L) + bonus);
     }
 
@@ -423,9 +427,14 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             boolean imm = switch (s.theme()) {
                 case "venom" -> c == EntityDamageEvent.DamageCause.POISON || c == EntityDamageEvent.DamageCause.WITHER;
                 case "buzul" -> c == EntityDamageEvent.DamageCause.FREEZE;
-                case "alev" -> c == EntityDamageEvent.DamageCause.FIRE || c == EntityDamageEvent.DamageCause.FIRE_TICK
+                case "alev", "devil", "legendary" -> c == EntityDamageEvent.DamageCause.FIRE || c == EntityDamageEvent.DamageCause.FIRE_TICK
                         || c == EntityDamageEvent.DamageCause.LAVA || c == EntityDamageEvent.DamageCause.HOT_FLOOR;
                 case "amethyst", "cadi" -> c == EntityDamageEvent.DamageCause.MAGIC;
+                case "golem" -> c == EntityDamageEvent.DamageCause.FALL;
+                case "ocean" -> c == EntityDamageEvent.DamageCause.DROWNING;
+                case "wither" -> c == EntityDamageEvent.DamageCause.WITHER;
+                case "ghast" -> c == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION || c == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION;
+                case "king" -> c == EntityDamageEvent.DamageCause.FALL || c == EntityDamageEvent.DamageCause.MAGIC;
                 case "orumcek" -> c == EntityDamageEvent.DamageCause.POISON;
                 case "enderman", "shulker" -> c == EntityDamageEvent.DamageCause.FALL;
                 case "warden" -> c == EntityDamageEvent.DamageCause.SONIC_BOOM;
@@ -433,6 +442,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 case "creeper" -> c == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION || c == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION;
                 default -> false;
             };
+            if (!imm && s.theme().equals("legendary") && c == EntityDamageEvent.DamageCause.MAGIC) imm = true;
             if (imm) { e.setCancelled(true); return; }
             if (s.theme().equals("zombie") && e.getFinalDamage() >= p.getHealth()
                     && cool(p, "revive", secs(getConfig().getDouble("zombie.revive-cooldown", 180.0)))) {
@@ -488,7 +498,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             SetInfo s = setOf(vp);
             if (s != null && s.pieces() >= 4 && attacker != v) {
                 switch (s.theme()) {
-                    case "alev" -> attacker.setFireTicks(80);
+                    case "alev", "devil" -> attacker.setFireTicks(80);
+                    case "golem" -> knock(attacker, vp.getLocation(), 1.1);
+                    case "ocean" -> attacker.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 1));
+                    case "wither" -> { if (rnd.nextDouble() < 0.25) attacker.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 40, 0)); }
+                    case "ghast" -> { if (rnd.nextDouble() < 0.12 && cool(vp, "revboom", 8000)) boom(vp, attacker.getLocation(), 2.5, 2); }
+                    case "legendary", "king" -> { if (rnd.nextDouble() < 0.25) attacker.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 80, 0)); }
                     case "buzul" -> attacker.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 1));
                     case "venom" -> { if (rnd.nextDouble() < 0.25) attacker.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 60, 0)); }
                     case "amethyst" -> { if (rnd.nextDouble() < 0.20) { attacker.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 80, 0)); attacker.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 60, 0)); } }
@@ -519,6 +534,8 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 switch (y.theme()) {
                     case "venom" -> v.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 40, 0));
                     case "buzul" -> v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 0));
+                    case "legendary" -> { v.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 60, 0)); v.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 40, 0)); }
+                    case "king" -> { v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 1)); v.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 60, 0)); }
                     default -> v.setFireTicks(40);
                 }
             }
@@ -596,6 +613,35 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "creeper" -> {
                 if (rnd.nextDouble() < 0.20 + 0.01 * L && cool(a, ik(a, "boom"), 5000)) boom(a, v.getLocation(), 3, 2 + L * 0.5);
             }
+            case "devil" -> {
+                v.setFireTicks((int) ((3.0 + 0.5 * L) * 20));
+                if (rnd.nextDouble() < 0.15) v.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 60, 0));
+            }
+            case "golem" -> {
+                knock(v, a.getLocation(), 0.8 + 0.02 * L);
+                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30 + L * 2, 1));
+            }
+            case "ocean" -> {
+                knock(v, a.getLocation(), 0.6);
+                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1));
+                if (rnd.nextDouble() < 0.2) v.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 80, 0));
+            }
+            case "wither" -> v.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60 + L * 5, 1));
+            case "ghast" -> {
+                v.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 80, 0));
+                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 0));
+            }
+            case "legendary" -> {
+                v.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 100, 0));
+                if (rnd.nextDouble() < 0.15 + 0.01 * L && cool(a, ik(a, "thunder"), 6000)) {
+                    v.getWorld().strikeLightningEffect(v.getLocation());
+                    damage(v, 2 + L * 0.4, a);
+                }
+            }
+            case "king" -> {
+                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40 + L * 3, 1));
+                v.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 40 + L * 3, 0));
+            }
             default -> {
                 v.setFireTicks((int) ((c.getDouble("alev.ignite-seconds", 3.0) + 0.5 * L) * 20));
                 if (L >= 5) v.setVelocity(v.getVelocity().add(a.getLocation().getDirection().setY(0.25).multiply(0.35)));
@@ -644,7 +690,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "warden" -> Particle.SMOKE;
             case "shulker" -> Particle.END_ROD;
             case "zombie" -> Particle.HAPPY_VILLAGER;
-            case "creeper" -> Particle.SMOKE;
+            case "creeper", "ghast" -> Particle.SMOKE;
+            case "devil" -> Particle.FLAME;
+            case "ocean" -> Particle.BUBBLE_POP;
+            case "wither" -> Particle.SOUL_FIRE_FLAME;
+            case "golem" -> Particle.CRIT;
+            case "legendary", "king" -> Particle.END_ROD;
             default -> Particle.WITCH;
         };
     }
@@ -657,6 +708,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "shulker" -> Sound.ENTITY_SHULKER_SHOOT;
             case "ejderha" -> Sound.ENTITY_ENDER_DRAGON_GROWL;
             case "creeper" -> Sound.ENTITY_GENERIC_EXPLODE;
+            case "ghast" -> Sound.ENTITY_GHAST_SCREAM;
+            case "devil" -> Sound.ENTITY_BLAZE_SHOOT;
+            case "golem" -> Sound.ENTITY_IRON_GOLEM_ATTACK;
+            case "ocean" -> Sound.ENTITY_DOLPHIN_SPLASH;
+            case "wither" -> Sound.ENTITY_WITHER_SHOOT;
+            case "legendary", "king" -> Sound.ENTITY_LIGHTNING_BOLT_THUNDER;
             case "zombie" -> Sound.ENTITY_ZOMBIE_AMBIENT;
             case "orumcek" -> Sound.ENTITY_SPIDER_AMBIENT;
             default -> Sound.BLOCK_AMETHYST_BLOCK_CHIME;
@@ -740,6 +797,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 case "shulker" -> le.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 40, 1));
                 case "ejderha" -> le.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60 + L * 5, 1));
                 case "creeper" -> { knock(le, at, 1.0); damage(le, 3 + L * 0.5, a); }
+                case "devil" -> le.setFireTicks(100 + L * 10);
+                case "golem" -> { le.setVelocity(new Vector(0, 0.9, 0)); damage(le, 2 + L * 0.4, a); }
+                case "ocean" -> { knock(le, at, 1.3); le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 80, 1)); }
+                case "wither" -> le.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 80 + L * 5, 1));
+                case "legendary" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 100, 0)); le.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 80, 0)); knock(le, at, 0.8); }
+                case "king" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 80, 1)); knock(le, at, 1.0); }
                 default -> { }
             }
         }
@@ -787,6 +850,27 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 e.setDamage(e.getDamage() * 1.1);
                 for (Entity n : v.getNearbyEntities(2.5, 1.5, 2.5))
                     if (n instanceof LivingEntity le && n != a) damage(le, 2 + L * 0.4, a);
+            }
+            case "devil" -> { v.setFireTicks(80); e.setDamage(e.getDamage() * (1 + 0.02 * L)); }
+            case "golem" -> { v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 1)); e.setDamage(e.getDamage() * (1.1 + 0.02 * L)); }
+            case "ocean" -> {
+                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 0));
+                if (v.isInWater()) e.setDamage(e.getDamage() * 1.25);
+            }
+            case "wither" -> {
+                if (v.hasPotionEffect(PotionEffectType.WITHER)) e.setDamage(e.getDamage() * 1.2);
+                v.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60 + L * 4, 0));
+            }
+            case "ghast" -> { v.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 60, 0)); e.setDamage(e.getDamage() * (1 + 0.02 * L)); }
+            case "legendary" -> {
+                v.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 80, 0));
+                e.setDamage(e.getDamage() * 1.1);
+                for (Entity n : v.getNearbyEntities(2.5, 1.5, 2.5))
+                    if (n instanceof LivingEntity le && n != a) damage(le, 2 + L * 0.4, a);
+            }
+            case "king" -> {
+                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 50, 1));
+                e.setDamage(e.getDamage() * (1.1 + 0.02 * L));
             }
             case "creeper" -> {
                 e.setDamage(e.getDamage() * (1 + 0.02 * L));
@@ -902,7 +986,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             if (!blink(p)) { msg(p, "&5✦ &7Önünde ışınlanacak boş yer yok."); return; }
         } else if (sword) {
             Vector dir = p.getEyeLocation().getDirection().normalize().multiply(1.5);
-            boolean fire = y.theme().equals("alev") || y.theme().equals("ejderha");
+            boolean fire = y.theme().equals("alev") || y.theme().equals("ejderha") || y.theme().equals("devil");
             Projectile pr = fire ? p.launchProjectile(DragonFireball.class, dir) : p.launchProjectile(Snowball.class, dir);
             pr.getPersistentDataContainer().set(projKey, PersistentDataType.STRING, y.theme() + ":" + L);
             p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_SHOOT, 0.7f, y.theme().equals("buzul") ? 1.6f : 1.0f);
@@ -930,6 +1014,8 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                     switch (theme) {
                         case "venom" -> le.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 80 + L * 10, 1));
                         case "buzul" -> le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 80, 2));
+                        case "legendary" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 100, 0)); le.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 60, 0)); }
+                        case "king" -> le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 80, 2));
                         default -> le.setFireTicks(80 + L * 10);
                     }
                 }
@@ -970,14 +1056,21 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 case "shulker" -> le.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 40, 1));
                 case "ejderha" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 2)); le.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 40, 0)); }
                 case "creeper" -> knock(le, at, 1.0);
+                case "devil" -> le.setFireTicks(100);
+                case "golem" -> { knock(le, at, 0.8); le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1)); }
+                case "ocean" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1)); le.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 80, 0)); }
+                case "wither" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60, 1)); le.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 60, 0)); }
+                case "ghast" -> knock(le, at, 0.9);
+                case "legendary" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 100, 0)); le.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 60, 0)); }
+                case "king" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1)); le.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 80, 0)); }
                 default -> { }
             }
         }
-        if (theme.equals("creeper")) {
+        if (theme.equals("creeper") || theme.equals("ghast")) {
             at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1f);
             at.getWorld().spawnParticle(Particle.EXPLOSION, at.clone().add(0, 1, 0), 1);
         } else if (theme.equals("warden") || theme.equals("shulker") || theme.equals("zombie") || theme.equals("orumcek")
-                || theme.equals("cadi") || theme.equals("amethyst")) {
+                || theme.equals("cadi") || theme.equals("amethyst") || theme.equals("ocean") || theme.equals("wither") || theme.equals("legendary") || theme.equals("king")) {
             at.getWorld().playSound(at, soundOf(theme), 0.8f, 1f);
         }
         at.getWorld().spawnParticle(partOf(theme), at.clone().add(0, 1, 0), 50, r / 2, 0.6, r / 2, 0.05);
@@ -1081,6 +1174,89 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
     }
 
+    // ------------------------------------------------------------ partikuller
+    private record Fx(Particle a, Particle b, int r, int g, int bl) {}
+    private final Map<UUID, Location> lastPos = new HashMap<>();
+    private int fxN = 0;
+
+    private Fx fxOf(String t) {
+        return switch (t) {
+            case "venom" -> new Fx(Particle.WITCH, null, 60, 200, 60);
+            case "buzul" -> new Fx(Particle.SNOWFLAKE, null, 150, 220, 255);
+            case "alev" -> new Fx(Particle.FLAME, Particle.SMOKE, 255, 130, 30);
+            case "amethyst" -> new Fx(Particle.END_ROD, null, 200, 110, 255);
+            case "zombie" -> new Fx(Particle.HAPPY_VILLAGER, null, 80, 120, 60);
+            case "orumcek" -> new Fx(Particle.SMOKE, null, 170, 20, 30);
+            case "enderman" -> new Fx(Particle.PORTAL, null, 170, 60, 255);
+            case "cadi" -> new Fx(Particle.WITCH, null, 150, 60, 200);
+            case "warden" -> new Fx(Particle.SCULK_SOUL, null, 20, 170, 190);
+            case "shulker" -> new Fx(Particle.END_ROD, Particle.PORTAL, 190, 130, 220);
+            case "ejderha" -> new Fx(Particle.PORTAL, null, 130, 40, 210);
+            case "creeper" -> new Fx(Particle.HAPPY_VILLAGER, Particle.SMOKE, 80, 230, 60);
+            case "devil" -> new Fx(Particle.FLAME, Particle.DRIPPING_LAVA, 230, 30, 30);
+            case "golem" -> new Fx(Particle.ENCHANTED_HIT, null, 170, 70, 255);
+            case "ocean" -> new Fx(Particle.BUBBLE_POP, Particle.DRIPPING_WATER, 40, 190, 255);
+            case "wither" -> new Fx(Particle.SOUL_FIRE_FLAME, Particle.SMOKE, 120, 60, 210);
+            case "ghast" -> new Fx(Particle.SOUL, null, 160, 110, 255);
+            case "legendary" -> new Fx(Particle.END_ROD, Particle.WAX_ON, 255, 205, 40);
+            case "king" -> new Fx(Particle.WAX_ON, Particle.END_ROD, 255, 225, 110);
+            default -> new Fx(Particle.WITCH, null, 200, 200, 200);
+        };
+    }
+
+    private void fxSpawn(Location l, Fx f, int n, double sp) {
+        World w = l.getWorld();
+        w.spawnParticle(f.a(), l, n, sp, sp, sp, 0.01);
+        if (f.b() != null && n > 1) w.spawnParticle(f.b(), l, Math.max(1, n / 2), sp, sp, sp, 0.01);
+        w.spawnParticle(Particle.DUST, l, Math.max(1, n / 2), sp, sp, sp, 0, new Particle.DustOptions(Color.fromRGB(f.r(), f.g(), f.bl()), 1.1f));
+    }
+
+    private void fxTick() {
+        if (!getConfig().getBoolean("particles.enabled", true)) return;
+        fxN++;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.isDead() || p.getGameMode() == org.bukkit.GameMode.SPECTATOR || p.isInvisible()) continue;
+            Location pl = p.getLocation();
+            Location prev = lastPos.put(p.getUniqueId(), pl.clone());
+            if (off(pl)) continue;
+            boolean moving = prev != null && prev.getWorld() == pl.getWorld() && prev.distanceSquared(pl) > 0.012;
+            // elde tutulan silah/alet
+            YItem hy = YItem.of(p.getInventory().getItemInMainHand());
+            if (hy != null && !hy.armor()) {
+                Vector dir = p.getEyeLocation().getDirection().normalize();
+                Vector right = dir.clone().crossProduct(new Vector(0, 1, 0));
+                if (right.lengthSquared() > 0.0001) right.normalize().multiply(0.4);
+                Location hl = p.getEyeLocation().add(dir.clone().multiply(0.8)).add(right).subtract(0, 0.45, 0);
+                fxSpawn(hl, fxOf(hy.theme()), 2, 0.12);
+            }
+            // giyilen parcalar
+            ItemStack[] ar = p.getInventory().getArmorContents();   // 0 bot, 1 pantolon, 2 gogusluk/elytra, 3 miğfer
+            for (int i = 0; i < ar.length; i++) {
+                YItem py = YItem.of(ar[i]);
+                if (py == null || !py.armor()) continue;
+                Fx f = fxOf(py.theme());
+                if (py.kind().equals("elytra")) {
+                    Vector back = pl.getDirection().setY(0);
+                    if (back.lengthSquared() > 0.0001) back.normalize().multiply(-0.5);
+                    Location wl = pl.clone().add(0, 1.0, 0).add(back);
+                    if (p.isGliding()) fxSpawn(wl, f, 8, 0.45); else fxSpawn(wl, f, 1, 0.3);
+                } else if (i == 3) {
+                    if (fxN % 2 == 0) fxSpawn(pl.clone().add(0, 2.15, 0), f, 1, 0.25);
+                } else if (i == 2) {
+                    fxSpawn(pl.clone().add(0, 1.2, 0), f, 1, 0.35);
+                } else if (i == 1) {
+                    if (moving) fxSpawn(pl.clone().add(0, 0.6, 0), f, 1, 0.3);
+                } else {
+                    if (moving) fxSpawn(pl.clone().add(0, 0.1, 0), f, 2, 0.25);
+                    else if (fxN % 4 == 0) fxSpawn(pl.clone().add(0, 0.1, 0), f, 1, 0.25);
+                }
+            }
+            // tam set yururken ekstra iz
+            SetInfo si = setOf(p);
+            if (si != null && si.pieces() >= 4 && moving) fxSpawn(pl.clone().add(0, 0.3, 0), fxOf(si.theme()), 3, 0.35);
+        }
+    }
+
     private void tick() {
         FileConfiguration c = getConfig();
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -1092,7 +1268,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                     case "pickaxe" -> {
                         passive(p, PotionEffectType.HASTE, pickHaste(y, L), 60);
                         switch (y.theme()) {
-                            case "venom", "orumcek", "enderman", "warden" -> passive(p, PotionEffectType.NIGHT_VISION, 0, 260);
+                            case "venom", "orumcek", "enderman", "warden", "wither" -> passive(p, PotionEffectType.NIGHT_VISION, 0, 260);
+                            case "devil" -> passive(p, PotionEffectType.FIRE_RESISTANCE, 0, 100);
+                            case "golem" -> passive(p, PotionEffectType.RESISTANCE, 0, 60);
+                            case "ocean" -> { passive(p, PotionEffectType.WATER_BREATHING, 0, 100); passive(p, PotionEffectType.CONDUIT_POWER, 0, 100); }
+                            case "ghast" -> passive(p, PotionEffectType.SLOW_FALLING, 0, 60);
+                            case "legendary", "king" -> { passive(p, PotionEffectType.NIGHT_VISION, 0, 260); passive(p, PotionEffectType.SPEED, 0, 60); }
                             case "zombie" -> passive(p, PotionEffectType.SATURATION, 0, 20);
                             case "cadi" -> passive(p, PotionEffectType.WATER_BREATHING, 0, 100);
                             case "shulker" -> passive(p, PotionEffectType.RESISTANCE, 0, 60);
@@ -1120,7 +1301,11 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 switch (s.theme()) {
                     case "venom" -> { p.removePotionEffect(PotionEffectType.POISON); p.removePotionEffect(PotionEffectType.WITHER); }
                     case "buzul" -> { p.setFreezeTicks(0); frozen.remove(p.getUniqueId()); }
-                    case "alev" -> { if (p.getFireTicks() > 0) p.setFireTicks(0); }
+                    case "alev", "devil", "legendary" -> { if (p.getFireTicks() > 0) p.setFireTicks(0); }
+                    case "golem" -> passive(p, PotionEffectType.RESISTANCE, 0, 60);
+                    case "ocean" -> { passive(p, PotionEffectType.WATER_BREATHING, 0, 100); passive(p, PotionEffectType.DOLPHINS_GRACE, 0, 60); }
+                    case "wither" -> p.removePotionEffect(PotionEffectType.WITHER);
+                    case "ghast" -> passive(p, PotionEffectType.SLOW_FALLING, 0, 60);
                     case "orumcek" -> { p.removePotionEffect(PotionEffectType.POISON); passive(p, PotionEffectType.JUMP_BOOST, 1, 60); }
                     case "shulker" -> passive(p, PotionEffectType.SLOW_FALLING, 0, 60);
                     case "warden" -> passive(p, PotionEffectType.NIGHT_VISION, 0, 260);
@@ -1601,13 +1786,30 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 if (s instanceof Player p) { sendPack(p, 1L); msg(s, "&7Paket yeniden gönderiliyor, durumu sohbette görürsün."); }
                 else msg(s, "&7Paket SHA1: &e" + packSha1);
             }
+            case "setler", "sets" -> showSets(s);
+            case "set" -> {
+                if (a.length < 2) { showSets(s); return; }
+                String th = a[1].toLowerCase(Locale.ROOT);
+                if (!Items.THEMES.containsKey(th)) { msg(s, "&cBilinmeyen set: &e" + a[1] + " &7(/yedilibox setler)"); return; }
+                Player t = a.length > 2 ? Bukkit.getPlayerExact(a[2]) : (s instanceof Player pp ? pp : null);
+                if (t == null) { msg(s, "&cOyuncu belirt: /yedilibox set " + th + " <oyuncu>"); return; }
+                int n = 0;
+                for (Items.Def d : Items.ALL) if (d.theme().equals(th)) { give(t, d); n++; }
+                msg(s, "&a" + Items.THEMES.get(th)[0] + " seti verildi &7(" + n + " eşya) &a→ &e" + t.getName());
+            }
+            case "tumu", "all" -> {
+                Player t = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : (s instanceof Player pp ? pp : null);
+                if (t == null) { msg(s, "&cKullanım: /yedilibox tumu [oyuncu]"); return; }
+                for (Items.Def d : Items.ALL) give(t, d);
+                msg(s, "&a" + Items.ALL.size() + " eşyanın hepsi verildi &7(sığmayanlar yere düştü) &a→ &e" + t.getName());
+            }
             case "give" -> {
                 if (a.length < 3) { msg(s, "&cKullanım: /yedilibox give <oyuncu> <eşya|all>"); return; }
                 Player t = Bukkit.getPlayerExact(a[1]);
                 if (t == null) { msg(s, "&cOyuncu çevrimiçi değil: " + a[1]); return; }
                 if (a[2].equalsIgnoreCase("all")) {
                     for (Items.Def d : Items.ALL) give(t, d);
-                    msg(s, "&a36 eşya verildi: &e" + t.getName());
+                    msg(s, "&a" + Items.ALL.size() + " eşya verildi: &e" + t.getName());
                 } else {
                     Items.Def d = Items.BY_ID.get(a[2].toLowerCase(Locale.ROOT));
                     if (d == null) { msg(s, "&cBilinmeyen eşya. /yedilibox list yaz."); return; }
@@ -1653,6 +1855,9 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 msg(s, "&a" + t.getName() + " oyuncu seviyesi &e" + n + " &ayapıldı.");
             }
             default -> {
+                msg(s, "&e/yedilibox setler &8- &7tüm setleri göster (tıklanabilir)");
+                msg(s, "&e/yedilibox set <tema> [oyuncu] &8- &7bir setin tüm eşyalarını ver");
+                msg(s, "&e/yedilibox tumu [oyuncu] &8- &7tüm setlerin hepsini ver");
                 msg(s, "&e/yedilibox give <oyuncu> <eşya|all> &8- &7eşya ver");
                 msg(s, "&e/yedilibox list &8| &epowers &8- &7eşya ve ek güç listesi");
                 msg(s, "&e/yedilibox givepower <oyuncu> <güç> [adet] &8- &7depoya ek güç ver");
@@ -1664,6 +1869,22 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 msg(s, "&e/para yardim &8- &7para komutları");
             }
         }
+    }
+
+    /** Tum setleri tiklanabilir komutlarla listeler. */
+    private void showSets(CommandSender s) {
+        s.sendMessage(Items.deco("&6&l✦ YediliBox Setleri &8- &7tıkla, komut yazılsın"));
+        for (Map.Entry<String, String[]> en : Items.THEMES.entrySet()) {
+            String id = en.getKey();
+            long n = Items.ALL.stream().filter(d -> d.theme().equals(id)).count();
+            s.sendMessage(Items.deco(" &8• " + en.getValue()[1] + en.getValue()[0] + " &8(" + n + " eşya) &7→ &a/yedilibox set " + id)
+                    .clickEvent(ClickEvent.suggestCommand("/yedilibox set " + id))
+                    .hoverEvent(HoverEvent.showText(Items.deco("&7Tıkla: &e/yedilibox set " + id + " &7yazılır\n&7Tek eşya: &e/yedilibox give <oyuncu> " + id + "_sword"))));
+        }
+        s.sendMessage(Items.deco("&6➜ &eHepsini almak için: &a/yedilibox tumu")
+                .clickEvent(ClickEvent.suggestCommand("/yedilibox tumu"))
+                .hoverEvent(HoverEvent.showText(Items.deco("&7Tüm setleri envanterine verir"))));
+        s.sendMessage(Items.deco("&7Tek eşya için: &e/yedilibox give <oyuncu> <eşya> &8(/yedilibox list)"));
     }
 
     private void give(Player t, Items.Def d) {
@@ -1688,8 +1909,14 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
         if (!name.equals("yedilibox") || !s.hasPermission("yedilibox.admin")) return out;
         if (a.length == 1) {
-            for (String x : List.of("give", "givepower", "list", "powers", "info", "setlevel", "playerlevel", "pack", "refresh", "reload")) if (x.startsWith(last)) out.add(x);
+            for (String x : List.of("setler", "set", "tumu", "give", "givepower", "list", "powers", "info", "setlevel", "playerlevel", "pack", "refresh", "reload")) if (x.startsWith(last)) out.add(x);
         } else if (a.length == 2 && List.of("give", "givepower", "playerlevel").contains(a[0].toLowerCase(Locale.ROOT))) {
+            for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
+        } else if (a.length == 2 && a[0].equalsIgnoreCase("set")) {
+            for (String id : Items.THEMES.keySet()) if (id.startsWith(last)) out.add(id);
+        } else if (a.length == 2 && a[0].equalsIgnoreCase("tumu")) {
+            for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
+        } else if (a.length == 3 && a[0].equalsIgnoreCase("set")) {
             for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
         } else if (a.length == 3 && a[0].equalsIgnoreCase("give")) {
             out.add("all");

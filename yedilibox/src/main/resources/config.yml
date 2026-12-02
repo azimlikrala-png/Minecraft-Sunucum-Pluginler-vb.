@@ -34,6 +34,8 @@ venom:
   blast-radius: 3.0            # level basina +0.3
 alev:
   ignite-seconds: 3.0          # level basina +0.5
+particles:
+  enabled: true                # yurume/el/elytra partikulleri (false = kapali)
 zombie:
   revive-cooldown: 180.0       # Zombi seti: olumden donus bekleme suresi (saniye)
 

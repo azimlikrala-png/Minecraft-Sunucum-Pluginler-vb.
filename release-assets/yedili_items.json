@@ -157,6 +157,97 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:devil_sword",
+        "bedrock_identifier": "yedili:devil_sword",
+        "display_name": "Şeytan Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:devil_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:golem_sword",
+        "bedrock_identifier": "yedili:golem_sword",
+        "display_name": "Demir Golem Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:golem_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ocean_sword",
+        "bedrock_identifier": "yedili:ocean_sword",
+        "display_name": "Okyanus Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:ocean_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:wither_sword",
+        "bedrock_identifier": "yedili:wither_sword",
+        "display_name": "Wither Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:wither_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ghast_sword",
+        "bedrock_identifier": "yedili:ghast_sword",
+        "display_name": "Ghast Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:ghast_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_sword",
+        "bedrock_identifier": "yedili:legendary_sword",
+        "display_name": "Efsanevi Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:legendary_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_sword",
+        "bedrock_identifier": "yedili:king_sword",
+        "display_name": "Kral Kılıcı",
+        "bedrock_options": {
+          "icon": "yedili:king_sword",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:netherite_pickaxe": [
@@ -310,6 +401,97 @@
         "display_name": "Creeper Kazması",
         "bedrock_options": {
           "icon": "yedili:creeper_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:devil_pickaxe",
+        "bedrock_identifier": "yedili:devil_pickaxe",
+        "display_name": "Şeytan Kazması",
+        "bedrock_options": {
+          "icon": "yedili:devil_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:golem_pickaxe",
+        "bedrock_identifier": "yedili:golem_pickaxe",
+        "display_name": "Demir Golem Kazması",
+        "bedrock_options": {
+          "icon": "yedili:golem_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ocean_pickaxe",
+        "bedrock_identifier": "yedili:ocean_pickaxe",
+        "display_name": "Okyanus Kazması",
+        "bedrock_options": {
+          "icon": "yedili:ocean_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:wither_pickaxe",
+        "bedrock_identifier": "yedili:wither_pickaxe",
+        "display_name": "Wither Kazması",
+        "bedrock_options": {
+          "icon": "yedili:wither_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ghast_pickaxe",
+        "bedrock_identifier": "yedili:ghast_pickaxe",
+        "display_name": "Ghast Kazması",
+        "bedrock_options": {
+          "icon": "yedili:ghast_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_pickaxe",
+        "bedrock_identifier": "yedili:legendary_pickaxe",
+        "display_name": "Efsanevi Kazması",
+        "bedrock_options": {
+          "icon": "yedili:legendary_pickaxe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_pickaxe",
+        "bedrock_identifier": "yedili:king_pickaxe",
+        "display_name": "Kral Kazması",
+        "bedrock_options": {
+          "icon": "yedili:king_pickaxe",
           "display_handheld": true
         },
         "components": {
@@ -473,6 +655,97 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:devil_axe",
+        "bedrock_identifier": "yedili:devil_axe",
+        "display_name": "Şeytan Baltası",
+        "bedrock_options": {
+          "icon": "yedili:devil_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:golem_axe",
+        "bedrock_identifier": "yedili:golem_axe",
+        "display_name": "Demir Golem Baltası",
+        "bedrock_options": {
+          "icon": "yedili:golem_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ocean_axe",
+        "bedrock_identifier": "yedili:ocean_axe",
+        "display_name": "Okyanus Baltası",
+        "bedrock_options": {
+          "icon": "yedili:ocean_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:wither_axe",
+        "bedrock_identifier": "yedili:wither_axe",
+        "display_name": "Wither Baltası",
+        "bedrock_options": {
+          "icon": "yedili:wither_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ghast_axe",
+        "bedrock_identifier": "yedili:ghast_axe",
+        "display_name": "Ghast Baltası",
+        "bedrock_options": {
+          "icon": "yedili:ghast_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_axe",
+        "bedrock_identifier": "yedili:legendary_axe",
+        "display_name": "Efsanevi Baltası",
+        "bedrock_options": {
+          "icon": "yedili:legendary_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_axe",
+        "bedrock_identifier": "yedili:king_axe",
+        "display_name": "Kral Baltası",
+        "bedrock_options": {
+          "icon": "yedili:king_axe",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:netherite_shovel": [
@@ -555,6 +828,32 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_trident",
+        "bedrock_identifier": "yedili:legendary_trident",
+        "display_name": "Efsanevi Üçlü Mızrağı",
+        "bedrock_options": {
+          "icon": "yedili:legendary_trident",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_trident",
+        "bedrock_identifier": "yedili:king_trident",
+        "display_name": "Kral Üçlü Mızrağı",
+        "bedrock_options": {
+          "icon": "yedili:king_trident",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:netherite_spear": [
@@ -591,6 +890,32 @@
         "display_name": "Alev Mızrağı",
         "bedrock_options": {
           "icon": "yedili:alev_spear",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_spear",
+        "bedrock_identifier": "yedili:legendary_spear",
+        "display_name": "Efsanevi Mızrağı",
+        "bedrock_options": {
+          "icon": "yedili:legendary_spear",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_spear",
+        "bedrock_identifier": "yedili:king_spear",
+        "display_name": "Kral Mızrağı",
+        "bedrock_options": {
+          "icon": "yedili:king_spear",
           "display_handheld": true
         },
         "components": {
@@ -710,6 +1035,84 @@
         "display_name": "Creeper Gürzü",
         "bedrock_options": {
           "icon": "yedili:creeper_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:devil_mace",
+        "bedrock_identifier": "yedili:devil_mace",
+        "display_name": "Şeytan Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:devil_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:golem_mace",
+        "bedrock_identifier": "yedili:golem_mace",
+        "display_name": "Demir Golem Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:golem_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ocean_mace",
+        "bedrock_identifier": "yedili:ocean_mace",
+        "display_name": "Okyanus Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:ocean_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:wither_mace",
+        "bedrock_identifier": "yedili:wither_mace",
+        "display_name": "Wither Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:wither_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_mace",
+        "bedrock_identifier": "yedili:legendary_mace",
+        "display_name": "Efsanevi Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:legendary_mace",
+          "display_handheld": true
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_mace",
+        "bedrock_identifier": "yedili:king_mace",
+        "display_name": "Kral Gürzü",
+        "bedrock_options": {
+          "icon": "yedili:king_mace",
           "display_handheld": true
         },
         "components": {
@@ -873,6 +1276,97 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:devil_elytra",
+        "bedrock_identifier": "yedili:devil_elytra",
+        "display_name": "Şeytan Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:devil_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:golem_elytra",
+        "bedrock_identifier": "yedili:golem_elytra",
+        "display_name": "Demir Golem Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:golem_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ocean_elytra",
+        "bedrock_identifier": "yedili:ocean_elytra",
+        "display_name": "Okyanus Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:ocean_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:wither_elytra",
+        "bedrock_identifier": "yedili:wither_elytra",
+        "display_name": "Wither Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:wither_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ghast_elytra",
+        "bedrock_identifier": "yedili:ghast_elytra",
+        "display_name": "Ghast Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:ghast_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_elytra",
+        "bedrock_identifier": "yedili:legendary_elytra",
+        "display_name": "Efsanevi Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:legendary_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_elytra",
+        "bedrock_identifier": "yedili:king_elytra",
+        "display_name": "Kral Kanatları",
+        "bedrock_options": {
+          "icon": "yedili:king_elytra",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:netherite_helmet": [
@@ -1026,6 +1520,97 @@
         "display_name": "Creeper Miğferi",
         "bedrock_options": {
           "icon": "yedili:creeper_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:devil_helmet",
+        "bedrock_identifier": "yedili:devil_helmet",
+        "display_name": "Şeytan Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:devil_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:golem_helmet",
+        "bedrock_identifier": "yedili:golem_helmet",
+        "display_name": "Demir Golem Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:golem_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ocean_helmet",
+        "bedrock_identifier": "yedili:ocean_helmet",
+        "display_name": "Okyanus Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:ocean_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:wither_helmet",
+        "bedrock_identifier": "yedili:wither_helmet",
+        "display_name": "Wither Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:wither_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ghast_helmet",
+        "bedrock_identifier": "yedili:ghast_helmet",
+        "display_name": "Ghast Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:ghast_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_helmet",
+        "bedrock_identifier": "yedili:legendary_helmet",
+        "display_name": "Efsanevi Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:legendary_helmet",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_helmet",
+        "bedrock_identifier": "yedili:king_helmet",
+        "display_name": "Kral Miğferi",
+        "bedrock_options": {
+          "icon": "yedili:king_helmet",
           "display_handheld": false
         },
         "components": {
@@ -1189,6 +1774,97 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:devil_chestplate",
+        "bedrock_identifier": "yedili:devil_chestplate",
+        "display_name": "Şeytan Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:devil_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:golem_chestplate",
+        "bedrock_identifier": "yedili:golem_chestplate",
+        "display_name": "Demir Golem Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:golem_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ocean_chestplate",
+        "bedrock_identifier": "yedili:ocean_chestplate",
+        "display_name": "Okyanus Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:ocean_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:wither_chestplate",
+        "bedrock_identifier": "yedili:wither_chestplate",
+        "display_name": "Wither Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:wither_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ghast_chestplate",
+        "bedrock_identifier": "yedili:ghast_chestplate",
+        "display_name": "Ghast Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:ghast_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_chestplate",
+        "bedrock_identifier": "yedili:legendary_chestplate",
+        "display_name": "Efsanevi Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:legendary_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_chestplate",
+        "bedrock_identifier": "yedili:king_chestplate",
+        "display_name": "Kral Göğüslüğü",
+        "bedrock_options": {
+          "icon": "yedili:king_chestplate",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:netherite_leggings": [
@@ -1347,6 +2023,97 @@
         "components": {
           "minecraft:max_stack_size": 1
         }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:devil_leggings",
+        "bedrock_identifier": "yedili:devil_leggings",
+        "display_name": "Şeytan Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:devil_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:golem_leggings",
+        "bedrock_identifier": "yedili:golem_leggings",
+        "display_name": "Demir Golem Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:golem_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ocean_leggings",
+        "bedrock_identifier": "yedili:ocean_leggings",
+        "display_name": "Okyanus Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:ocean_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:wither_leggings",
+        "bedrock_identifier": "yedili:wither_leggings",
+        "display_name": "Wither Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:wither_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ghast_leggings",
+        "bedrock_identifier": "yedili:ghast_leggings",
+        "display_name": "Ghast Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:ghast_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_leggings",
+        "bedrock_identifier": "yedili:legendary_leggings",
+        "display_name": "Efsanevi Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:legendary_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_leggings",
+        "bedrock_identifier": "yedili:king_leggings",
+        "display_name": "Kral Pantolonu",
+        "bedrock_options": {
+          "icon": "yedili:king_leggings",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
       }
     ],
     "minecraft:netherite_boots": [
@@ -1500,6 +2267,97 @@
         "display_name": "Creeper Botları",
         "bedrock_options": {
           "icon": "yedili:creeper_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:devil_boots",
+        "bedrock_identifier": "yedili:devil_boots",
+        "display_name": "Şeytan Botları",
+        "bedrock_options": {
+          "icon": "yedili:devil_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:golem_boots",
+        "bedrock_identifier": "yedili:golem_boots",
+        "display_name": "Demir Golem Botları",
+        "bedrock_options": {
+          "icon": "yedili:golem_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ocean_boots",
+        "bedrock_identifier": "yedili:ocean_boots",
+        "display_name": "Okyanus Botları",
+        "bedrock_options": {
+          "icon": "yedili:ocean_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:wither_boots",
+        "bedrock_identifier": "yedili:wither_boots",
+        "display_name": "Wither Botları",
+        "bedrock_options": {
+          "icon": "yedili:wither_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:ghast_boots",
+        "bedrock_identifier": "yedili:ghast_boots",
+        "display_name": "Ghast Botları",
+        "bedrock_options": {
+          "icon": "yedili:ghast_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:legendary_boots",
+        "bedrock_identifier": "yedili:legendary_boots",
+        "display_name": "Efsanevi Botları",
+        "bedrock_options": {
+          "icon": "yedili:legendary_boots",
+          "display_handheld": false
+        },
+        "components": {
+          "minecraft:max_stack_size": 1
+        }
+      },
+      {
+        "type": "definition",
+        "model": "yedili:king_boots",
+        "bedrock_identifier": "yedili:king_boots",
+        "display_name": "Kral Botları",
+        "bedrock_options": {
+          "icon": "yedili:king_boots",
           "display_handheld": false
         },
         "components": {

@@ -9,12 +9,16 @@ RES = os.path.join(ROOT, 'yedilibox/src/main/resources')
 ARM = os.path.join(ROOT, 'yedilibox/assets/armor')
 os.makedirs(OUT, exist_ok=True)
 THEMES = {'venom': 'Venom', 'buzul': 'Buzul', 'alev': 'Alev', 'amethyst': 'Ametist', 'zombie': 'Zombi', 'orumcek': 'Örümcek',
-          'enderman': 'Enderman', 'cadi': 'Cadı', 'warden': 'Warden', 'shulker': 'Shulker', 'ejderha': 'Ender Ejderhası', 'creeper': 'Creeper'}
-NO_EXTRA = {'shovel', 'trident', 'spear'}   # yeni temalarda yok
-NO_MACE = {'amethyst', 'zombie', 'orumcek'}
+          'enderman': 'Enderman', 'cadi': 'Cadı', 'warden': 'Warden', 'shulker': 'Shulker', 'ejderha': 'Ender Ejderhası', 'creeper': 'Creeper',
+          'devil': 'Şeytan', 'golem': 'Demir Golem', 'ocean': 'Okyanus', 'wither': 'Wither', 'ghast': 'Ghast', 'legendary': 'Efsanevi', 'king': 'Kral'}
+NO_EXTRA = {'shovel', 'trident', 'spear'}   # yeni temalarda yok (efsanevi/kral haric)
+NO_MACE = {'amethyst', 'zombie', 'orumcek', 'ghast'}
+FULL = {'legendary', 'king'}
 def has(t, k):
     if t in ('venom', 'buzul', 'alev'): return True
-    return k not in NO_EXTRA and not (k == 'mace' and t in NO_MACE)
+    if k == 'shovel': return False
+    if k in ('trident', 'spear'): return t in FULL
+    return not (k == 'mace' and t in NO_MACE)
 KINDS = {  # kind: (java base item, TrAd, handheld)
  'sword': ('netherite_sword', 'Kılıcı', True), 'pickaxe': ('netherite_pickaxe', 'Kazması', True),
  'axe': ('netherite_axe', 'Baltası', True), 'shovel': ('netherite_shovel', 'Küreği', True),

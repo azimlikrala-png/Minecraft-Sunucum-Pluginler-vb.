@@ -330,10 +330,11 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         lore.add(Items.deco(""));
         String next = L < lv.length ? String.valueOf(lv[L]) : "MAX";
         lore.add(Items.deco("&7Seviye: &e" + L + " &8(" + xp + "/" + next + ")"));
-        if (y.kind().equals("pickaxe")) lore.add(Items.deco("&7Kazma Hızı: &eHaste " + (pickHaste(y, L) + 1)));
+        if (y.kind().equals("pickaxe") || y.kind().equals("silkpick")) lore.add(Items.deco("&7Kazma Hızı: &eHaste " + (pickHaste(y, L) + 1)));
         m.lore(lore);
         m.setEnchantmentGlintOverride(L > 2 ? Boolean.TRUE : null);
-        if (y.theme().equals("amethyst") && y.kind().equals("pickaxe")) m.addEnchant(Enchantment.SILK_TOUCH, 1, true); // ipek dokunusu
+        if (y.theme().equals("amethyst") && y.kind().equals("silkpick")) m.addEnchant(Enchantment.SILK_TOUCH, 1, true);
+        if (y.theme().equals("amethyst") && y.kind().equals("pickaxe")) m.addEnchant(Enchantment.FORTUNE, 3, true);
         it.setItemMeta(m);
     }
 
@@ -1515,11 +1516,11 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         ItemStack hand = p.getInventory().getItemInMainHand();
         YItem y = YItem.of(hand);
         if (y == null) return;
-        if (y.kind().equals("pickaxe") || y.kind().equals("axe") || y.kind().equals("shovel")) {
+        if (y.kind().equals("pickaxe") || y.kind().equals("silkpick") || y.kind().equals("axe") || y.kind().equals("shovel")) {
             addXp(hand, getConfig().getInt("xp.block-break", 1), p);
             Powers.Def pd = extraOf(hand);
             int mr = pd != null && pd.type().equals("mine-area") ? Math.max(1, (int) pd.amount())
-                    : (y.theme().equals("amethyst") && (y.kind().equals("pickaxe") || y.kind().equals("axe") || y.kind().equals("shovel")) ? 1 : 0);
+                    : (y.theme().equals("amethyst") && (y.kind().equals("pickaxe") || y.kind().equals("silkpick") || y.kind().equals("axe") || y.kind().equals("shovel")) ? 1 : 0);
             if (mr > 0 && !p.isSneaking()) mineArea(p, e.getBlock(), hand, mr);
             p.getInventory().setItemInMainHand(hand);
         }
@@ -1679,7 +1680,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             if (y != null) {
                 int L = levelOf(hand);
                 switch (y.kind()) {
-                    case "pickaxe" -> {
+                    case "pickaxe", "silkpick" -> {
                         passive(p, PotionEffectType.HASTE, pickHaste(y, L), 60);
                         switch (y.theme()) {
                             case "venom", "orumcek", "enderman", "warden", "wither" -> passive(p, PotionEffectType.NIGHT_VISION, 0, 260);

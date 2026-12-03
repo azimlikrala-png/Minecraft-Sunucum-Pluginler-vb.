@@ -57,6 +57,7 @@ final class Items {
         THEMES.put("king", new String[]{"Kral", "&e"});
         KINDS.put("sword", new String[]{"NETHERITE_SWORD", "Kılıcı"});
         KINDS.put("pickaxe", new String[]{"NETHERITE_PICKAXE", "Kazması"});
+        KINDS.put("silkpick", new String[]{"NETHERITE_PICKAXE", "İpek Kazması"});
         KINDS.put("axe", new String[]{"NETHERITE_AXE", "Baltası"});
         KINDS.put("shovel", new String[]{"NETHERITE_SHOVEL", "Küreği"});
         KINDS.put("trident", new String[]{"TRIDENT", "Üçlü Mızrağı"});
@@ -79,7 +80,8 @@ final class Items {
     /** Eski 3 temada 12 esya, yeni temalarda resmi olan 8-9 esya var. */
     static boolean has(String theme, String kind) {
         if (theme.equals("venom") || theme.equals("buzul") || theme.equals("alev")) return true;
-        if (kind.equals("shovel")) return false;
+        if (kind.equals("silkpick")) return theme.equals("amethyst");
+        if (kind.equals("shovel")) return theme.equals("amethyst");
         if (kind.equals("trident") || kind.equals("spear")) return theme.equals("legendary") || theme.equals("king");
         return !(kind.equals("mace") && (theme.equals("amethyst") || theme.equals("zombie") || theme.equals("orumcek") || theme.equals("ghast")));
     }
@@ -172,7 +174,9 @@ final class Items {
         switch (t) {
             case "amethyst": return switch (kind) {
                 case "sword" -> new String[]{"Kristal Kırığı", "Vurunca hedefi parlatır, bazen çevreye kristal şoku yayar.", "Sağ tık: kristal topu (hasar + parlama + yavaşlama)."};
-                case "pickaxe" -> new String[]{"Kristal Hızı", "Elde tutarken yüksek kazma hızı ve hız verir."};
+                case "pickaxe" -> new String[]{"Kristal Hızı", "Elde tutarken yüksek kazma hızı verir.", "3x3 alan kazar, Şans III ile daha çok maden düşer."};
+                case "silkpick" -> new String[]{"İpek Kristal", "Elde tutarken yüksek kazma hızı verir.", "3x3 alan kazar, İpek Dokunuşu ile blokları olduğu gibi alırsın."};
+                case "shovel" -> new String[]{"Kristal Yürüyüşü", "Elde tutarken kazma hızı ve hız verir.", "3x3 alan kazar."};
                 case "axe" -> new String[]{"Kristal Yarığı", "Parlayan hedeflere ekstra hasar verir, çevreye kırık saçar."};
                 default -> setDesc(kind, "büyü hasarı bağışıklığı, saldıranı parlatıp zayıflatır");
             };

@@ -16,12 +16,13 @@ NO_MACE = {'amethyst', 'zombie', 'orumcek', 'ghast'}
 FULL = {'legendary', 'king'}
 def has(t, k):
     if t in ('venom', 'buzul', 'alev'): return True
-    if k == 'shovel': return False
+    if k == 'silkpick': return t == 'amethyst'
+    if k == 'shovel': return t == 'amethyst'
     if k in ('trident', 'spear'): return t in FULL
     return not (k == 'mace' and t in NO_MACE)
 KINDS = {  # kind: (java base item, TrAd, handheld)
  'sword': ('netherite_sword', 'Kılıcı', True), 'pickaxe': ('netherite_pickaxe', 'Kazması', True),
- 'axe': ('netherite_axe', 'Baltası', True), 'shovel': ('netherite_shovel', 'Küreği', True),
+ 'silkpick': ('netherite_pickaxe', 'İpek Kazması', True), 'axe': ('netherite_axe', 'Baltası', True), 'shovel': ('netherite_shovel', 'Küreği', True),
  'trident': ('trident', 'Üçlü Mızrağı', True), 'spear': ('netherite_spear', 'Mızrağı', True),
  'mace': ('mace', 'Gürzü', True), 'elytra': ('elytra', 'Kanatları', False),
  'helmet': ('netherite_helmet', 'Miğferi', False), 'chestplate': ('netherite_chestplate', 'Göğüslüğü', False),

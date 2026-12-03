@@ -18,7 +18,7 @@ final class Powers {
             if (applies.contains("all") || applies.contains(kind)) return true;
             if (applies.contains("weapon") && YItem.WEAPONS.contains(kind)) return true;
             if (applies.contains("armor") && YItem.ARMOR.contains(kind)) return true;
-            return applies.contains("tool") && (kind.equals("pickaxe") || kind.equals("axe") || kind.equals("shovel"));
+            return applies.contains("tool") && (kind.equals("pickaxe") || kind.equals("silkpick") || kind.equals("axe") || kind.equals("shovel"));
         }
     }
 

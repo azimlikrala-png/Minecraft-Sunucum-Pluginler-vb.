@@ -451,3 +451,13 @@ ffa:
         - {chance: 0.50, prize: 50000}
         - {chance: 0.70, prize: 31000}
       broadcast: "&e{killer} &7adlı oyuncu &aSurvival FFA&7'da rakibini katlederek &a${prize} &7ödül kazandı!"
+
+# ---------------- KAFA DUSURME (oyuncu oldurunce kafa + para odulu) ----------------
+headdrop:
+  enabled: true
+  reward: 500000
+  chance: 0.05            # normal sans (%5)
+  streak-needed: 10       # bu kadar olduruleme serisinde sans artar
+  streak-chance: 0.10     # seri sansi (%10)
+  cooldown-minutes: 30    # ayni oyuncudan tekrar kafa dusmeme suresi
+  broadcast: "&b&lYEDILIBOX &8» &e{killer}&7, &c{victim} &7adlı oyuncunun kafasını &a%{chance} &7şansla kopardı ve &e${reward} &7kazandı! &8(&6Seri: {streak}&8)"

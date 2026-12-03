@@ -2256,6 +2256,40 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
     }
 
+    // ---- kafa dusurme + para odulu (config "headdrop:")
+    private final Map<UUID, Integer> headStreak = new HashMap<>();
+    private final Map<String, Long> headCool = new HashMap<>();
+
+    @EventHandler
+    public void onHeadDrop(PlayerDeathEvent e) {
+        FileConfiguration c = getConfig();
+        if (!c.getBoolean("headdrop.enabled", true)) return;
+        Player v = e.getEntity(), k = v.getKiller();
+        headStreak.put(v.getUniqueId(), 0);
+        if (k == null || k.equals(v)) return;
+        int streak = headStreak.merge(k.getUniqueId(), 1, Integer::sum);
+        String ck = k.getUniqueId() + ":" + v.getUniqueId();
+        long now = System.currentTimeMillis();
+        Long last = headCool.get(ck);
+        if (last != null && now - last < c.getLong("headdrop.cooldown-minutes", 30) * 60000L) return;
+        double chance = streak >= c.getInt("headdrop.streak-needed", 10) ? c.getDouble("headdrop.streak-chance", 0.10) : c.getDouble("headdrop.chance", 0.05);
+        if (rnd.nextDouble() >= chance) return;
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        SkullMeta sm = (SkullMeta) head.getItemMeta();
+        sm.setOwningPlayer(v);
+        sm.displayName(Items.deco("&c" + v.getName() + " &7adlı oyuncunun kafası"));
+        head.setItemMeta(sm);
+        v.getWorld().dropItemNaturally(v.getLocation(), head);
+        long reward = c.getLong("headdrop.reward", 500000);
+        data.get(k.getUniqueId()).coins += reward;
+        msg(k, "&aKafa düşürdüğün için hesabına &e$" + String.format(Locale.US, "%,d", reward) + " &aeklendi!");
+        Bukkit.broadcast(Items.deco(c.getString("headdrop.broadcast", "&b&lYEDILIBOX &8» &e{killer}&7, &c{victim} &7adlı oyuncunun kafasını &a%{chance} &7şansla kopardı ve &e${reward} &7kazandı! &8(&6Seri: {streak}&8)")
+                .replace("{killer}", k.getName()).replace("{victim}", v.getName())
+                .replace("{chance}", String.valueOf(Math.round(chance * 100))).replace("{reward}", Data.fmt(reward)).replace("{streak}", String.valueOf(streak))));
+        headCool.put(ck, now);
+        headStreak.put(k.getUniqueId(), 0);
+    }
+
     // ---- /baltop: en cok parasi olan oyuncular
     void openBaltop(Player p) {
         List<Map.Entry<UUID, Data.PD>> all = new ArrayList<>(data.map.entrySet());

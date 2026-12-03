@@ -79,6 +79,7 @@ money:
   levelup-per-level: 100  # seviye atlayinca: yeni seviye x bu kadar para
   kill-base: 50
   kill-per-victim-level: 2
+  emerald-value: 750      # para zumrudu (sag tik veya /eparatektikla) degeri
 
 # ---------------- Kill farm korumasi ----------------
 farm:

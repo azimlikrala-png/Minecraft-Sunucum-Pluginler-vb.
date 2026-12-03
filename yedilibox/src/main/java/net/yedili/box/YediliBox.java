@@ -130,7 +130,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         data.load();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -2126,10 +2126,84 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 d.noFx = !d.noFx;
                 msg(p, d.noFx ? "&7Eşya parçacıkları &cKAPATILDI &7(sadece sen göremezsin). Açmak için tekrar &e/partikul" : "&7Eşya parçacıkları &aAÇILDI&7.");
             }
+            case "2para" -> giveMoneyPaper(s, a);
+            case "eparatektikla" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                int n = 0;
+                ItemStack[] inv = p.getInventory().getStorageContents();
+                for (int i = 0; i < inv.length; i++) if (isMoneyPaper(inv[i])) { n += inv[i].getAmount(); inv[i] = null; }
+                if (n <= 0) {
+                    msg(p, "&cEnvanterinizde bozdurulacak özel para zümrüdü bulunamadı!");
+                    p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+                } else {
+                    p.getInventory().setStorageContents(inv);
+                    long total = n * getConfig().getLong("money.emerald-value", 750);
+                    data.get(p.getUniqueId()).coins += total;
+                    msg(p, "&aEnvanterinizdeki &e" + n + " &aadet para zümrüdü bozduruldu!");
+                    msg(p, "&aHesabınıza toplam &e" + total + "$ &aeklendi.");
+                    p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
+                }
+            }
             case "para" -> para(s, a);
             default -> admin(s, a);
         }
         return true;
+    }
+
+    // ---- para zumrudu (eski Skript'in yerine)
+    private static final NamespacedKey MONEY_KEY = new NamespacedKey("yedilibox", "paraid");
+
+    private ItemStack moneyPaper(int amount) {
+        ItemStack it = new ItemStack(Material.EMERALD, amount);
+        ItemMeta m = it.getItemMeta();
+        m.displayName(Items.deco("&e&lPARA ALMAK İÇİN SAĞ TIKLA!"));
+        m.lore(List.of(Items.deco("&7Değer: &a" + getConfig().getLong("money.emerald-value", 750) + "$")));
+        m.addEnchant(Enchantment.UNBREAKING, 3, true);
+        m.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
+        m.getPersistentDataContainer().set(MONEY_KEY, PersistentDataType.BYTE, (byte) 1);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    private boolean isMoneyPaper(ItemStack it) {
+        if (it == null || it.getType() != Material.EMERALD || !it.hasItemMeta()) return false;
+        ItemMeta m = it.getItemMeta();
+        if (m.getPersistentDataContainer().has(MONEY_KEY, PersistentDataType.BYTE)) return true;
+        return m.hasDisplayName() && PlainTextComponentSerializer.plainText().serialize(m.displayName()).equals("PARA ALMAK İÇİN SAĞ TIKLA!");
+    }
+
+    private void giveMoneyPaper(CommandSender s, String[] a) {
+        if (!s.hasPermission("yedilibox.admin")) { msg(s, "&cBu komutu sadece yetkililer kullanabilir!"); return; }
+        if (a.length < 3 || !a[0].equalsIgnoreCase("give")) { msg(s, "&cKullanım: &e/2para give <oyuncu> <miktar>"); return; }
+        Player t = Bukkit.getPlayerExact(a[1]);
+        if (t == null) { msg(s, "&cOyuncu çevrimiçi değil."); return; }
+        int n;
+        try { n = Integer.parseInt(a[2]); } catch (NumberFormatException ex) { n = 0; }
+        if (n <= 0) { msg(s, "&cMiktar 0'dan büyük olmalı!"); return; }
+        n = Math.min(n, 2304);
+        int left = n;
+        while (left > 0) {
+            int k = Math.min(64, left);
+            t.getInventory().addItem(moneyPaper(k)).values().forEach(r -> t.getWorld().dropItemNaturally(t.getLocation(), r));
+            left -= k;
+        }
+        msg(s, "&a" + t.getName() + " &7isimli oyuncuya &e" + n + " &7adet para kağıdı verdin!");
+    }
+
+    @EventHandler
+    public void onMoneyPaper(PlayerInteractEvent e) {
+        if (e.getHand() != EquipmentSlot.HAND) return;
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        Player p = e.getPlayer();
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        if (!isMoneyPaper(hand)) return;
+        e.setCancelled(true);
+        hand.setAmount(hand.getAmount() - 1);
+        p.getInventory().setItemInMainHand(hand.getAmount() <= 0 ? null : hand);
+        long v = getConfig().getLong("money.emerald-value", 750);
+        data.get(p.getUniqueId()).coins += v;
+        msg(p, "&aKağıdı bozdurdun! Güvenli hesabına &e" + v + "$ &aeklendi.");
+        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
     }
 
     private void para(CommandSender s, String[] a) {

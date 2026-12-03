@@ -18,6 +18,11 @@ commands:
   partikul:
     description: Esya parcaciklarini sadece senin icin ac/kapat
     aliases: [particles, fx]
+  2para:
+    description: Para zumrudu ver (sadece yetkililer)
+  eparatektikla:
+    description: Envanterdeki tum para zumrutlerini bozdur
+    aliases: [epara, parabozdur]
 permissions:
   yedilibox.admin:
     description: YediliBox yönetim ve para yetkisi

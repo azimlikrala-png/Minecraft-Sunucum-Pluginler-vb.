@@ -7,11 +7,11 @@ import org.jetbrains.annotations.NotNull;
 
 /** Tum YediliBox menuleri icin tasiyici. */
 final class Gui implements InventoryHolder {
-    enum T { MAIN, ITEMS, PICK, MARKET }
+    enum T { MAIN, ITEMS, PICK, MARKET, BANK }
 
     final T type;
     final int invSlot;               // PICK: secili esyanin envanter slotu
-    int page, cat;                   // sayfa ve (market) kategori: 0 ek guc, 1 buyu
+    int page, cat, amount = 1;                   // sayfa ve (market) kategori: 0 ek guc, 1 buyu
     final int[] map = new int[54];   // ITEMS: gui slotu -> envanter slotu (-1 yok)
     final String[] ids = new String[54]; // PICK/MARKET: gui slotu -> guc id
     private final Inventory inv;

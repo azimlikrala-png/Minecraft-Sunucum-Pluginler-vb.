@@ -130,7 +130,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         data.load();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -1999,6 +1999,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             }
             case PICK -> clickPick(p, g, s);
             case MARKET -> clickMarket(p, g, s);
+            case BANK -> clickBank(p, g, s);
         }
     }
 
@@ -2127,6 +2128,27 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 msg(p, d.noFx ? "&7Eşya parçacıkları &cKAPATILDI &7(sadece sen göremezsin). Açmak için tekrar &e/partikul" : "&7Eşya parçacıkları &aAÇILDI&7.");
             }
             case "2para" -> giveMoneyPaper(s, a);
+            case "satinal" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                openBank(p, null, 1);
+            }
+            case "paratektikla" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                int n = 0;
+                ItemStack[] inv = p.getInventory().getStorageContents();
+                for (int i = 0; i < inv.length; i++) if (isCashPaper(inv[i])) { n += inv[i].getAmount(); inv[i] = null; }
+                if (n <= 0) {
+                    msg(p, "&cEnvanterinde bozdurulacak herhangi bir para kağıdı bulunamadı!");
+                    p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+                } else {
+                    p.getInventory().setStorageContents(inv);
+                    long total = n * paperValue();
+                    data.get(p.getUniqueId()).coins += total;
+                    msg(p, "&aBaşarıyla envanterindeki &e" + n + " &aadet kağıdı tek seferde bozdurdun!");
+                    msg(p, "&aGüvenli hesabına toplam &e" + total + "$ &aeklendi.");
+                    p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
+                }
+            }
             case "eparatektikla" -> {
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
                 int n = 0;
@@ -2172,6 +2194,89 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         return m.hasDisplayName() && PlainTextComponentSerializer.plainText().serialize(m.displayName()).equals("PARA ALMAK İÇİN SAĞ TIKLA!");
     }
 
+    // ---- kagit para + banka menusu (/satinal)
+    private static final NamespacedKey CASH_KEY = new NamespacedKey("yedilibox", "nakit");
+    private long paperValue() { return getConfig().getLong("money.paper-value", 100); }
+
+    private ItemStack cashPaper(int amount, boolean bought) {
+        ItemStack it = new ItemStack(Material.PAPER, amount);
+        ItemMeta m = it.getItemMeta();
+        m.displayName(Items.deco(bought ? "&a&lNAKİT" : "&e&lPARAYI ALMAK İÇİN SAĞ TIKLA!"));
+        m.lore(List.of(Items.deco("&7Değer: &a" + paperValue() + "$")));
+        m.addEnchant(Enchantment.UNBREAKING, bought ? 1 : 2, true);
+        m.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
+        m.getPersistentDataContainer().set(CASH_KEY, PersistentDataType.BYTE, (byte) 1);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    private boolean isCashPaper(ItemStack it) {
+        if (it == null || it.getType() != Material.PAPER || !it.hasItemMeta()) return false;
+        ItemMeta m = it.getItemMeta();
+        if (m.getPersistentDataContainer().has(CASH_KEY, PersistentDataType.BYTE)) return true;
+        if (!m.hasDisplayName()) return false;
+        String n = PlainTextComponentSerializer.plainText().serialize(m.displayName());
+        return n.equals("PARAYI ALMAK İÇİN SAĞ TIKLA!") || n.equals("NAKİT");
+    }
+
+    void openBank(Player p, Gui existing, int amount) {
+        int m = Math.max(1, Math.min(64, amount));
+        Gui g = existing;
+        if (g == null) {
+            g = new Gui(Gui.T.BANK, 27, "&8Banka: Nakit Satın Al", -1);
+            p.openInventory(g.getInventory());
+        }
+        g.amount = m;
+        long price = m * paperValue();
+        org.bukkit.inventory.Inventory inv = g.getInventory();
+        for (int i = 0; i < 27; i++) inv.setItem(i, icon(Material.BLACK_STAINED_GLASS_PANE, " "));
+        int[] minus = {64, 32, 16, 1}, plus = {2, 16, 32, 64};
+        for (int i = 0; i < 4; i++) {
+            inv.setItem(9 + i, icon(Material.RED_STAINED_GLASS_PANE, "&c-" + minus[i] + " Adet", "&7Miktarı " + minus[i] + " azaltır."));
+            inv.setItem(14 + i, icon(Material.LIME_STAINED_GLASS_PANE, "&a+" + plus[i] + " Adet", "&7Miktarı " + plus[i] + " arttırır."));
+        }
+        ItemStack show = icon(Material.PAPER, "&a&lNAKİT", "&7Birim Değeri: &a" + paperValue() + "$", "&7Seçilen Miktar: &e" + m,
+                "&7Toplam Fiyat: &c" + price + "$", " ", "&7Satın almak için sağ alttaki &ayeşil cama &7tıklayın.");
+        ItemMeta sm = show.getItemMeta(); sm.setEnchantmentGlintOverride(true); show.setItemMeta(sm);
+        inv.setItem(13, show);
+        inv.setItem(21, icon(Material.RED_STAINED_GLASS_PANE, "&c&lİPTAL ET", "&7İşlemi iptal edip menüyü kapatır."));
+        inv.setItem(23, icon(Material.LIME_STAINED_GLASS_PANE, "&a&lSATIN AL", "&7Satın Alınacak: &e" + m + " Adet", "&7Toplam Ücret: &c" + price + "$", " ", "&eÖdemeyi onaylamak için tıklayın!"));
+    }
+
+    private void clickBank(Player p, Gui g, int s) {
+        int m = g.amount;
+        switch (s) {
+            case 9 -> openBank(p, g, m - 64);
+            case 10 -> openBank(p, g, m - 32);
+            case 11 -> openBank(p, g, m - 16);
+            case 12 -> openBank(p, g, m - 1);
+            case 14 -> openBank(p, g, m + 2);
+            case 15 -> openBank(p, g, m + 16);
+            case 16 -> openBank(p, g, m + 32);
+            case 17 -> openBank(p, g, m + 64);
+            case 21 -> {
+                p.closeInventory();
+                msg(p, "&cAlışveriş işlemi iptal edildi.");
+                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+            }
+            case 23 -> {
+                long price = m * paperValue();
+                Data.PD d = data.get(p.getUniqueId());
+                if (d.coins < price) {
+                    msg(p, "&cBunun için yeterli paran yok! &8(Hesabında en az " + price + "$ olmalı)");
+                    p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+                    return;
+                }
+                d.coins -= price;
+                p.getInventory().addItem(cashPaper(m, true)).values().forEach(r -> p.getWorld().dropItemNaturally(p.getLocation(), r));
+                msg(p, "&aHesabından &e" + price + "$ &açekip &e" + m + " &aadet nakit kağıdına dönüştürdün!");
+                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_TRADE, 1f, 1f);
+            }
+            default -> { }
+        }
+        if (s >= 9 && s <= 17 && s != 13) p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1f);
+    }
+
     private void giveMoneyPaper(CommandSender s, String[] a) {
         if (!s.hasPermission("yedilibox.admin")) { msg(s, "&cBu komutu sadece yetkililer kullanabilir!"); return; }
         if (a.length < 3 || !a[0].equalsIgnoreCase("give")) { msg(s, "&cKullanım: &e/2para give <oyuncu> <miktar>"); return; }
@@ -2196,11 +2301,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         Player p = e.getPlayer();
         ItemStack hand = p.getInventory().getItemInMainHand();
-        if (!isMoneyPaper(hand)) return;
+        boolean paper = isCashPaper(hand);
+        if (!paper && !isMoneyPaper(hand)) return;
         e.setCancelled(true);
         hand.setAmount(hand.getAmount() - 1);
         p.getInventory().setItemInMainHand(hand.getAmount() <= 0 ? null : hand);
-        long v = getConfig().getLong("money.emerald-value", 750);
+        long v = paper ? paperValue() : getConfig().getLong("money.emerald-value", 750);
         data.get(p.getUniqueId()).coins += v;
         msg(p, "&aKağıdı bozdurdun! Güvenli hesabına &e" + v + "$ &aeklendi.");
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
@@ -2227,6 +2333,18 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                         msg(s, "&c[Yetkili] &e/yedilibox &8- &7eşya ve ayar komutları");
                         msg(s, "&7Miktar örnekleri: &e500 1.5k 2m 1b");
                     }
+                }
+                case "give" -> {
+                    if (!adm) { msg(s, "&cBu komutu sadece yetkililer kullanabilir!"); return; }
+                    Player t = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : null;
+                    int n = 0;
+                    try { n = a.length > 2 ? Integer.parseInt(a[2]) : 0; } catch (NumberFormatException ex) { n = 0; }
+                    if (a.length < 3 || t == null) { msg(s, "&cKullanım: &e/para give <oyuncu> <miktar>"); return; }
+                    if (n <= 0) { msg(s, "&cMiktar 0'dan büyük olmalı!"); return; }
+                    n = Math.min(n, 2304);
+                    for (int left = n; left > 0; left -= 64)
+                        t.getInventory().addItem(cashPaper(Math.min(64, left), false)).values().forEach(r -> t.getWorld().dropItemNaturally(t.getLocation(), r));
+                    msg(s, "&a" + t.getName() + " &7isimli oyuncuya &e" + n + " &7adet para kağıdı verdin!");
                 }
                 case "gonder" -> {
                     if (!(s instanceof Player p) || a.length < 3) { msg(s, "&cKullanım: /para gonder <oyuncu> <miktar>"); return; }
@@ -2398,7 +2516,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (name.equals("para")) {
             if (a.length == 1) {
                 for (String x : List.of("yardim", "gonder")) if (x.startsWith(last)) out.add(x);
-                if (s.hasPermission("yedilibox.admin")) for (String x : List.of("ver", "al", "ayarla")) if (x.startsWith(last)) out.add(x);
+                if (s.hasPermission("yedilibox.admin")) for (String x : List.of("ver", "al", "ayarla", "give")) if (x.startsWith(last)) out.add(x);
             } else if (a.length == 2) {
                 for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
             }

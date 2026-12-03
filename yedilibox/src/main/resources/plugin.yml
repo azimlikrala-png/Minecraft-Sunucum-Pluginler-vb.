@@ -22,7 +22,13 @@ commands:
     description: Para zumrudu ver (sadece yetkililer)
   eparatektikla:
     description: Envanterdeki tum para zumrutlerini bozdur
-    aliases: [epara, parabozdur]
+    aliases: [epara]
+  satinal:
+    description: Banka - sanal paradan nakit kagit satin al
+    aliases: [satınal, paracek]
+  paratektikla:
+    description: Envanterdeki tum kagit paralari bozdur
+    aliases: [paratektıkla, parabozdur, toplubozdur]
 permissions:
   yedilibox.admin:
     description: YediliBox yönetim ve para yetkisi

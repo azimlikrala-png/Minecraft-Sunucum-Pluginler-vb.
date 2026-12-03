@@ -29,6 +29,11 @@ commands:
   far:
     description: FFA secim menusu
     aliases: [ffa]
+  pay:
+    description: Baska oyuncuya para gonder (/pay <oyuncu> <miktar>)
+  baltop:
+    description: En cok parasi olan oyuncular
+    aliases: [paratop, zenginler]
   satinal:
     description: Banka - sanal paradan nakit kagit satin al
     aliases: [satınal, paracek]

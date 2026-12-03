@@ -130,7 +130,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         data.load();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -2135,6 +2135,16 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 msg(p, d.noFx ? "&7Eşya parçacıkları &cKAPATILDI &7(sadece sen göremezsin). Açmak için tekrar &e/partikul" : "&7Eşya parçacıkları &aAÇILDI&7.");
             }
             case "2para" -> giveMoneyPaper(s, a);
+            case "pay" -> {
+                String[] b = new String[a.length + 1];
+                b[0] = "gonder";
+                System.arraycopy(a, 0, b, 1, a.length);
+                para(s, b);
+            }
+            case "baltop" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                openBaltop(p);
+            }
             case "far" -> {
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
                 openFfa(p);
@@ -2244,6 +2254,34 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 p.sendActionBar(Items.deco("&5AFK &8» &7Sıradaki &a" + reward + "$ &7ödülüne: &e" + left + " saniye &7kaldı."));
             }
         }
+    }
+
+    // ---- /baltop: en cok parasi olan oyuncular
+    void openBaltop(Player p) {
+        List<Map.Entry<UUID, Data.PD>> all = new ArrayList<>(data.map.entrySet());
+        all.removeIf(en -> en.getValue().coins <= 0);
+        all.sort((x, y) -> Long.compare(y.getValue().coins, x.getValue().coins));
+        Gui g = new Gui(Gui.T.BALTOP, 45, "&8En Zengin Oyuncular", -1);
+        for (int i = 0; i < 45; i++) g.getInventory().setItem(i, blackGlass());
+        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
+        String[] col = {"&6", "&f", "&c"};
+        for (int i = 0; i < slots.length && i < all.size(); i++) {
+            Map.Entry<UUID, Data.PD> en = all.get(i);
+            OfflinePlayer op = Bukkit.getOfflinePlayer(en.getKey());
+            String name = op.getName() == null ? "?" : op.getName();
+            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+            SkullMeta sm = (SkullMeta) head.getItemMeta();
+            sm.setOwningPlayer(op);
+            sm.displayName(Items.deco((i < 3 ? col[i] : "&e") + "&l#" + (i + 1) + " &f" + name));
+            sm.lore(List.of(Items.deco("&7Para: &6" + Data.fmt(en.getValue().coins)), Items.deco("&8Tam: " + String.format(Locale.US, "%,d", en.getValue().coins))));
+            head.setItemMeta(sm);
+            g.getInventory().setItem(slots[i], head);
+        }
+        int rank = 0;
+        for (int i = 0; i < all.size(); i++) if (all.get(i).getKey().equals(p.getUniqueId())) { rank = i + 1; break; }
+        g.getInventory().setItem(40, icon(Material.NETHER_STAR, "&bSenin sıran: &e" + (rank == 0 ? "-" : "#" + rank),
+                "&7Paran: &6" + Data.fmt(data.get(p.getUniqueId()).coins)));
+        p.openInventory(g.getInventory());
     }
 
     // ---- FFA (/far, /ffa): menu, 10 sn geri sayimli isinlanma, oldurme odulu. Ayarlar: config "ffa:"
@@ -2712,6 +2750,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         List<String> out = new ArrayList<>();
         String last = a.length == 0 ? "" : a[a.length - 1].toLowerCase(Locale.ROOT);
         String name = cmd.getName().toLowerCase(Locale.ROOT);
+        if (name.equals("pay")) {
+            if (a.length == 1) for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
+            return out;
+        }
         if (name.equals("para")) {
             if (a.length == 1) {
                 for (String x : List.of("yardim", "gonder")) if (x.startsWith(last)) out.add(x);

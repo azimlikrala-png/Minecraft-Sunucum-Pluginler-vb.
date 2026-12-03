@@ -36,6 +36,24 @@ final class Regions {
         }
     }
 
+    /** Bolge adi verilen kelimeyi iceren herhangi bir bolgede mi (ornek: "afk"). */
+    static boolean anyContains(Location loc, String needle, Logger log) {
+        init(log);
+        if (!ok) return false;
+        try {
+            Object inst = getInstance.invoke(null);
+            Object plat = getPlatform.invoke(inst);
+            Object cont = getRegionContainer.invoke(plat);
+            Object q = createQuery.invoke(cont);
+            Object set = getApplicable.invoke(q, adapt.invoke(null, loc));
+            for (Object r : (Iterable<?>) set)
+                if (String.valueOf(getId.invoke(r)).toLowerCase(Locale.ROOT).contains(needle)) return true;
+        } catch (Throwable t) {
+            log.warning("Bolge kontrolu hatasi: " + t);
+        }
+        return false;
+    }
+
     static boolean inAny(Location loc, Set<String> names, Logger log) {
         if (names.isEmpty()) return false;
         init(log);

@@ -138,6 +138,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         Bukkit.getScheduler().runTaskTimer(this, this::minute, 1200L, 1200L);
         Bukkit.getScheduler().runTaskTimer(this, this::fxTick, 60L, 4L);
         Bukkit.getScheduler().runTaskTimer(this, this::fastTick, 40L, 2L);
+        Bukkit.getScheduler().runTaskTimer(this, this::afkTick, 100L, 20L);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> data.save(), 6000L, 6000L);
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new Papi(this).register();
@@ -2192,6 +2193,43 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         ItemMeta m = it.getItemMeta();
         if (m.getPersistentDataContainer().has(MONEY_KEY, PersistentDataType.BYTE)) return true;
         return m.hasDisplayName() && PlainTextComponentSerializer.plainText().serialize(m.displayName()).equals("PARA ALMAK İÇİN SAĞ TIKLA!");
+    }
+
+    // ---- AFK bolgesi: her dakika para kazandirir (WorldGuard bolge adinda "afk" gecmeli)
+    private final Map<UUID, Integer> afk = new HashMap<>();
+
+    @EventHandler
+    public void onAfkQuit(PlayerQuitEvent e) { afk.remove(e.getPlayer().getUniqueId()); }
+
+    private void afkTick() {
+        FileConfiguration c = getConfig();
+        if (!c.getBoolean("afk.enabled", true)) return;
+        String needle = c.getString("afk.region-contains", "afk").toLowerCase(Locale.ROOT);
+        int interval = Math.max(5, c.getInt("afk.interval-seconds", 60));
+        long reward = c.getLong("afk.reward", 5);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            UUID id = p.getUniqueId();
+            boolean in = !p.isDead() && Regions.anyContains(p.getLocation(), needle, getLogger());
+            Integer left = afk.get(id);
+            if (in && left == null) {
+                afk.put(id, interval);
+                msg(p, "&aAFK Alanına giriş yaptın!");
+                msg(p, "&7AFK ödülleri ve anti-kick koruması &aAKTİF&7.");
+            } else if (!in && left != null) {
+                afk.remove(id);
+                msg(p, "&cAFK Alanından çıktın!");
+            } else if (in) {
+                left--;
+                if (left <= 0) {
+                    left = interval;
+                    data.get(id).coins += reward;
+                    msg(p, "&7AFK Alanında kaldığın için &e" + reward + "$ &7kazandın!");
+                    if (c.getBoolean("afk.anti-kick", true)) p.teleport(p.getLocation());
+                }
+                afk.put(id, left);
+                p.sendActionBar(Items.deco("&5AFK &8» &7Sıradaki &a" + reward + "$ &7ödülüne: &e" + left + " saniye &7kaldı."));
+            }
+        }
     }
 
     // ---- kagit para + banka menusu (/satinal)

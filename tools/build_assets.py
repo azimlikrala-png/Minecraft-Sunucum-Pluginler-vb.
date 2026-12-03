@@ -15,8 +15,8 @@ NO_EXTRA = {'shovel', 'trident', 'spear'}   # yeni temalarda yok (efsanevi/kral 
 NO_MACE = {'amethyst', 'zombie', 'orumcek', 'ghast'}
 FULL = {'legendary', 'king'}
 def has(t, k):
-    if t in ('venom', 'buzul', 'alev'): return True
     if k == 'silkpick': return t == 'amethyst'
+    if t in ('venom', 'buzul', 'alev'): return True
     if k == 'shovel': return t == 'amethyst'
     if k in ('trident', 'spear'): return t in FULL
     return not (k == 'mace' and t in NO_MACE)

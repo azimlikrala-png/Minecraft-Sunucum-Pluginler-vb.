@@ -79,8 +79,8 @@ final class Items {
 
     /** Eski 3 temada 12 esya, yeni temalarda resmi olan 8-9 esya var. */
     static boolean has(String theme, String kind) {
-        if (theme.equals("venom") || theme.equals("buzul") || theme.equals("alev")) return true;
         if (kind.equals("silkpick")) return theme.equals("amethyst");
+        if (theme.equals("venom") || theme.equals("buzul") || theme.equals("alev")) return true;
         if (kind.equals("shovel")) return theme.equals("amethyst");
         if (kind.equals("trident") || kind.equals("spear")) return theme.equals("legendary") || theme.equals("king");
         return !(kind.equals("mace") && (theme.equals("amethyst") || theme.equals("zombie") || theme.equals("orumcek") || theme.equals("ghast")));

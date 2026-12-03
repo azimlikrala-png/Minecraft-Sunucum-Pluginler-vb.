@@ -26,6 +26,9 @@ commands:
   key:
     description: Kasa anahtari marketi
     aliases: [keymarket, anahtar]
+  far:
+    description: FFA secim menusu
+    aliases: [ffa]
   satinal:
     description: Banka - sanal paradan nakit kagit satin al
     aliases: [satınal, paracek]

@@ -403,3 +403,51 @@ keymarket:
       price: 3000
       slot: 14
       material: TRIPWIRE_HOOK
+
+# ---------------- FFA (/far, /ffa) ----------------
+# Menu -> onay -> geri sayimli isinlanma (hareket edersen iptal). Oldurme odulu paraya eklenir (%yedili_para%).
+# Dunya yuklu degilse fallback-command calisir (Multiverse icin mvtp).
+ffa:
+  menu-title: "&8[&bVenoFFA&8] &0FFA Seçim Menüsü"
+  confirm-title: "&8[&bYediliFFA&8] &0Onay Menüsü"
+  teleport-seconds: 10
+  fallback-command: "mvtp {player} {world}"
+  arenas:
+    hardcore:
+      world: ffa                 # dunya adi
+      name: "Hardcore FFA"
+      title: "&c&lHARDCORE FFA"
+      material: RED_WOOL
+      slot: 11
+      lore:
+        - "&7Sert Savaş Arenası"
+        - ""
+        - "&c⚠ UYARI: Bu dünyada ölünce eşyaların DÜŞER!"
+        - ""
+        - "&eGiriş yapmak için tıkla!"
+      reward-chance: 0.10        # her oldurmede odul havuzuna girme sansi (0.10 = %10)
+      tiers:                     # yukaridan asagi denenir, ilk tutan odul verilir
+        - {chance: 0.01, prize: 700000}
+        - {chance: 0.05, prize: 500000}
+        - {chance: 0.10, prize: 300000}
+        - {chance: 0.50, prize: 100000}
+      broadcast: "&e{killer} &7adlı oyuncu &cHardcore FFA&7'da rakibini katlederek &a${prize} &7büyük ödül kazandı!"
+    survival:
+      world: ffa1
+      name: "Survival FFA"
+      title: "&a&lSURVİVAL FFA"
+      material: LIME_WOOL
+      slot: 15
+      lore:
+        - "&7Güvenli Savaş Arenası"
+        - ""
+        - "&a✔ UYARI: Bu dünyada ölünce EŞYALAR DÜŞMEZ!"
+        - ""
+        - "&eGiriş yapmak için tıkla!"
+      reward-chance: 0.03
+      tiers:
+        - {chance: 0.01, prize: 100000}
+        - {chance: 0.10, prize: 90000}
+        - {chance: 0.50, prize: 50000}
+        - {chance: 0.70, prize: 31000}
+      broadcast: "&e{killer} &7adlı oyuncu &aSurvival FFA&7'da rakibini katlederek &a${prize} &7ödül kazandı!"

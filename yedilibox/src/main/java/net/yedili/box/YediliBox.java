@@ -130,7 +130,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         data.load();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -2002,6 +2002,11 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case MARKET -> clickMarket(p, g, s);
             case BANK -> clickBank(p, g, s);
             case KEYS -> clickKeys(p, g, s);
+            case FFA -> { if (s >= 0 && s < 54 && g.ids[s] != null) { p.closeInventory(); openFfaConfirm(p, g.ids[s]); } }
+            case FFA_CONFIRM -> {
+                if (s == 11) { p.closeInventory(); startFfaTeleport(p, g.arg); }
+                else if (s == 15) { p.closeInventory(); msg(p, "&cIşınlanma işlemi iptal edildi."); }
+            }
         }
     }
 
@@ -2130,6 +2135,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 msg(p, d.noFx ? "&7Eşya parçacıkları &cKAPATILDI &7(sadece sen göremezsin). Açmak için tekrar &e/partikul" : "&7Eşya parçacıkları &aAÇILDI&7.");
             }
             case "2para" -> giveMoneyPaper(s, a);
+            case "far" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                openFfa(p);
+            }
             case "key" -> {
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
                 openKeys(p);
@@ -2234,6 +2243,110 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 afk.put(id, left);
                 p.sendActionBar(Items.deco("&5AFK &8» &7Sıradaki &a" + reward + "$ &7ödülüne: &e" + left + " saniye &7kaldı."));
             }
+        }
+    }
+
+    // ---- FFA (/far, /ffa): menu, 10 sn geri sayimli isinlanma, oldurme odulu. Ayarlar: config "ffa:"
+    private final Map<UUID, Integer> ffaTok = new HashMap<>();
+    private int ffaCounter;
+
+    private org.bukkit.configuration.ConfigurationSection arena(String key) {
+        return getConfig().getConfigurationSection("ffa.arenas." + key);
+    }
+
+    private ItemStack blackGlass() { return icon(Material.BLACK_STAINED_GLASS_PANE, "&f"); }
+
+    void openFfa(Player p) {
+        FileConfiguration c = getConfig();
+        Gui g = new Gui(Gui.T.FFA, 27, c.getString("ffa.menu-title", "&8[&bVenoFFA&8] &0FFA Seçim Menüsü"), -1);
+        for (int i = 0; i < 27; i++) g.getInventory().setItem(i, blackGlass());
+        org.bukkit.configuration.ConfigurationSection as = c.getConfigurationSection("ffa.arenas");
+        if (as != null) for (String key : as.getKeys(false)) {
+            org.bukkit.configuration.ConfigurationSection a = as.getConfigurationSection(key);
+            int slot = a.getInt("slot", -1);
+            if (slot < 0 || slot >= 27) continue;
+            Material m = Material.matchMaterial(a.getString("material", "RED_WOOL"));
+            List<String> lore = a.getStringList("lore");
+            g.getInventory().setItem(slot, icon(m == null ? Material.RED_WOOL : m, a.getString("title", key), lore.toArray(new String[0])));
+            g.ids[slot] = key;
+        }
+        p.openInventory(g.getInventory());
+    }
+
+    void openFfaConfirm(Player p, String key) {
+        org.bukkit.configuration.ConfigurationSection a = arena(key);
+        if (a == null) return;
+        Gui g = new Gui(Gui.T.FFA_CONFIRM, 27, getConfig().getString("ffa.confirm-title", "&8[&bYediliFFA&8] &0Onay Menüsü"), -1);
+        g.arg = key;
+        for (int i = 0; i < 27; i++) g.getInventory().setItem(i, blackGlass());
+        g.getInventory().setItem(11, icon(Material.LIME_WOOL, "&a&lONAYLA", "&7Tıkla ve &e" + a.getString("name", key) + " &7dünyasına ışınlan!"));
+        g.getInventory().setItem(15, icon(Material.RED_WOOL, "&c&lİPTAL ET", "&7Işınlanmayı iptal et ve menüyü kapat."));
+        p.openInventory(g.getInventory());
+    }
+
+    private void startFfaTeleport(Player p, String key) {
+        org.bukkit.configuration.ConfigurationSection a = arena(key);
+        if (a == null) return;
+        UUID id = p.getUniqueId();
+        int total = Math.max(0, getConfig().getInt("ffa.teleport-seconds", 10));
+        int token = ++ffaCounter;
+        ffaTok.put(id, token);
+        String name = a.getString("name", key), world = a.getString("world", key);
+        Location start = p.getLocation().clone();
+        p.sendActionBar(Items.deco("&e" + name + " &7dünyasına ışınlanılıyor... &c" + total + "s &7(Hareket etmeyin!)"));
+        int[] n = {0};
+        Bukkit.getScheduler().runTaskTimer(this, (java.util.function.Consumer<org.bukkit.scheduler.BukkitTask>) t -> {
+            Integer cur = ffaTok.get(id);
+            if (!p.isOnline() || cur == null || cur != token) { t.cancel(); return; }
+            if (!p.getWorld().equals(start.getWorld()) || p.getLocation().distance(start) > 0.5) {
+                ffaTok.remove(id);
+                msg(p, "&cHareket ettiğiniz için ışınlanma iptal edildi!");
+                p.sendActionBar(Items.deco("&cIşınlanma İptal Edildi!"));
+                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+                t.cancel();
+                return;
+            }
+            n[0]++;
+            int left = total - n[0];
+            if (left > 0) {
+                p.sendActionBar(Items.deco("&e" + name + " &7dünyasına ışınlanılıyor... &c" + left + "s &7(Hareket etmeyin!)"));
+                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1f);
+                return;
+            }
+            ffaTok.remove(id);
+            t.cancel();
+            World w = Bukkit.getWorld(world);
+            if (w != null) p.teleport(w.getSpawnLocation());
+            else Bukkit.dispatchCommand(Bukkit.getConsoleSender(), getConfig().getString("ffa.fallback-command", "mvtp {player} {world}")
+                    .replace("{player}", p.getName()).replace("{world}", world));
+            msg(p, "&a" + name + " dünyasına başarıyla ışınlandınız!");
+            p.sendActionBar(Items.deco("&aIşınlanma Başarılı!"));
+            p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
+        }, 20L, 20L);
+    }
+
+    @EventHandler
+    public void onFfaDeath(PlayerDeathEvent e) {
+        Player v = e.getEntity(), k = v.getKiller();
+        if (k == null || k.equals(v)) return;
+        org.bukkit.configuration.ConfigurationSection as = getConfig().getConfigurationSection("ffa.arenas");
+        if (as == null) return;
+        for (String key : as.getKeys(false)) {
+            org.bukkit.configuration.ConfigurationSection a = as.getConfigurationSection(key);
+            if (!v.getWorld().getName().equalsIgnoreCase(a.getString("world", key))) continue;
+            if (rnd.nextDouble() >= a.getDouble("reward-chance", 0)) return;
+            long prize = 0;
+            for (Map<?, ?> t : a.getMapList("tiers")) {
+                double ch = t.get("chance") instanceof Number nn ? nn.doubleValue() : 0;
+                if (rnd.nextDouble() < ch) { prize = t.get("prize") instanceof Number pn ? pn.longValue() : 0; break; }
+            }
+            if (prize <= 0) return;
+            data.get(k.getUniqueId()).coins += prize;
+            String text = a.getString("broadcast", "&e{killer} &7FFA'da &a${prize} &7ödül kazandı!")
+                    .replace("{killer}", k.getName()).replace("{prize}", String.format(Locale.US, "%d", prize));
+            Bukkit.broadcast(Items.deco(text));
+            k.playSound(k.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+            return;
         }
     }
 

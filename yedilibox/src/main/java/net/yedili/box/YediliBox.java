@@ -28,6 +28,17 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.DragonFireball;
 import org.bukkit.entity.Trident;
+import org.bukkit.entity.Fireball;
+import org.bukkit.entity.LargeFireball;
+import org.bukkit.entity.WitherSkull;
+import org.bukkit.entity.ThrownPotion;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.event.entity.ExplosionPrimeEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
+import org.bukkit.event.entity.PotionSplashEvent;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
@@ -92,6 +103,15 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     private String packSha1 = "";
     private UUID packId = UUID.randomUUID();
     private boolean busy; // ic ice hasar donguyu engeller
+    private boolean fullHit; // son vurus tam sarjli miydi (saldiri cubugu dolu)
+    private final Map<UUID, Long> lastRc = new HashMap<>();
+    private final Map<UUID, Integer> rot = new HashMap<>();
+    private final Map<String, Integer> shots = new HashMap<>();
+    private final Map<UUID, Charge> charges = new HashMap<>();
+    private final Map<org.bukkit.block.Block, Long> webBack = new java.util.LinkedHashMap<>();
+    private final Set<org.bukkit.block.Block> tempWebs = new HashSet<>();
+    private static final List<String> ROT = List.of("enderman", "ocean", "shulker", "devil", "ghast", "wither", "warden", "king", "amethyst", "ejderha", "orumcek", "cadi", "golem", "creeper", "zombie");
+    private static final class Charge { String kind; long start, last; int L; }
     private Map<Material, ItemStack> smelt;
     private boolean areaBusy;
     private final Map<String, Long> lastCdMsg = new HashMap<>();
@@ -110,13 +130,14 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         data.load();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
         Bukkit.getScheduler().runTaskTimer(this, this::tick, 40L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, this::minute, 1200L, 1200L);
         Bukkit.getScheduler().runTaskTimer(this, this::fxTick, 60L, 4L);
+        Bukkit.getScheduler().runTaskTimer(this, this::fastTick, 40L, 2L);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> data.save(), 6000L, 6000L);
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new Papi(this).register();
@@ -127,6 +148,8 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     @Override
     public void onDisable() {
+        for (org.bukkit.block.Block b : new ArrayList<>(tempWebs)) if (b.getType() == Material.COBWEB) b.setType(Material.AIR);
+        for (org.bukkit.block.Block b : new ArrayList<>(webBack.keySet())) if (b.getType() == Material.AIR) b.setType(Material.COBWEB);
         if (data != null) data.save();
     }
 
@@ -185,6 +208,21 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (until != null && until > now) return false;
         cd.put(k, now + ms);
         return true;
+    }
+
+
+    // ================================================================ parcaciklar (oyuncu bazli ac/kapat)
+    private void sp(Particle p, Location l, int n) { sp(p, l, n, 0, 0, 0, 0, null); }
+    private void sp(Particle p, Location l, int n, double dx, double dy, double dz, double ex) { sp(p, l, n, dx, dy, dz, ex, null); }
+    private <T> void sp(Particle p, Location l, int n, double dx, double dy, double dz, double ex, T data) {
+        World w = l.getWorld();
+        if (w == null) return;
+        for (Player v : w.getPlayers()) {
+            if (v.getLocation().distanceSquared(l) > 4096) continue;
+            Data.PD d = this.data.map.get(v.getUniqueId());
+            if (d != null && d.noFx) continue;
+            v.spawnParticle(p, l, n, dx, dy, dz, ex, data);
+        }
     }
 
     private long secs(double s) { return (long) (s * 1000); }
@@ -294,6 +332,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         lore.add(Items.deco("&7Seviye: &e" + L + " &8(" + xp + "/" + next + ")"));
         if (y.kind().equals("pickaxe")) lore.add(Items.deco("&7Kazma Hızı: &eHaste " + (pickHaste(y, L) + 1)));
         m.lore(lore);
+        m.setEnchantmentGlintOverride(L > 2 ? Boolean.TRUE : null);
         it.setItemMeta(m);
     }
 
@@ -450,14 +489,14 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 p.setHealth(Math.min(8.0, p.getAttribute(Attribute.MAX_HEALTH).getValue()));
                 p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 100, 1));
                 p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ZOMBIE_VILLAGER_CURE, 1f, 1f);
-                p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 1, 0), 30, 0.5, 0.8, 0.5, 0.05);
+                sp(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 1, 0), 30, 0.5, 0.8, 0.5, 0.05);
                 msg(p, "&2☠ &7Zombi seti seni ölümden geri getirdi!");
                 return;
             }
             if (s.theme().equals("enderman") && (c == EntityDamageEvent.DamageCause.ENTITY_ATTACK || c == EntityDamageEvent.DamageCause.PROJECTILE)
                     && rnd.nextDouble() < 0.10) {
                 e.setCancelled(true);
-                p.getWorld().spawnParticle(Particle.PORTAL, p.getLocation().add(0, 1, 0), 40, 0.4, 0.8, 0.4, 0.3);
+                sp(Particle.PORTAL, p.getLocation().add(0, 1, 0), 40, 0.4, 0.8, 0.4, 0.3);
                 p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
                 msg(p, "&5✦ &7Işınlanarak vuruştan kaçındın!");
                 return;
@@ -485,6 +524,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     public void onHit(EntityDamageByEntityEvent e) {
         if (busy) return;
         if (!(e.getEntity() instanceof LivingEntity v)) return;
+        if (e.getDamager() instanceof Projectile pj0 && v instanceof Player vp0) {
+            String t0 = pj0.getPersistentDataContainer().get(projKey, PersistentDataType.STRING);
+            if (t0 != null && fullSet(vp0, t0.split(":")[0])) { e.setCancelled(true); return; }
+        }
         LivingEntity attacker = null;
         if (e.getDamager() instanceof LivingEntity le) attacker = le;
         else if (e.getDamager() instanceof Projectile pr && pr.getShooter() instanceof LivingEntity s) attacker = s;
@@ -510,7 +553,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                     case "zombie" -> { if (rnd.nextDouble() < 0.25) { attacker.addPotionEffect(new PotionEffect(PotionEffectType.HUNGER, 80, 1)); attacker.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 40, 0)); } }
                     case "orumcek" -> attacker.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 1));
                     case "enderman" -> { if (rnd.nextDouble() < 0.25) attacker.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 40, 0)); }
-                    case "cadi" -> { if (rnd.nextDouble() < 0.25) curse(attacker, 3); }
+                    case "cadi" -> attacker.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 80, 0));
                     case "warden" -> { if (rnd.nextDouble() < 0.25) attacker.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 60, 0)); }
                     case "shulker" -> { if (rnd.nextDouble() < 0.20) attacker.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 30, 0)); }
                     case "ejderha" -> { if (rnd.nextDouble() < 0.25) attacker.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 40, 0)); }
@@ -525,10 +568,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         YItem y = YItem.of(hand);
         if (y == null || !y.weapon()) return;
         int L = levelOf(hand);
+        fullHit = a.getAttackCooldown() >= 0.9f;
+        String th = y.theme().equals("legendary") ? rotTheme(a) : y.theme();
         switch (y.kind()) {
-            case "sword" -> swordHit(a, v, y.theme(), L, e);
-            case "mace" -> maceHit(a, v, y.theme(), L, e);
-            case "axe" -> axeHit(a, v, y.theme(), L, e);
+            case "sword" -> { if (fullHit) swordHit(a, v, th, L, e); }
+            case "mace" -> maceHit(a, v, th, L, e);
+            case "axe" -> { if (fullHit) axeHit(a, v, th, L, e); }
             case "trident" -> tridentHit(a, v, y.theme(), L, e);
             case "spear" -> {
                 switch (y.theme()) {
@@ -549,6 +594,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     // ---- kilic
     private void swordHit(Player a, LivingEntity v, String theme, int L, EntityDamageByEntityEvent e) {
         FileConfiguration c = getConfig();
+        if (v instanceof Player vp && fullSet(vp, theme)) return; // ayni set giyen etkilenmez
         switch (theme) {
             case "venom" -> {
                 v.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 40 + L * 10, Math.min(2, L / 4)));
@@ -568,32 +614,34 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 v.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 80 + L * 10, 0));
                 if (rnd.nextDouble() < 0.18 + 0.01 * L && cool(a, ik(a, "shard"), 5000)) {
                     v.getWorld().playSound(v.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.8f);
-                    v.getWorld().spawnParticle(Particle.END_ROD, v.getLocation().add(0, 1, 0), 40, 1, 0.6, 1, 0.05);
+                    sp(Particle.END_ROD, v.getLocation().add(0, 1, 0), 40, 1, 0.6, 1, 0.05);
                     for (Entity n : v.getNearbyEntities(3, 2, 3))
                         if (n instanceof LivingEntity le && n != a) damage(le, 2 + L * 0.4, a);
                 }
             }
             case "zombie" -> {
-                v.addPotionEffect(new PotionEffect(PotionEffectType.HUNGER, 60 + L * 10, 1));
-                if (L >= 4) v.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 40, 0));
+                v.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 60 + L * 8, 0));
+                v.addPotionEffect(new PotionEffect(PotionEffectType.HUNGER, 80 + L * 10, 1));
+                v.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 60 + L * 5, 0));
+                if (L >= 5) v.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 60 + L * 5, 0));
                 if (L >= 3) a.setHealth(Math.min(a.getAttribute(Attribute.MAX_HEALTH).getValue(), a.getHealth() + 0.5));
             }
             case "orumcek" -> {
-                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60 + L * 8, 2));
-                v.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 40 + L * 5, 0));
+                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60 + L * 8, 1));
+                if (L >= 5) v.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 40 + L * 3, 0));
             }
             case "enderman" -> {
                 if (rnd.nextDouble() < 0.25 + 0.01 * L) {
                     v.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 40 + L * 5, 0));
-                    v.getWorld().spawnParticle(Particle.PORTAL, v.getLocation().add(0, 1, 0), 40, 0.4, 0.8, 0.4, 0.3);
+                    sp(Particle.PORTAL, v.getLocation().add(0, 1, 0), 40, 0.4, 0.8, 0.4, 0.3);
                 }
             }
-            case "cadi" -> curse(v, L);
+            case "cadi" -> v.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 80 + L * 8, 0));
             case "warden" -> {
                 v.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 80, 0));
                 if (rnd.nextDouble() < 0.18 + 0.01 * L && cool(a, ik(a, "sonic"), 6000)) {
                     v.getWorld().playSound(v.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 1f, 1f);
-                    v.getWorld().spawnParticle(Particle.SONIC_BOOM, v.getLocation().add(0, 1, 0), 1);
+                    sp(Particle.SONIC_BOOM, v.getLocation().add(0, 1, 0), 1);
                     for (Entity n : v.getNearbyEntities(3, 2, 3))
                         if (n instanceof LivingEntity le && n != a) damage(le, 3 + L * 0.5, a);
                 }
@@ -602,7 +650,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "ejderha" -> {
                 if (cool(a, ik(a, "breath"), 5000)) {
                     v.getWorld().playSound(v.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.5f, 1.2f);
-                    v.getWorld().spawnParticle(Particle.PORTAL, v.getLocation().add(0, 1, 0), 60, 1.2, 0.6, 1.2, 0.2);
+                    sp(Particle.PORTAL, v.getLocation().add(0, 1, 0), 60, 1.2, 0.6, 1.2, 0.2);
                     for (Entity n : v.getNearbyEntities(3.5, 2, 3.5))
                         if (n instanceof LivingEntity le && n != a) {
                             damage(le, 2 + L * 0.4, a);
@@ -611,15 +659,16 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 }
             }
             case "creeper" -> {
-                if (rnd.nextDouble() < 0.20 + 0.01 * L && cool(a, ik(a, "boom"), 5000)) boom(a, v.getLocation(), 3, 2 + L * 0.5);
+                boom(a, v.getLocation(), 3, 3 + L * 0.5); // dolu sarjda her vurus patlar
             }
             case "devil" -> {
                 v.setFireTicks((int) ((3.0 + 0.5 * L) * 20));
                 if (rnd.nextDouble() < 0.15) v.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 60, 0));
             }
             case "golem" -> {
-                knock(v, a.getLocation(), 0.8 + 0.02 * L);
-                v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30 + L * 2, 1));
+                v.setVelocity(new Vector(0, 1.0 + 0.02 * L, 0)); // demir golem gibi havaya firlatir
+                e.setDamage(e.getDamage() + 6 + L * 0.3);
+                v.getWorld().playSound(v.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 1f);
             }
             case "ocean" -> {
                 knock(v, a.getLocation(), 0.6);
@@ -649,7 +698,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 if (L >= 3 && cool(a, ik(a, "burst"), 6000)) {
                     for (Entity n : v.getNearbyEntities(3, 2, 3))
                         if (n instanceof LivingEntity le && n != a) le.setFireTicks(60);
-                    v.getWorld().spawnParticle(Particle.FLAME, v.getLocation().add(0, 1, 0), 40, 1, 0.6, 1, 0.05);
+                    sp(Particle.FLAME, v.getLocation().add(0, 1, 0), 40, 1, 0.6, 1, 0.05);
                 }
             }
         }
@@ -671,11 +720,11 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     private void boom(Player src, Location at, double r, double dmg) {
         World w = at.getWorld();
         w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1f);
-        w.spawnParticle(Particle.EXPLOSION, at.clone().add(0, 1, 0), 1);
-        w.spawnParticle(Particle.SMOKE, at.clone().add(0, 1, 0), 20, r / 3, 0.5, r / 3, 0.05);
+        sp(Particle.EXPLOSION, at.clone().add(0, 1, 0), 1);
+        sp(Particle.SMOKE, at.clone().add(0, 1, 0), 20, r / 3, 0.5, r / 3, 0.05);
         for (Entity n : w.getNearbyEntities(at, r, r, r)) {
             if (!(n instanceof LivingEntity le) || n == src) continue;
-            if (n instanceof Player np && off(np.getLocation())) continue;
+            if (n instanceof Player np && (off(np.getLocation()) || fullSet(np, "creeper"))) continue;
             damage(le, dmg, src);
             knock(le, at, 0.9);
         }
@@ -731,10 +780,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             t.setY(t.getY() - 1.62);
             if (t.getBlock().isPassable() && t.clone().add(0, 1, 0).getBlock().isPassable()) {
                 if (off(t)) return false;
-                p.getWorld().spawnParticle(Particle.PORTAL, p.getLocation().add(0, 1, 0), 40, 0.3, 0.8, 0.3, 0.3);
+                sp(Particle.PORTAL, p.getLocation().add(0, 1, 0), 40, 0.3, 0.8, 0.3, 0.3);
                 t.setYaw(p.getLocation().getYaw()); t.setPitch(p.getLocation().getPitch());
                 p.teleport(t);
-                p.getWorld().spawnParticle(Particle.PORTAL, t.clone().add(0, 1, 0), 40, 0.3, 0.8, 0.3, 0.3);
+                sp(Particle.PORTAL, t.clone().add(0, 1, 0), 40, 0.3, 0.8, 0.3, 0.3);
                 p.getWorld().playSound(t, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
                 return true;
             }
@@ -745,7 +794,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     private void blast(Player a, LivingEntity v, int L) {
         double r = getConfig().getDouble("venom.blast-radius", 3.0) + 0.3 * L;
         Location at = v.getLocation();
-        at.getWorld().spawnParticle(Particle.WITCH, at.clone().add(0, 1, 0), 60, r / 2, 0.8, r / 2, 0.1);
+        sp(Particle.WITCH, at.clone().add(0, 1, 0), 60, r / 2, 0.8, r / 2, 0.1);
         at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.4f);
         for (Entity n : at.getWorld().getNearbyEntities(at, r, r, r)) {
             if (!(n instanceof LivingEntity le) || n == a) continue;
@@ -766,24 +815,24 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "venom" -> {
                 w.playSound(at, Sound.ENTITY_WARDEN_ANGRY, 0.9f, 1.3f);
                 w.playSound(at, Sound.ENTITY_SPIDER_AMBIENT, 1f, 0.5f);
-                w.spawnParticle(Particle.WITCH, at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.15);
+                sp(Particle.WITCH, at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.15);
             }
             case "buzul" -> {
                 w.playSound(at, Sound.BLOCK_GLASS_BREAK, 1f, 0.5f);
-                w.spawnParticle(Particle.SNOWFLAKE, at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.1);
+                sp(Particle.SNOWFLAKE, at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.1);
             }
             case "alev" -> {
                 w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 0.8f);
-                w.spawnParticle(Particle.FLAME, at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.1);
+                sp(Particle.FLAME, at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.1);
             }
             default -> {
                 w.playSound(at, soundOf(theme), 1f, 0.8f);
-                w.spawnParticle(partOf(theme), at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.1);
+                sp(partOf(theme), at.clone().add(0, 0.5, 0), 80, r / 2, 0.4, r / 2, 0.1);
             }
         }
         for (Entity n : w.getNearbyEntities(at, r, r, r)) {
             if (!(n instanceof LivingEntity le) || n == a) continue;
-            if (n instanceof Player np && off(np.getLocation())) continue;
+            if (n instanceof Player np && (off(np.getLocation()) || fullSet(np, theme))) continue;
             switch (theme) {
                 case "venom" -> {
                     le.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 60 + L * 10, 1));
@@ -798,12 +847,23 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 case "ejderha" -> le.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60 + L * 5, 1));
                 case "creeper" -> { knock(le, at, 1.0); damage(le, 3 + L * 0.5, a); }
                 case "devil" -> le.setFireTicks(100 + L * 10);
-                case "golem" -> { le.setVelocity(new Vector(0, 0.9, 0)); damage(le, 2 + L * 0.4, a); }
+                case "golem" -> { le.setVelocity(new Vector(0, 1.0, 0)); damage(le, 7 + L * 0.5, a); }
                 case "ocean" -> { knock(le, at, 1.3); le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 80, 1)); }
                 case "wither" -> le.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 80 + L * 5, 1));
                 case "legendary" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 100, 0)); le.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 80, 0)); knock(le, at, 0.8); }
                 case "king" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 80, 1)); knock(le, at, 1.0); }
                 default -> { }
+            }
+        }
+        if (theme.equals("ejderha")) {
+            int cnt = 0;
+            for (Entity n : w.getNearbyEntities(at, r, r, r)) {
+                if (!(n instanceof LivingEntity le) || n == a || cnt >= 4) continue;
+                if (n instanceof Player np && (off(np.getLocation()) || fullSet(np, "ejderha"))) continue;
+                DragonFireball f = w.spawn(le.getLocation().add(0, 4, 0), DragonFireball.class);
+                f.setShooter(a); f.setDirection(new Vector(0, -1, 0)); f.setYield(0); f.setIsIncendiary(false);
+                f.getPersistentDataContainer().set(projKey, PersistentDataType.STRING, "ejderha:" + L);
+                cnt++;
             }
         }
         a.setFallDistance(0f);
@@ -899,7 +959,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1));
                 for (Entity n : v.getNearbyEntities(3, 2, 3))
                     if (n instanceof LivingEntity le && n != a) le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1));
-                v.getWorld().spawnParticle(Particle.SNOWFLAKE, v.getLocation().add(0, 1, 0), 30, 1.5, 0.5, 1.5, 0.02);
+                sp(Particle.SNOWFLAKE, v.getLocation().add(0, 1, 0), 30, 1.5, 0.5, 1.5, 0.02);
             }
             default -> {
                 if (cool(a, ik(a, "bolt"), 3000)) {
@@ -952,7 +1012,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         } else {
             v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 9));
         }
-        v.getWorld().spawnParticle(Particle.SNOWFLAKE, v.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.02);
+        sp(Particle.SNOWFLAKE, v.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.02);
         v.getWorld().playSound(v.getLocation(), Sound.BLOCK_GLASS_BREAK, 1f, 0.6f);
         if (src != null) msg(src, "&b❄ &7Rakibi dondurdun!");
     }
@@ -979,23 +1039,362 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (off(p.getLocation())) { deny(p, "region-disabled"); return; }
         int L = levelOf(hand);
         FileConfiguration c = getConfig();
-        double cdSec = Math.max(c.getDouble("right-click.min-cooldown", 4.0),
-                c.getDouble("right-click.base-cooldown", 12.0) - c.getDouble("right-click.per-level", 0.6) * L);
-        if (!coolMsg(p, ik(p, sword ? "rc" : "dash"), secs(cdSec), sword ? "Sağ tık gücü" : "Atılış gücü")) return;
-        if (sword && y.theme().equals("enderman")) {
-            if (!blink(p)) { msg(p, "&5✦ &7Önünde ışınlanacak boş yer yok."); return; }
-        } else if (sword) {
-            Vector dir = p.getEyeLocation().getDirection().normalize().multiply(1.5);
-            boolean fire = y.theme().equals("alev") || y.theme().equals("ejderha") || y.theme().equals("devil");
-            Projectile pr = fire ? p.launchProjectile(DragonFireball.class, dir) : p.launchProjectile(Snowball.class, dir);
-            pr.getPersistentDataContainer().set(projKey, PersistentDataType.STRING, y.theme() + ":" + L);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_SHOOT, 0.7f, y.theme().equals("buzul") ? 1.6f : 1.0f);
-        } else {
+        long cdMs = secs(Math.max(c.getDouble("right-click.min-cooldown", 4.0),
+                c.getDouble("right-click.base-cooldown", 12.0) - c.getDouble("right-click.per-level", 0.6) * L));
+        if (spear) {
+            if (!coolMsg(p, ik(p, "dash"), cdMs, "Atılış gücü")) return;
             dash(p, y.theme(), L);
+        } else if (!rightClick(p, y, L, cdMs)) {
+            return;
         }
         addXp(hand, 1, p);
         p.getInventory().setItemInMainHand(hand);
     }
+
+    // ---- kilic sag tik gucleri
+    private String rotTheme(Player a) { return ROT.get(rot.getOrDefault(a.getUniqueId(), 0) % ROT.size()); }
+
+    private void advanceRot(Player p) {
+        int n = (rot.getOrDefault(p.getUniqueId(), 0) + 1) % ROT.size();
+        rot.put(p.getUniqueId(), n);
+        String[] th = Items.THEMES.get(ROT.get(n));
+        p.sendActionBar(Items.deco("&6✦ Efsanevi güç sırası: &e" + (th == null ? ROT.get(n) : th[0])));
+    }
+
+    private long remain(Player p, String key) {
+        Long u = cd.get(p.getUniqueId() + key);
+        return u == null ? 0 : Math.max(0, u - System.currentTimeMillis());
+    }
+
+    private void tag(Entity en, String theme, int L) {
+        en.getPersistentDataContainer().set(projKey, PersistentDataType.STRING, theme + ":" + L);
+    }
+
+    private LivingEntity target(Player p, double range) {
+        Location eye = p.getEyeLocation();
+        RayTraceResult r = p.getWorld().rayTraceEntities(eye, eye.getDirection(), range, 0.6,
+                en -> en != p && en instanceof LivingEntity && !(en instanceof org.bukkit.entity.ArmorStand));
+        if (r == null || !(r.getHitEntity() instanceof LivingEntity le)) return null;
+        return le;
+    }
+
+    /** true = guc kullanildi. */
+    private boolean rightClick(Player p, YItem y, int L, long cdMs) {
+        boolean leg = y.theme().equals("legendary");
+        String th = leg ? rotTheme(p) : y.theme();
+        UUID id = p.getUniqueId();
+        boolean fired;
+        if (th.equals("cadi")) {
+            chargeClick(p, L);
+            return false;
+        } else if (th.equals("enderman")) {
+            long now = System.currentTimeMillis();
+            Long last = lastRc.get(id);
+            if (last == null || now - last > 1200) {
+                lastRc.put(id, now);
+                p.sendActionBar(Items.deco("&5✦ &7Işınlanmak için tekrar sağ tıkla"));
+                return false;
+            }
+            if (now - last < 120) return false;
+            lastRc.remove(id);
+            if (!coolMsg(p, ik(p, "rc"), cdMs, "Işınlanma")) return false;
+            fired = enderPower(p);
+        } else if (th.equals("wither") && !leg) {
+            fired = witherShots(p, L, cdMs);
+        } else {
+            LivingEntity t = null;
+            if (th.equals("orumcek")) {
+                t = target(p, 15);
+                if (t == null) { p.sendActionBar(Items.deco("&8✦ &7Bir hedefe bakarak sağ tıkla")); return false; }
+            }
+            if (!coolMsg(p, ik(p, "rc"), cdMs, "Sağ tık gücü")) return false;
+            cast(p, th, L, t);
+            fired = true;
+        }
+        if (fired && leg) advanceRot(p);
+        return fired;
+    }
+
+    private boolean enderPower(Player p) {
+        if (p.isSneaking() && fullSet(p, "enderman")) {
+            LivingEntity t = target(p, 25);
+            if (t instanceof Player tp && !off(tp.getLocation())) {
+                Vector d = p.getLocation().getDirection().setY(0);
+                if (d.lengthSquared() < 0.01) d = new Vector(0, 0, 1);
+                Location dest = p.getLocation().add(d.normalize().multiply(1.6));
+                dest.setYaw(tp.getLocation().getYaw()); dest.setPitch(tp.getLocation().getPitch());
+                sp(Particle.PORTAL, tp.getLocation().add(0, 1, 0), 40, 0.3, 0.8, 0.3, 0.3);
+                tp.teleport(dest);
+                sp(Particle.PORTAL, dest.clone().add(0, 1, 0), 40, 0.3, 0.8, 0.3, 0.3);
+                p.getWorld().playSound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.8f);
+                msg(tp, "&5✦ &7Biri seni yanına çekti!");
+                return true;
+            }
+        }
+        if (!blink(p)) { msg(p, "&5✦ &7Önünde ışınlanacak boş yer yok."); return false; }
+        return true;
+    }
+
+    private boolean witherShots(Player p, int L, long cdMs) {
+        String ck = ik(p, "wcd"), sk = ik(p, "wshots");
+        long rem = remain(p, ck);
+        if (rem > 0) {
+            p.sendActionBar(Items.deco("&c⏳ &7Wither dolumu: &e" + String.format(Locale.ROOT, "%.1f", rem / 1000.0) + " sn"));
+            return false;
+        }
+        if (!cool(p, ik(p, "wdelay"), 350)) return false;
+        int max = Math.min(5, 3 + L / 4);
+        int left = Math.min(max, shots.getOrDefault(sk, max));
+        cast(p, "wither", L, null);
+        left--;
+        if (left <= 0) { shots.remove(sk); cool(p, ck, cdMs); p.sendActionBar(Items.deco("&5☠ &7Wither atışı bitti, dolum başladı")); }
+        else { shots.put(sk, left); p.sendActionBar(Items.deco("&5☠ &7Wither atışı kalan: &e" + left + "&8/&e" + max)); }
+        return true;
+    }
+
+    private void cast(Player p, String th, int L, LivingEntity tgt) {
+        Location eye = p.getEyeLocation();
+        Vector dir = eye.getDirection().normalize();
+        World w = p.getWorld();
+        switch (th) {
+            case "shulker" -> lift(p, th, L, false);
+            case "devil" -> lift(p, th, L, true);
+            case "orumcek" -> webCast(p, tgt, L);
+            case "warden" -> sonic(p, L);
+            case "ghast" -> {
+                LargeFireball f = p.launchProjectile(LargeFireball.class, dir.clone().multiply(1.2));
+                f.setYield(0); f.setIsIncendiary(false); tag(f, th, L);
+                w.playSound(eye, Sound.ENTITY_GHAST_SHOOT, 1f, 1f);
+            }
+            case "wither" -> {
+                WitherSkull f = p.launchProjectile(WitherSkull.class, dir.clone().multiply(1.3));
+                f.setYield(0); f.setIsIncendiary(false); tag(f, th, L);
+                w.playSound(eye, Sound.ENTITY_WITHER_SHOOT, 1f, 1f);
+            }
+            case "ejderha", "alev" -> {
+                DragonFireball f = p.launchProjectile(DragonFireball.class, dir.clone().multiply(1.4));
+                f.setYield(0); f.setIsIncendiary(false); tag(f, th, L);
+                w.playSound(eye, Sound.ENTITY_ENDER_DRAGON_SHOOT, 0.8f, 1f);
+            }
+            default -> {
+                Snowball b = p.launchProjectile(Snowball.class, dir.clone().multiply(1.6));
+                tag(b, th, L);
+                trail(b, th);
+                switch (th) {
+                    case "amethyst" -> w.playSound(eye, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 1f, 1.3f);
+                    case "ocean" -> w.playSound(eye, Sound.ENTITY_PLAYER_SPLASH, 1f, 1.2f);
+                    case "king" -> w.playSound(eye, Sound.ENTITY_EVOKER_CAST_SPELL, 1f, 1f);
+                    default -> w.playSound(eye, Sound.ENTITY_ENDER_DRAGON_SHOOT, 0.7f, th.equals("buzul") ? 1.6f : 1.0f);
+                }
+            }
+        }
+    }
+
+    private void trail(Entity pr, String theme) {
+        Bukkit.getScheduler().runTaskTimer(this, new java.util.function.Consumer<org.bukkit.scheduler.BukkitTask>() {
+            int n = 0;
+            @Override public void accept(org.bukkit.scheduler.BukkitTask t) {
+                if (++n > 80 || !pr.isValid()) { t.cancel(); return; }
+                fxSpawn(pr.getLocation(), fxOf(theme), 3, 0.1);
+                if (theme.equals("amethyst") && n % 5 == 0) pr.getWorld().playSound(pr.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f, 1.4f);
+            }
+        }, 1L, 1L);
+    }
+
+    private void lift(Player p, String th, int L, boolean burn) {
+        Location at = p.getLocation();
+        World w = at.getWorld();
+        w.playSound(at, burn ? Sound.ENTITY_BLAZE_SHOOT : Sound.ENTITY_SHULKER_SHOOT, 1f, 0.8f);
+        for (double a = 0; a < Math.PI * 2; a += 0.4) sp(Particle.DUST, at.clone().add(Math.cos(a) * 3, 0.3, Math.sin(a) * 3), 1, 0, 0, 0, 0,
+                new Particle.DustOptions(burn ? Color.fromRGB(230, 40, 20) : Color.fromRGB(190, 130, 220), 1.5f));
+        for (Entity n : p.getNearbyEntities(6, 4, 6)) {
+            if (!(n instanceof LivingEntity le)) continue;
+            if (le instanceof Player np && (off(np.getLocation()) || fullSet(np, th))) continue;
+            le.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 50 + L * 3, 1));
+            if (burn) le.setFireTicks(100 + L * 10);
+            sp(burn ? Particle.FLAME : Particle.END_ROD, le.getLocation().add(0, 1, 0), 25, 0.3, 0.8, 0.3, 0.05);
+        }
+    }
+
+    private void sonic(Player p, int L) {
+        Location eye = p.getEyeLocation();
+        Vector dir = eye.getDirection().normalize();
+        World w = p.getWorld();
+        w.playSound(eye, Sound.ENTITY_WARDEN_SONIC_CHARGE, 1f, 1f);
+        w.playSound(eye, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.2f, 1f);
+        Set<UUID> hit = new HashSet<>();
+        for (int i = 1; i <= 22; i++) {
+            Location l = eye.clone().add(dir.clone().multiply(i));
+            if (!l.getBlock().isPassable()) break;
+            if (i % 2 == 0) sp(Particle.SONIC_BOOM, l, 1);
+            for (Entity n : w.getNearbyEntities(l, 1.2, 1.2, 1.2)) {
+                if (!(n instanceof LivingEntity le) || n == p || !hit.add(n.getUniqueId())) continue;
+                if (le instanceof Player np && (off(np.getLocation()) || fullSet(np, "warden"))) continue;
+                damage(le, 7 + L * 0.6, p);
+                le.setVelocity(dir.clone().multiply(1.0).setY(0.3));
+            }
+        }
+    }
+
+    private void webCast(Player p, LivingEntity t, int L) {
+        if (t == null) return;
+        if (t instanceof Player tp && (fullSet(tp, "orumcek") || off(tp.getLocation()))) { msg(p, "&8✦ &7Hedef örümcek ağından etkilenmiyor."); return; }
+        int ticks = 80 + L * 4;
+        List<org.bukkit.block.Block> mine = new ArrayList<>();
+        org.bukkit.block.Block base = t.getLocation().getBlock();
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 0; dy <= 1; dy++) {
+            if (Math.abs(dx) + Math.abs(dz) > 1) continue;
+            org.bukkit.block.Block b = base.getRelative(dx, dy, dz);
+            if (b.getType() != Material.AIR || off(b.getLocation())) continue;
+            b.setType(Material.COBWEB);
+            mine.add(b); tempWebs.add(b);
+        }
+        t.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 3));
+        p.getWorld().playSound(t.getLocation(), Sound.ENTITY_SPIDER_AMBIENT, 1f, 0.7f);
+        sp(Particle.SMOKE, t.getLocation().add(0, 1, 0), 30, 0.4, 0.8, 0.4, 0.02);
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            for (org.bukkit.block.Block b : mine) { if (tempWebs.remove(b) && b.getType() == Material.COBWEB) b.setType(Material.AIR); }
+        }, ticks);
+    }
+
+    // ---- basili tutarak atilan guc (yay gibi): su an cadi iksiri
+    private double chargeMs(int L) { return Math.max(600, 1400 - L * 50); }
+
+    private void chargeClick(Player p, int L) {
+        UUID id = p.getUniqueId();
+        long now = System.currentTimeMillis();
+        Charge c = charges.get(id);
+        if (c == null || now - c.last > 450) {
+            long rem = remain(p, ik(p, "cthrow"));
+            if (rem > 0) { p.sendActionBar(Items.deco("&c⏳ &7İksir bekleme: &e" + String.format(Locale.ROOT, "%.1f", rem / 1000.0) + " sn")); return; }
+            c = new Charge(); c.kind = "cadi"; c.start = now; c.L = L;
+            charges.put(id, c);
+        }
+        c.last = now;
+    }
+
+    private void releaseCharge(Player p, Charge c) {
+        if (c.last - c.start < 250 || off(p.getLocation())) return;
+        double f = Math.min(1.0, (c.last - c.start) / chargeMs(c.L));
+        if (!cool(p, ik(p, "cthrow"), 2500)) return;
+        Vector v = p.getEyeLocation().getDirection().normalize().multiply(0.5 + 1.3 * f);
+        ThrownPotion tp = p.launchProjectile(ThrownPotion.class, v);
+        ItemStack pot = new ItemStack(Material.SPLASH_POTION);
+        PotionMeta pm = (PotionMeta) pot.getItemMeta();
+        pm.setColor(Color.fromRGB(150, 60, 200));
+        int dur = 80 + c.L * 8;
+        pm.addCustomEffect(new PotionEffect(PotionEffectType.POISON, dur, 0), true);
+        pm.addCustomEffect(new PotionEffect(PotionEffectType.WEAKNESS, dur, 0), true);
+        pm.addCustomEffect(new PotionEffect(PotionEffectType.SLOWNESS, dur, 1), true);
+        if (f > 0.8) pm.addCustomEffect(new PotionEffect(PotionEffectType.INSTANT_DAMAGE, 1, 0), true);
+        pot.setItemMeta(pm);
+        tp.setItem(pot);
+        tag(tp, "cadi_potion", c.L);
+        trail(tp, "cadi");
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WITCH_THROW, 1f, 1f);
+        YItem hy = YItem.of(p.getInventory().getItemInMainHand());
+        if (hy != null && hy.theme().equals("legendary")) advanceRot(p);
+    }
+
+    @EventHandler
+    public void onSplash(PotionSplashEvent e) {
+        String t = e.getPotion().getPersistentDataContainer().get(projKey, PersistentDataType.STRING);
+        if (t == null || !t.startsWith("cadi_potion")) return;
+        for (LivingEntity le : new ArrayList<>(e.getAffectedEntities())) {
+            if (le.equals(e.getPotion().getShooter()) || (le instanceof Player pl && (off(pl.getLocation()) || fullSet(pl, "cadi"))))
+                e.setIntensity(le, 0);
+        }
+    }
+
+    // ---- yan etki ve patlama kurallari
+    @EventHandler(ignoreCancelled = true)
+    public void onPrime(ExplosionPrimeEvent e) {
+        if (e.getEntity().getPersistentDataContainer().has(projKey, PersistentDataType.STRING)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent e) {
+        if (e.getEntity().getPersistentDataContainer().has(projKey, PersistentDataType.STRING)) e.blockList().clear();
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFood(FoodLevelChangeEvent e) {
+        if (e.getEntity() instanceof Player p && e.getFoodLevel() < p.getFoodLevel() && fullSet(p, "zombie")) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onEffect(EntityPotionEffectEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        PotionEffect ne = e.getNewEffect();
+        if (ne == null) return;
+        SetInfo s = setOf(p);
+        if (s == null || s.pieces() < 4) return;
+        PotionEffectType t = ne.getType();
+        boolean imm = switch (s.theme()) {
+            case "cadi" -> t.equals(PotionEffectType.POISON) || t.equals(PotionEffectType.WEAKNESS) || t.equals(PotionEffectType.SLOWNESS)
+                    || t.equals(PotionEffectType.BLINDNESS) || t.equals(PotionEffectType.WITHER) || t.equals(PotionEffectType.HUNGER)
+                    || t.equals(PotionEffectType.NAUSEA) || t.equals(PotionEffectType.DARKNESS) || t.equals(PotionEffectType.MINING_FATIGUE)
+                    || t.equals(PotionEffectType.LEVITATION) || t.equals(PotionEffectType.INSTANT_DAMAGE);
+            case "zombie" -> t.equals(PotionEffectType.HUNGER);
+            case "shulker" -> t.equals(PotionEffectType.LEVITATION);
+            case "wither" -> t.equals(PotionEffectType.WITHER);
+            case "warden" -> t.equals(PotionEffectType.DARKNESS);
+            case "enderman" -> t.equals(PotionEffectType.BLINDNESS);
+            case "ocean" -> t.equals(PotionEffectType.NAUSEA) || t.equals(PotionEffectType.SLOWNESS);
+            default -> false;
+        };
+        if (imm) e.setCancelled(true);
+    }
+
+    // ---- 2 tick'te bir: basili tutma, orumcek seti
+    private void fastTick() {
+        long now = System.currentTimeMillis();
+        for (Iterator<Map.Entry<UUID, Charge>> it = charges.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Charge> en = it.next();
+            Charge c = en.getValue();
+            Player p = Bukkit.getPlayer(en.getKey());
+            if (p == null || !p.isOnline()) { it.remove(); continue; }
+            if (now - c.last > 380) { it.remove(); releaseCharge(p, c); continue; }
+            int n = (int) Math.min(10, 10 * (now - c.start) / chargeMs(c.L));
+            p.sendActionBar(Items.deco("&5Atış gücü &8[&d" + "█".repeat(n) + "&7" + "█".repeat(10 - n) + "&8]"));
+        }
+        for (Iterator<Map.Entry<org.bukkit.block.Block, Long>> it = webBack.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<org.bukkit.block.Block, Long> en = it.next();
+            if (en.getValue() > now) continue;
+            org.bukkit.block.Block b = en.getKey();
+            boolean near = false;
+            for (Player q : b.getWorld().getNearbyPlayers(b.getLocation().add(0.5, 0.5, 0.5), 1.6))
+                if (fullSet(q, "orumcek")) { near = true; break; }
+            if (near) { en.setValue(now + 1000); continue; }
+            if (b.getType() == Material.AIR) b.setType(Material.COBWEB);
+            it.remove();
+        }
+        boolean climb = getConfig().getBoolean("orumcek.wall-climb", true), webImm = getConfig().getBoolean("orumcek.web-immunity", true);
+        if (!climb && !webImm) return;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.isDead() || !fullSet(p, "orumcek") || off(p.getLocation())) continue;
+            if (webImm) {
+                for (org.bukkit.block.Block b : List.of(p.getLocation().getBlock(), p.getEyeLocation().getBlock())) {
+                    if (b.getType() != Material.COBWEB) continue;
+                    b.setType(Material.AIR);
+                    webBack.put(b, now + 4000);
+                }
+            }
+            if (climb && !p.isGliding() && !p.isInsideVehicle() && !p.isFlying() && !p.isSneaking()) {
+                Location l = p.getLocation();
+                Vector d = l.getDirection().setY(0);
+                if (d.lengthSquared() < 0.01 || l.getPitch() > 35) continue;
+                d.normalize().multiply(0.65);
+                org.bukkit.block.Block f1 = l.clone().add(d).getBlock(), f2 = l.clone().add(d).add(0, 1, 0).getBlock();
+                if (!f1.isPassable() || !f2.isPassable()) {
+                    Vector v = p.getVelocity();
+                    p.setVelocity(new Vector(v.getX(), 0.24, v.getZ()));
+                    p.setFallDistance(0f);
+                }
+            }
+        }
+    }
+
 
     private void dash(Player p, String theme, int L) {
         Vector dir = p.getEyeLocation().getDirection().setY(0.15).normalize().multiply(1.3 + L * 0.05);
@@ -1007,7 +1406,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             @Override public void accept(org.bukkit.scheduler.BukkitTask t) {
                 if (++n > 8 || !p.isOnline()) { t.cancel(); return; }
                 Particle part = partOf(theme);
-                p.getWorld().spawnParticle(part, p.getLocation().add(0, 1, 0), 10, 0.3, 0.4, 0.3, 0.02);
+                sp(part, p.getLocation().add(0, 1, 0), 10, 0.3, 0.4, 0.3, 0.02);
                 for (Entity en : p.getNearbyEntities(2, 1.5, 2)) {
                     if (!(en instanceof LivingEntity le) || !hit.add(en.getUniqueId())) continue;
                     damage(le, 3 + L * 0.5, p);
@@ -1029,14 +1428,25 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (tag == null) return;
         String[] sp = tag.split(":");
         String theme = sp[0];
+        if (theme.equals("cadi_potion")) return;
         int L = Integer.parseInt(sp[1]);
+        boolean fb = e.getEntity() instanceof Fireball;
+        if (fb) e.setCancelled(true); // vanilla patlama / yangin / lav bulutu olmasin
+        try {
+            projHit(e, theme, L);
+        } finally {
+            if (fb) e.getEntity().remove();
+        }
+    }
+
+    private void projHit(ProjectileHitEvent e, String theme, int L) {
         Location at = e.getHitEntity() != null ? e.getHitEntity().getLocation() : e.getEntity().getLocation();
         if (off(at)) return;
         Player shooter = e.getEntity().getShooter() instanceof Player p ? p : null;
         double dmg = 3 + L * 0.6, r = 2.5 + 0.1 * L;
         for (Entity n : at.getWorld().getNearbyEntities(at, r, r, r)) {
             if (!(n instanceof LivingEntity le) || n == shooter) continue;
-            if (n instanceof Player np && off(np.getLocation())) continue;
+            if (n instanceof Player np && (off(np.getLocation()) || fullSet(np, theme))) continue;
             damage(le, dmg, shooter);
             switch (theme) {
                 case "alev" -> le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
@@ -1068,12 +1478,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
         if (theme.equals("creeper") || theme.equals("ghast")) {
             at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1f);
-            at.getWorld().spawnParticle(Particle.EXPLOSION, at.clone().add(0, 1, 0), 1);
+            sp(Particle.EXPLOSION, at.clone().add(0, 1, 0), 1);
         } else if (theme.equals("warden") || theme.equals("shulker") || theme.equals("zombie") || theme.equals("orumcek")
                 || theme.equals("cadi") || theme.equals("amethyst") || theme.equals("ocean") || theme.equals("wither") || theme.equals("legendary") || theme.equals("king")) {
             at.getWorld().playSound(at, soundOf(theme), 0.8f, 1f);
         }
-        at.getWorld().spawnParticle(partOf(theme), at.clone().add(0, 1, 0), 50, r / 2, 0.6, r / 2, 0.05);
+        sp(partOf(theme), at.clone().add(0, 1, 0), 50, r / 2, 0.6, r / 2, 0.05);
     }
 
     // ================================================================ trident geri donusu
@@ -1107,8 +1517,9 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (y.kind().equals("pickaxe") || y.kind().equals("axe") || y.kind().equals("shovel")) {
             addXp(hand, getConfig().getInt("xp.block-break", 1), p);
             Powers.Def pd = extraOf(hand);
-            if (pd != null && pd.type().equals("mine-area") && !p.isSneaking())
-                mineArea(p, e.getBlock(), hand, Math.max(1, (int) pd.amount()));
+            int mr = pd != null && pd.type().equals("mine-area") ? Math.max(1, (int) pd.amount())
+                    : (y.kind().equals("pickaxe") && y.theme().equals("amethyst") ? 1 : 0);
+            if (mr > 0 && !p.isSneaking()) mineArea(p, e.getBlock(), hand, mr);
             p.getInventory().setItemInMainHand(hand);
         }
     }
@@ -1206,9 +1617,9 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     private void fxSpawn(Location l, Fx f, int n, double sp) {
         World w = l.getWorld();
-        w.spawnParticle(f.a(), l, n, sp, sp, sp, 0.01);
-        if (f.b() != null && n > 1) w.spawnParticle(f.b(), l, Math.max(1, n / 2), sp, sp, sp, 0.01);
-        w.spawnParticle(Particle.DUST, l, Math.max(1, n / 2), sp, sp, sp, 0, new Particle.DustOptions(Color.fromRGB(f.r(), f.g(), f.bl()), 1.1f));
+        sp(f.a(), l, n, sp, sp, sp, 0.01);
+        if (f.b() != null && n > 1) sp(f.b(), l, Math.max(1, n / 2), sp, sp, sp, 0.01);
+        sp(Particle.DUST, l, Math.max(1, n / 2), sp, sp, sp, 0, new Particle.DustOptions(Color.fromRGB(f.r(), f.g(), f.bl()), 1.1f));
     }
 
     private void fxTick() {
@@ -1254,6 +1665,8 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             // tam set yururken ekstra iz
             SetInfo si = setOf(p);
             if (si != null && si.pieces() >= 4 && moving) fxSpawn(pl.clone().add(0, 0.3, 0), fxOf(si.theme()), 3, 0.35);
+            if (si != null && si.pieces() >= 4 && moving && si.theme().equals("amethyst") && fxN % 3 == 0)
+                pl.getWorld().playSound(pl, Sound.BLOCK_AMETHYST_BLOCK_STEP, 0.6f, 1.2f + rnd.nextFloat() * 0.6f);
         }
     }
 
@@ -1303,12 +1716,14 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                     case "buzul" -> { p.setFreezeTicks(0); frozen.remove(p.getUniqueId()); }
                     case "alev", "devil", "legendary" -> { if (p.getFireTicks() > 0) p.setFireTicks(0); }
                     case "golem" -> passive(p, PotionEffectType.RESISTANCE, 0, 60);
-                    case "ocean" -> { passive(p, PotionEffectType.WATER_BREATHING, 0, 100); passive(p, PotionEffectType.DOLPHINS_GRACE, 0, 60); }
+                    case "ocean" -> { passive(p, PotionEffectType.WATER_BREATHING, 0, 100); passive(p, PotionEffectType.DOLPHINS_GRACE, p.isInWater() ? 3 : 0, 60); if (p.isInWater()) passive(p, PotionEffectType.SPEED, 1, 60); }
                     case "wither" -> p.removePotionEffect(PotionEffectType.WITHER);
                     case "ghast" -> passive(p, PotionEffectType.SLOW_FALLING, 0, 60);
                     case "orumcek" -> { p.removePotionEffect(PotionEffectType.POISON); passive(p, PotionEffectType.JUMP_BOOST, 1, 60); }
                     case "shulker" -> passive(p, PotionEffectType.SLOW_FALLING, 0, 60);
                     case "warden" -> passive(p, PotionEffectType.NIGHT_VISION, 0, 260);
+                    case "amethyst" -> { passive(p, PotionEffectType.SPEED, 0, 60); passive(p, PotionEffectType.JUMP_BOOST, 0, 60); }
+                    case "zombie" -> p.removePotionEffect(PotionEffectType.HUNGER);
                     default -> { }
                 }
             }
@@ -1702,6 +2117,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "seviye" -> {
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
                 openMain(p);
+            }
+            case "partikul" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                Data.PD d = data.get(p.getUniqueId());
+                d.noFx = !d.noFx;
+                msg(p, d.noFx ? "&7Eşya parçacıkları &cKAPATILDI &7(sadece sen göremezsin). Açmak için tekrar &e/partikul" : "&7Eşya parçacıkları &aAÇILDI&7.");
             }
             case "para" -> para(s, a);
             default -> admin(s, a);

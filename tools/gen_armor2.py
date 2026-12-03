@@ -43,7 +43,7 @@ class Tex:
 def layer1(t):
     x = Tex(t, 1)
     x.fill(0, 0, 32, 16, .7); x.rect(8, 0, 8, 8, .95); x.rect(16, 0, 8, 8, .45); x.fill(24, 8, 8, 8, .5)
-    x.fill(16, 16, 24, 16, .7); x.fill(32, 20, 8, 12, .5); x.fill(40, 16, 16, 16, .65); x.fill(0, 16, 16, 16, .6)
+    x.fill(16, 16, 24, 16, .7); x.fill(32, 20, 8, 12, .5); x.fill(40, 16, 16, 16, .65); x.fill(0, 26, 16, 6, .6)
     x.rect(0, 31, 16, 1, .25); x.rect(0, 26, 16, 1, .95)
     x.up()
     h, c, b = art(t, 'helmet'), art(t, 'chestplate'), art(t, 'boots')
@@ -60,11 +60,11 @@ def layer1(t):
     return x.hi
 def layer2(t):
     x = Tex(t, 2)
-    x.fill(16, 16, 24, 16, .6); x.fill(0, 16, 16, 16, .6)
+    x.fill(16, 16, 24, 8, .6); x.fill(0, 16, 16, 16, .6)
     x.up()
     l = art(t, 'leggings')
-    x.paste(l, 20, 20, 8, 12)                                      # kalca/kemer on
-    x.paste(l, 32, 20, 8, 12, flip=True, dark=.55)
+    x.paste(l, 20, 20, 8, 4, crop=(0, 0, 1, .3))                   # sadece kemer on
+    x.paste(l, 32, 20, 8, 4, crop=(0, 0, 1, .3), flip=True, dark=.55)
     x.paste(l, 4, 20, 4, 12, crop=(0, .12, .5, 1))                 # bacak on
     x.paste(l, 12, 20, 4, 12, crop=(.5, .12, 1, 1), dark=.7)       # bacak arka
     x.paste(l, 0, 20, 4, 12, crop=(0, .12, .12, 1), dark=.7); x.paste(l, 8, 20, 4, 12, crop=(.4, .12, .5, 1), dark=.7)

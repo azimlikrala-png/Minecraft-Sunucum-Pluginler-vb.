@@ -1,9 +1,13 @@
 # YediliBox ayarlari. Degistirdikten sonra: /yedilibox reload
 prefix: "&8[&dYediliBox&8] "
 
-# Bu WorldGuard bolgelerinde ozel gucler CALISMAZ (kucuk/buyuk harf fark etmez)
+# ---- GUC YASAK BOLGELERI ----
+# Buraya yazdigin her WorldGuard bolgesinde ozel gucler (kilic, balta, set, parcacik) CALISMAZ.
+# Yeni bolge eklemek icin alt satira '  - bolgeadi' yaz (kucuk/buyuk harf fark etmez). Sonra /yedilibox reload.
 disabled-regions:
   - lobby
+  # - spawn
+  # - market
 # 3x3 kazma ek gucunun CALISMAYACAGI WorldGuard bolgeleri (kucuk/buyuk harf fark etmez). Kendin doldur:
 mine-area-disabled-regions: []
 # ornek: mine-area-disabled-regions: [spawn, market]
@@ -155,6 +159,54 @@ powers:
     amplifier: 0
     price: 800
     applies: [armor, tool]
+  super_hiz:
+    name: "Süper Hız"
+    desc: "Takılıyken çok hızlı koşarsın."
+    type: self-effect
+    effect: speed
+    amplifier: 2
+    price: 2500
+    applies: [armor]
+  yuksek_ziplama:
+    name: "Yüksek Zıplama"
+    desc: "Takılıyken çok yükseğe zıplarsın."
+    type: self-effect
+    effect: jump_boost
+    amplifier: 3
+    price: 2500
+    applies: [armor]
+  ek_can:
+    name: "Ek Can"
+    desc: "Takılıyken +4 kalp can verir."
+    type: self-effect
+    effect: health_boost
+    amplifier: 1
+    price: 3000
+    applies: [armor]
+  direnc:
+    name: "Direnç"
+    desc: "Takılıyken aldığın hasarı azaltır."
+    type: self-effect
+    effect: resistance
+    amplifier: 0
+    price: 3500
+    applies: [armor]
+  yavas_dusus:
+    name: "Yavaş Düşüş"
+    desc: "Takılıyken yavaş düşersin."
+    type: self-effect
+    effect: slow_falling
+    amplifier: 0
+    price: 1200
+    applies: [armor]
+  su_nefesi:
+    name: "Su Nefesi"
+    desc: "Takılıyken suda nefes alırsın."
+    type: self-effect
+    effect: water_breathing
+    amplifier: 0
+    price: 1000
+    applies: [armor]
   hizli_kazma:
     name: "Hızlı Kazma"
     desc: "Elde tutarken kazma hızını artırır."
@@ -293,3 +345,8 @@ enchants:
 
 # Floodgate/Geyser Bedrock oyuncu ismi on eki. Bu isimle baslayanlara Java kaynak paketi gonderilmez.
 bedrock-prefix: "."
+
+# Orumcek seti
+orumcek:
+  wall-climb: true       # duvara bakinca tirmanir (sunucuda allow-flight: true onerilir)
+  web-immunity: true     # orumcek agi icinde yavaslamaz (ag kisa sure kalkar, sonra geri gelir)

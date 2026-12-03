@@ -15,6 +15,9 @@ commands:
   para:
     description: Para komutları
     aliases: [bakiye, money]
+  partikul:
+    description: Esya parcaciklarini sadece senin icin ac/kapat
+    aliases: [particles, fx]
 permissions:
   yedilibox.admin:
     description: YediliBox yönetim ve para yetkisi

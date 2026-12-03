@@ -15,6 +15,7 @@ import java.util.UUID;
 final class Data {
     static final class PD {
         long xp, coins, kills, deaths, playMin;
+        boolean noFx;
         final Map<String, Integer> depot = new HashMap<>();
         final Map<UUID, List<Long>> recent = new HashMap<>(); // kilitli kill farm takibi (kaydedilmez)
     }
@@ -39,7 +40,7 @@ final class Data {
                 PD d = new PD();
                 ConfigurationSection p = s.getConfigurationSection(k);
                 d.xp = p.getLong("xp"); d.coins = p.getLong("coins"); d.kills = p.getLong("kills");
-                d.deaths = p.getLong("deaths"); d.playMin = p.getLong("play");
+                d.deaths = p.getLong("deaths"); d.playMin = p.getLong("play"); d.noFx = p.getBoolean("nofx");
                 ConfigurationSection dep = p.getConfigurationSection("depot");
                 if (dep != null) for (String id : dep.getKeys(false)) d.depot.put(id, dep.getInt(id));
                 map.put(UUID.fromString(k), d);
@@ -54,6 +55,7 @@ final class Data {
             PD d = e.getValue();
             y.set(b + ".xp", d.xp); y.set(b + ".coins", d.coins); y.set(b + ".kills", d.kills);
             y.set(b + ".deaths", d.deaths); y.set(b + ".play", d.playMin);
+            if (d.noFx) y.set(b + ".nofx", true);
             for (Map.Entry<String, Integer> p : d.depot.entrySet())
                 if (p.getValue() > 0) y.set(b + ".depot." + p.getKey(), p.getValue());
         }

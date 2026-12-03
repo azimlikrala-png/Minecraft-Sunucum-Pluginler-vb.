@@ -23,6 +23,9 @@ commands:
   eparatektikla:
     description: Envanterdeki tum para zumrutlerini bozdur
     aliases: [epara]
+  key:
+    description: Kasa anahtari marketi
+    aliases: [keymarket, anahtar]
   satinal:
     description: Banka - sanal paradan nakit kagit satin al
     aliases: [satınal, paracek]

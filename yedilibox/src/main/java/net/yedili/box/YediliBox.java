@@ -130,7 +130,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         data.load();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -2001,6 +2001,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case PICK -> clickPick(p, g, s);
             case MARKET -> clickMarket(p, g, s);
             case BANK -> clickBank(p, g, s);
+            case KEYS -> clickKeys(p, g, s);
         }
     }
 
@@ -2129,6 +2130,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 msg(p, d.noFx ? "&7Eşya parçacıkları &cKAPATILDI &7(sadece sen göremezsin). Açmak için tekrar &e/partikul" : "&7Eşya parçacıkları &aAÇILDI&7.");
             }
             case "2para" -> giveMoneyPaper(s, a);
+            case "key" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                openKeys(p);
+            }
             case "satinal" -> {
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
                 openBank(p, null, 1);
@@ -2230,6 +2235,49 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 p.sendActionBar(Items.deco("&5AFK &8» &7Sıradaki &a" + reward + "$ &7ödülüne: &e" + left + " saniye &7kaldı."));
             }
         }
+    }
+
+    // ---- key market (/key): tum degerler config.yml "keymarket:" bolumunden
+    void openKeys(Player p) {
+        FileConfiguration c = getConfig();
+        int rows = Math.max(1, Math.min(6, c.getInt("keymarket.rows", 3)));
+        Gui g = new Gui(Gui.T.KEYS, rows * 9, c.getString("keymarket.title", "&e&lKey Market"), -1);
+        Material fill = Material.matchMaterial(c.getString("keymarket.fill", "GRAY_STAINED_GLASS_PANE"));
+        for (int i = 0; i < rows * 9; i++) g.getInventory().setItem(i, icon(fill == null ? Material.GRAY_STAINED_GLASS_PANE : fill, " "));
+        org.bukkit.configuration.ConfigurationSection ks = c.getConfigurationSection("keymarket.keys");
+        if (ks != null) for (String id : ks.getKeys(false)) {
+            org.bukkit.configuration.ConfigurationSection k = ks.getConfigurationSection(id);
+            int slot = k.getInt("slot", -1);
+            if (slot < 0 || slot >= rows * 9) continue;
+            Material mat = Material.matchMaterial(k.getString("material", "TRIPWIRE_HOOK"));
+            g.getInventory().setItem(slot, icon(mat == null ? Material.TRIPWIRE_HOOK : mat, k.getString("name", id),
+                    "&8• &7Fiyat: &a" + String.format(Locale.US, "%,d", k.getLong("price", 1000)) + "$", "", "&aSatın almak için tıkla!"));
+            g.ids[slot] = id;
+        }
+        p.openInventory(g.getInventory());
+    }
+
+    private void clickKeys(Player p, Gui g, int s) {
+        if (s < 0 || s >= 54 || g.ids[s] == null) return;
+        FileConfiguration c = getConfig();
+        org.bukkit.configuration.ConfigurationSection k = c.getConfigurationSection("keymarket.keys." + g.ids[s]);
+        if (k == null) return;
+        p.closeInventory();
+        long price = k.getLong("price", 1000);
+        Data.PD d = data.get(p.getUniqueId());
+        String shown = String.format(Locale.US, "%,d", price);
+        if (d.coins < price) {
+            msg(p, "&cYeterli miktarda paran yok! &8(Gereken: " + shown + "$)");
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+            return;
+        }
+        d.coins -= price;
+        String keyId = k.getString("id", g.ids[s]);
+        String cmd = c.getString("keymarket.command", "crate givekey {id} {player} 1")
+                .replace("{id}", keyId).replace("{player}", p.getName());
+        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
+        msg(p, k.getString("name", keyId) + " &aanahtarı başarıyla satın alındı!");
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
     }
 
     // ---- kagit para + banka menusu (/satinal)

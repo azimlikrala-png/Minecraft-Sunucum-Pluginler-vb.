@@ -360,3 +360,46 @@ afk:
   reward: 5            # her turda verilen para
   interval-seconds: 60 # kac saniyede bir
   anti-kick: true      # odul aninda oyuncuyu ayni yere isinlar (AFK atilmasini onler)
+
+# ---------------- KEY MARKET (/key, /keymarket, /anahtar) ----------------
+# Her anahtar icin:
+#   id:       konsola giden komuttaki anahtar adi (crate eklentindeki kasa adi)  -> burayi degistirirsen komut da degisir
+#   name:     menude gorunen ad (renk kodlari & ile)                              -> sadece gorunumu degistirir
+#   price:    fiyat (para)        slot: menudeki yer (0'dan baslar)      material: esya turu
+# Yeni anahtar eklemek icin ayni bicimde yeni bir blok yaz, sonra /yedilibox reload.
+keymarket:
+  title: "&e&lᴋᴇy ᴍᴀʀᴋᴇᴛ"
+  rows: 3
+  fill: GRAY_STAINED_GLASS_PANE
+  command: "crate givekey {id} {player} 1"   # {id} ve {player} otomatik dolar
+  keys:
+    ozelsetler:
+      id: ozelsetler
+      name: "&d&lᴏᴢᴇʟ sᴇᴛʟᴇʀ"
+      price: 10000
+      slot: 10
+      material: TRIPWIRE_HOOK
+    ozelkiliclar:
+      id: ozelkiliclar
+      name: "&b&lᴏᴢᴇʟ ᴋıʟıᴄʟᴀʀ"
+      price: 10000
+      slot: 11
+      material: TRIPWIRE_HOOK
+    siradan:
+      id: siradan
+      name: "&e&lsıʀᴀᴅᴀɴ ᴋᴀsᴀ ᴀɴᴀʜᴛᴀʀı"
+      price: 1500
+      slot: 12
+      material: TRIPWIRE_HOOK
+    savaskasasi:
+      id: savaskasasi
+      name: "&c&lsᴀᴠᴀs ᴋᴀsᴀ ᴀɴᴀʜᴛᴀʀı"
+      price: 5000
+      slot: 13
+      material: TRIPWIRE_HOOK
+    iksir:
+      id: iksir
+      name: "&5&lɪᴋsɪʀ ᴋᴀsᴀ ᴀɴᴀʜᴛᴀʀı"
+      price: 3000
+      slot: 14
+      material: TRIPWIRE_HOOK

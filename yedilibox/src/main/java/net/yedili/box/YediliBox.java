@@ -130,7 +130,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         data.load();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -2145,6 +2145,38 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
                 openBaltop(p);
             }
+            case "bounty" -> {
+                if (a.length == 0) {
+                    if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                    openBounty(p);
+                } else if (a[0].equalsIgnoreCase("add")) {
+                    if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                    if (a.length < 3) { msg(p, "&cKullanım: &e/bounty add <oyuncu> <miktar>"); return true; }
+                    OfflinePlayer t = findPlayer(a[1]);
+                    if (t == null) { msg(p, "&cBu oyuncu daha önce sunucuya katılmamış!"); return true; }
+                    if (t.getUniqueId().equals(p.getUniqueId())) { msg(p, "&cKendi başına ödül koyamazsın!"); return true; }
+                    long amt;
+                    try { amt = parseAmount(a[2]); } catch (NumberFormatException ex) { amt = -1; }
+                    if (amt == -1 && !a[2].matches("-?[0-9.,]+[kKmMbB]?")) { msg(p, "&cGeçersiz miktar! Örnek: &e5000&c, &e100k&c, &e1M"); return true; }
+                    if (amt <= 0) { msg(p, "&cMiktar 0'dan büyük olmalıdır!"); return true; }
+                    Data.PD me = data.get(p.getUniqueId());
+                    if (me.coins < amt) { msg(p, "&cYetersiz bakiye!"); return true; }
+                    me.coins -= amt;
+                    Data.PD td = data.get(t.getUniqueId());
+                    td.bounty += amt;
+                    Bukkit.broadcast(Items.deco(prefix + "&e" + p.getName() + "&7, &c" + t.getName() + " &7oyuncusunun başına &a$" + Data.fmt(amt)
+                            + " &7ödül koydu! &8(&7Toplam: &a$" + Data.fmt(td.bounty) + "&8)"));
+                } else if (a[0].equalsIgnoreCase("clear")) {
+                    if (!s.hasPermission("yedilibox.admin")) { msg(s, "&cYetkin yok!"); return true; }
+                    if (a.length < 2) { msg(s, "&cKullanım: &e/bounty clear <oyuncu>"); return true; }
+                    OfflinePlayer t = findPlayer(a[1]);
+                    if (t == null || data.get(t.getUniqueId()).bounty <= 0) { msg(s, "&cBu oyuncunun başında aktif bir ödül yok."); return true; }
+                    data.get(t.getUniqueId()).bounty = 0;
+                    msg(s, "&a" + t.getName() + " oyuncusunun başındaki ödül temizlendi.");
+                } else {
+                    msg(s, "&cKullanım: &e/bounty &7| &e/bounty add <oyuncu> <miktar>");
+                }
+            }
             case "far" -> {
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
                 openFfa(p);
@@ -2288,6 +2320,44 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 .replace("{chance}", String.valueOf(Math.round(chance * 100))).replace("{reward}", Data.fmt(reward)).replace("{streak}", String.valueOf(streak))));
         headCool.put(ck, now);
         headStreak.put(k.getUniqueId(), 0);
+    }
+
+    // ---- bounty (basa odul): /bounty, /bounty add <oyuncu> <miktar>, /bounty clear <oyuncu>
+    void openBounty(Player p) {
+        Gui g = new Gui(Gui.T.BOUNTY, 54, "&8➢ &cArananlar Listesi &8(&4Bounty&8)", -1);
+        int[] border = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 50, 51, 52, 53};
+        for (int b : border) g.getInventory().setItem(b, blackGlass());
+        for (int b : new int[]{1, 2, 3, 5, 6, 7, 46, 47, 51, 52}) g.getInventory().setItem(b, icon(Material.GRAY_STAINED_GLASS_PANE, "&f"));
+        g.getInventory().setItem(4, icon(Material.NETHER_STAR, "&e&lBOUNTY SİSTEMİ", "&7Aktif olarak başına ödül konmuş", "&7oyuncuların listesi aşağıdadır.", "", "&eÖdül koymak için:", "&f/bounty add <oyuncu> <miktar>"));
+        g.getInventory().setItem(49, icon(Material.BOOK, "&b&lBilgilendirme", "&7Bir oyuncuyu öldürerek", "&7başındaki ödülü kazanabilirsin!", "", "&cÖdüller anında bakiyene eklenir."));
+        List<Map.Entry<UUID, Data.PD>> all = new ArrayList<>(data.map.entrySet());
+        all.removeIf(en -> en.getValue().bounty <= 0);
+        all.sort((x, y) -> Long.compare(y.getValue().bounty, x.getValue().bounty));
+        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
+        for (int i = 0; i < slots.length && i < all.size(); i++) {
+            OfflinePlayer op = Bukkit.getOfflinePlayer(all.get(i).getKey());
+            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+            SkullMeta sm = (SkullMeta) head.getItemMeta();
+            sm.setOwningPlayer(op);
+            sm.displayName(Items.deco("&c&l" + (op.getName() == null ? "Bilinmeyen Oyuncu" : op.getName())));
+            sm.lore(List.of(Items.deco("&8&m------------------------"), Items.deco("&7Konulan Ödül: &a$" + Data.fmt(all.get(i).getValue().bounty)),
+                    Items.deco(""), Items.deco("&eÖdülü kapmak için bu oyuncuyu avla!"), Items.deco("&8&m------------------------")));
+            head.setItemMeta(sm);
+            g.getInventory().setItem(slots[i], head);
+        }
+        p.openInventory(g.getInventory());
+    }
+
+    @EventHandler
+    public void onBountyKill(PlayerDeathEvent e) {
+        Player v = e.getEntity(), k = v.getKiller();
+        if (k == null || k.equals(v)) return;
+        Data.PD vd = data.get(v.getUniqueId());
+        if (vd.bounty <= 0) return;
+        long reward = vd.bounty;
+        vd.bounty = 0;
+        data.get(k.getUniqueId()).coins += reward;
+        Bukkit.broadcast(Items.deco(prefix + "&e" + k.getName() + "&7, &c" + v.getName() + " &7oyuncusunu avladı ve &a$" + Data.fmt(reward) + " &7ödülü kazandı!"));
     }
 
     // ---- /baltop: en cok parasi olan oyuncular

@@ -34,6 +34,9 @@ commands:
   baltop:
     description: En cok parasi olan oyuncular
     aliases: [paratop, zenginler]
+  bounty:
+    description: Basa odul sistemi
+    aliases: [bounties]
   satinal:
     description: Banka - sanal paradan nakit kagit satin al
     aliases: [satınal, paracek]

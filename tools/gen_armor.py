@@ -46,7 +46,7 @@ def layer1(k):
     return t.im
 def layer2(k):
     t = Tex(k, 2); a = ACC[k]; dk = ramp(k, .12)
-    t.fill(16, 16, 24, 8); t.rect(16, 20, 24, 2, dk); t.rect(22, 20, 4, 2, a)
+    t.fill(16, 16, 24, 7); t.rect(16, 20, 24, 1, dk); t.rect(22, 20, 4, 1, a)
     t.fill(0, 16, 16, 16); t.rect(0, 20, 16, 2, dk); t.rect(4, 25, 4, 3, a); t.rect(8, 25, 4, 3, dk)
     t.rect(0, 30, 16, 2, dk)
     return t.im

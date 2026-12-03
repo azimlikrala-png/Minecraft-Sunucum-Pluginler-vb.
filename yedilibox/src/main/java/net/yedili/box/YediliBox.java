@@ -333,6 +333,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (y.kind().equals("pickaxe")) lore.add(Items.deco("&7Kazma Hızı: &eHaste " + (pickHaste(y, L) + 1)));
         m.lore(lore);
         m.setEnchantmentGlintOverride(L > 2 ? Boolean.TRUE : null);
+        if (y.theme().equals("amethyst") && y.kind().equals("pickaxe")) m.addEnchant(Enchantment.SILK_TOUCH, 1, true); // ipek dokunusu
         it.setItemMeta(m);
     }
 
@@ -1518,7 +1519,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             addXp(hand, getConfig().getInt("xp.block-break", 1), p);
             Powers.Def pd = extraOf(hand);
             int mr = pd != null && pd.type().equals("mine-area") ? Math.max(1, (int) pd.amount())
-                    : (y.kind().equals("pickaxe") && y.theme().equals("amethyst") ? 1 : 0);
+                    : (y.theme().equals("amethyst") && (y.kind().equals("pickaxe") || y.kind().equals("axe") || y.kind().equals("shovel")) ? 1 : 0);
             if (mr > 0 && !p.isSneaking()) mineArea(p, e.getBlock(), hand, mr);
             p.getInventory().setItemInMainHand(hand);
         }

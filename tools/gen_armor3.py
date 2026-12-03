@@ -72,7 +72,7 @@ def layer1(t):
 
 def layer2(t):
     x = Tex(t, 2); a = x.acc + (255,); dk = x.c(.12)
-    x.fill(16, 16, 24, 8); x.rect(16, 20, 24, 2, dk); x.rect(22, 20, 4, 2, a)   # kemer
+    x.fill(16, 16, 24, 7); x.rect(16, 20, 24, 1, dk); x.rect(22, 20, 4, 1, a)   # kemer
     x.fill(0, 16, 16, 16); x.rect(0, 20, 16, 2, dk)
     x.stamp(emblem(t, 'leggings', 4, 4), 4, 24); x.stamp(emblem(t, 'leggings', 4, 4), 8, 24)
     x.rect(0, 30, 16, 2, dk)

@@ -2926,7 +2926,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         m.lore(List.of(Items.deco("&7Değer: &a" + paperValue() + "$")));
         m.addEnchant(Enchantment.UNBREAKING, bought ? 1 : 2, true);
         m.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
-        m.getPersistentDataContainer().set(CASH_KEY, PersistentDataType.BYTE, (byte) 1);
+        m.getPersistentDataContainer().set(CASH_KEY, PersistentDataType.BYTE, (byte) (bought ? 2 : 1));
         it.setItemMeta(m);
         return it;
     }
@@ -2934,10 +2934,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     private boolean isCashPaper(ItemStack it) {
         if (it == null || it.getType() != Material.PAPER || !it.hasItemMeta()) return false;
         ItemMeta m = it.getItemMeta();
+        String n = m.hasDisplayName() ? PlainTextComponentSerializer.plainText().serialize(m.displayName()) : "";
+        if (n.equals("NAKİT")) return false; // banka NAKİT'i sadece takas icindir, bozdurulamaz
         if (m.getPersistentDataContainer().has(CASH_KEY, PersistentDataType.BYTE)) return true;
-        if (!m.hasDisplayName()) return false;
-        String n = PlainTextComponentSerializer.plainText().serialize(m.displayName());
-        return n.equals("PARAYI ALMAK İÇİN SAĞ TIKLA!") || n.equals("NAKİT");
+        return n.equals("PARAYI ALMAK İÇİN SAĞ TIKLA!");
     }
 
     void openBank(Player p, Gui existing, int amount) {

@@ -37,6 +37,9 @@ commands:
   bounty:
     description: Basa odul sistemi
     aliases: [bounties]
+  ah:
+    description: Ihale pazari (oyuncu pazari)
+    aliases: [ihale, auction]
   satinal:
     description: Banka - sanal paradan nakit kagit satin al
     aliases: [satınal, paracek]

@@ -461,3 +461,10 @@ headdrop:
   streak-chance: 0.10     # seri sansi (%10)
   cooldown-minutes: 30    # ayni oyuncudan tekrar kafa dusmeme suresi
   broadcast: "&b&lYEDILIBOX &8» &e{killer}&7, &c{victim} &7adlı oyuncunun kafasını &a%{chance} &7şansla kopardı ve &e${reward} &7kazandı! &8(&6Seri: {streak}&8)"
+
+# ---------------- IHALE PAZARI (/ah, /ihale) ----------------
+# /ah sell <fiyat> (elindeki esyayi sat), /ah ara (esya ara). Paralar bizim /para bakiyesinden gider.
+auction:
+  duration-hours: 36   # esya kac saat satista kalir (sonra suresi dolar, sahibi geri alir)
+  max-listings: 20     # bir oyuncunun ayni anda satistaki en fazla esyasi
+  tax-percent: 0       # satis vergisi (%); 0 = vergi yok

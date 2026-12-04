@@ -128,9 +128,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         getDataFolder().mkdirs();
         data = new Data(getDataFolder());
         data.load();
+        ahLoad();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty", "ah")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -149,6 +150,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     @Override
     public void onDisable() {
+        ahSave();
         for (org.bukkit.block.Block b : new ArrayList<>(tempWebs)) if (b.getType() == Material.COBWEB) b.setType(Material.AIR);
         for (org.bukkit.block.Block b : new ArrayList<>(webBack.keySet())) if (b.getType() == Material.AIR) b.setType(Material.COBWEB);
         if (data != null) data.save();
@@ -2001,6 +2003,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case PICK -> clickPick(p, g, s);
             case MARKET -> clickMarket(p, g, s);
             case BANK -> clickBank(p, g, s);
+            case AH, AH_CONFIRM, AH_CANCEL, AH_OWN -> clickAh(p, g, s);
             case KEYS -> clickKeys(p, g, s);
             case FFA -> { if (s >= 0 && s < 54 && g.ids[s] != null) { p.closeInventory(); openFfaConfirm(p, g.ids[s]); } }
             case FFA_CONFIRM -> {
@@ -2111,6 +2114,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (s.endsWith("k")) { mul = 1e3; s = s.substring(0, s.length() - 1); }
         else if (s.endsWith("m")) { mul = 1e6; s = s.substring(0, s.length() - 1); }
         else if (s.endsWith("b")) { mul = 1e9; s = s.substring(0, s.length() - 1); }
+        else if (s.endsWith("t")) { mul = 1e12; s = s.substring(0, s.length() - 1); }
         return (long) (Double.parseDouble(s) * mul);
     }
 
@@ -2176,6 +2180,23 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 } else {
                     msg(s, "&cKullanım: &e/bounty &7| &e/bounty add <oyuncu> <miktar>");
                 }
+            }
+            case "ah" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                String sb = a.length > 0 ? a[0].toLowerCase(Locale.ROOT) : "";
+                if (sb.equals("sell") || sb.equals("sat")) {
+                    if (a.length < 2) { msg(p, "&cKullanım: &e/ah sell <fiyat>"); return true; }
+                    long price;
+                    try { price = parseAmount(a[1]); } catch (NumberFormatException ex) { price = -1; }
+                    if (price <= 0) { msg(p, "&cFiyat 0'dan büyük olmalıdır! &7(Örn: /ah sell 50k)"); return true; }
+                    ItemStack h = p.getInventory().getItemInMainHand();
+                    if (h.getType() == Material.AIR) { msg(p, "&cElinizde satılacak bir eşya bulunmuyor!"); return true; }
+                    ahSell(p, h, price);
+                } else if (sb.equals("ara") || sb.equals("search")) {
+                    ahSearching.add(p.getUniqueId());
+                    p.closeInventory();
+                    msg(p, "&eLütfen aramak istediğiniz eşyanın adını chate yazın &7(İptal için 'iptal' yazın):");
+                } else openAh(p, 1);
             }
             case "far" -> {
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
@@ -2320,6 +2341,273 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 .replace("{chance}", String.valueOf(Math.round(chance * 100))).replace("{reward}", Data.fmt(reward)).replace("{streak}", String.valueOf(streak))));
         headCool.put(ck, now);
         headStreak.put(k.getUniqueId(), 0);
+    }
+
+    // ================================================================ IHALE PAZARI (/ah, /ihale)
+    private static final class Listing {
+        int id; ItemStack item; UUID seller; String sellerName; long price, date; String status = "active";
+    }
+    private final Map<Integer, Listing> ah = new java.util.LinkedHashMap<>();
+    private int ahCounter;
+    private final Map<UUID, Integer> ahSort = new HashMap<>();
+    private final Map<UUID, String> ahQuery = new HashMap<>();
+    private final Set<UUID> ahSearching = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private java.io.File ahFile() { return new java.io.File(getDataFolder(), "auction.yml"); }
+
+    private void ahLoad() {
+        ah.clear();
+        org.bukkit.configuration.file.YamlConfiguration y = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(ahFile());
+        ahCounter = y.getInt("counter", 0);
+        org.bukkit.configuration.ConfigurationSection s = y.getConfigurationSection("items");
+        if (s == null) return;
+        for (String k : s.getKeys(false)) {
+            try {
+                org.bukkit.configuration.ConfigurationSection c = s.getConfigurationSection(k);
+                Listing l = new Listing();
+                l.id = Integer.parseInt(k);
+                l.item = ItemStack.deserializeBytes(java.util.Base64.getDecoder().decode(c.getString("item", "")));
+                l.seller = UUID.fromString(c.getString("seller", ""));
+                l.sellerName = c.getString("name", "?");
+                l.price = c.getLong("price");
+                l.date = c.getLong("date");
+                l.status = c.getString("status", "active");
+                ah.put(l.id, l);
+                ahCounter = Math.max(ahCounter, l.id);
+            } catch (Exception ex) {
+                getLogger().warning("Ihale kaydi okunamadi (" + k + "): " + ex);
+            }
+        }
+    }
+
+    private void ahSave() {
+        org.bukkit.configuration.file.YamlConfiguration y = new org.bukkit.configuration.file.YamlConfiguration();
+        y.set("counter", ahCounter);
+        for (Listing l : ah.values()) {
+            String b = "items." + l.id;
+            y.set(b + ".item", java.util.Base64.getEncoder().encodeToString(l.item.serializeAsBytes()));
+            y.set(b + ".seller", l.seller.toString());
+            y.set(b + ".name", l.sellerName);
+            y.set(b + ".price", l.price);
+            y.set(b + ".date", l.date);
+            y.set(b + ".status", l.status);
+        }
+        try { y.save(ahFile()); } catch (java.io.IOException ex) { getLogger().warning("Ihale kaydedilemedi: " + ex); }
+    }
+
+    private void ahExpire() {
+        long now = System.currentTimeMillis();
+        long dur = getConfig().getLong("auction.duration-hours", 36) * 3600000L;
+        boolean ch = false;
+        for (Iterator<Listing> it = ah.values().iterator(); it.hasNext(); ) {
+            Listing l = it.next();
+            if (l.status.equals("active") && now - l.date > dur) { l.status = "expired"; ch = true; }
+            else if (l.status.equals("sold") && now - l.date > dur + 48 * 3600000L) { it.remove(); ch = true; }
+        }
+        if (ch) ahSave();
+    }
+
+    private String itemName(ItemStack it) {
+        ItemMeta m = it.getItemMeta();
+        if (m != null && m.hasDisplayName()) return PlainTextComponentSerializer.plainText().serialize(m.displayName());
+        return it.getType().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+    }
+
+    private ItemStack ahDisplay(Listing l, String... extra) {
+        ItemStack d = l.item.clone();
+        ItemMeta m = d.getItemMeta();
+        List<Component> lore = m.hasLore() && m.lore() != null ? new ArrayList<>(m.lore()) : new ArrayList<>();
+        for (String s : extra) lore.add(Items.deco(s));
+        m.lore(lore);
+        d.setItemMeta(m);
+        return d;
+    }
+
+    private void ahSell(Player p, ItemStack hand, long price) {
+        int max = getConfig().getInt("auction.max-listings", 20);
+        int mine = 0;
+        for (Listing l : ah.values()) if (l.seller.equals(p.getUniqueId()) && l.status.equals("active")) mine++;
+        if (mine >= max) { msg(p, "&cEn fazla &e" + max + " &ceşya satışa koyabilirsin."); return; }
+        Listing l = new Listing();
+        l.id = ++ahCounter;
+        l.item = hand.clone();
+        l.seller = p.getUniqueId();
+        l.sellerName = p.getName();
+        l.price = price;
+        l.date = System.currentTimeMillis();
+        ah.put(l.id, l);
+        p.getInventory().setItemInMainHand(null);
+        ahSave();
+        msg(p, "&aEşyanız &e" + Data.fmt(price) + "$ &afiyatla ihaleye eklendi!");
+    }
+
+    void openAh(Player p, int page) {
+        ahExpire();
+        UUID id = p.getUniqueId();
+        String q = ahQuery.get(id);
+        List<Listing> act = new ArrayList<>();
+        for (Listing l : ah.values()) {
+            if (!l.status.equals("active")) continue;
+            if (q != null && !itemName(l.item).toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT))) continue;
+            act.add(l);
+        }
+        int mode = ahSort.getOrDefault(id, 3);
+        switch (mode) {
+            case 1 -> act.sort((x, y) -> Long.compare(x.price, y.price));
+            case 2 -> act.sort((x, y) -> Long.compare(y.price, x.price));
+            case 4 -> act.sort((x, y) -> Integer.compare(x.id, y.id));
+            default -> act.sort((x, y) -> Integer.compare(y.id, x.id));
+        }
+        int maxPage = Math.max(1, (act.size() + 44) / 45);
+        page = Math.max(1, Math.min(maxPage, page));
+        Gui g = new Gui(Gui.T.AH, 54, "&8İhale Pazarı - Sayfa " + page, -1);
+        g.page = page;
+        for (int i = 45; i < 54; i++) g.getInventory().setItem(i, icon(Material.GRAY_STAINED_GLASS_PANE, "&f"));
+        for (int i = 0; i < 45; i++) {
+            int idx = (page - 1) * 45 + i;
+            if (idx >= act.size()) break;
+            Listing l = act.get(idx);
+            boolean own = l.seller.equals(id);
+            g.getInventory().setItem(i, ahDisplay(l, "&7&m-------------------", "&7Satıcı: &e" + l.sellerName,
+                    "&7Fiyat: &a" + Data.fmt(l.price) + "$", "&7&m-------------------",
+                    own ? "&c[Kendi Eşyanız - İptal etmek için tıklayın]" : "&e[Sol Tık] &aSatın Al / İncele"));
+            g.ids[i] = String.valueOf(l.id);
+        }
+        g.getInventory().setItem(45, page > 1 ? icon(Material.ARROW, "&aÖnceki Sayfa", "&7Sayfa " + (page - 1) + "'e git")
+                : icon(Material.RED_STAINED_GLASS_PANE, "&cÖnceki Sayfa Yok"));
+        g.getInventory().setItem(53, page < maxPage ? icon(Material.ARROW, "&aSonraki Sayfa", "&7Sayfa " + (page + 1) + "'e git")
+                : icon(Material.RED_STAINED_GLASS_PANE, "&cSonraki Sayfa Yok"));
+        String[] sn = {"", "Ucuzdan Pahalıya", "Pahalıdan Ucuza", "Yeniden Eskiye", "Eskiden Yeniye"};
+        g.getInventory().setItem(47, icon(Material.HOPPER, "&eSıralama: &f" + sn[Math.max(1, Math.min(4, mode))], "&7Tıklayarak sıralamayı değiştirin."));
+        g.getInventory().setItem(46, q != null ? icon(Material.PAPER, "&aArama: &e" + q, "&7Tıklayarak aramayı temizleyin.")
+                : icon(Material.OAK_SIGN, "&eEşya Ara", "&7Tıklayarak chate kelime yazıp arayın."));
+        g.getInventory().setItem(49, icon(Material.CHEST, "&6Eşyalarım & Süresi Dolanlar", "&7Satıştaki, satılan ve süresi dolan eşyalarınızı görün."));
+        p.openInventory(g.getInventory());
+    }
+
+    void openAhConfirm(Player p, Listing l, int page) {
+        Gui g = new Gui(Gui.T.AH_CONFIRM, 27, "&8Satın Alma Onayı", -1);
+        g.arg = String.valueOf(l.id); g.page = page;
+        for (int i = 0; i < 27; i++) g.getInventory().setItem(i, icon(Material.GRAY_STAINED_GLASS_PANE, "&f"));
+        g.getInventory().setItem(13, l.item.clone());
+        g.getInventory().setItem(11, icon(Material.LIME_WOOL, "&a&lSATIN AL", "&7Fiyat: &a" + Data.fmt(l.price) + "$", "&7Satıcı: &e" + l.sellerName));
+        g.getInventory().setItem(15, icon(Material.RED_WOOL, "&c&lİPTAL ET", "&7Satın almadan vazgeç."));
+        p.openInventory(g.getInventory());
+    }
+
+    void openAhCancel(Player p, Listing l) {
+        Gui g = new Gui(Gui.T.AH_CANCEL, 27, "&8Satış İptal Onayı", -1);
+        g.arg = String.valueOf(l.id);
+        for (int i = 0; i < 27; i++) g.getInventory().setItem(i, icon(Material.GRAY_STAINED_GLASS_PANE, "&f"));
+        g.getInventory().setItem(13, l.item.clone());
+        g.getInventory().setItem(11, icon(Material.LIME_WOOL, "&a&lSATIŞTAN KALDIR", "&7Bu eşyayı ihaleden çekip", "&7envanterinize almak istiyor musunuz?"));
+        g.getInventory().setItem(15, icon(Material.RED_WOOL, "&c&lVAZGEÇ", "&7Eşya ihalede kalmaya devam etsin."));
+        p.openInventory(g.getInventory());
+    }
+
+    void openAhOwn(Player p) {
+        ahExpire();
+        Gui g = new Gui(Gui.T.AH_OWN, 54, "&8Eşyalarım & Süresi Dolanlar", -1);
+        int slot = 0;
+        for (Listing l : ah.values()) {
+            if (!l.seller.equals(p.getUniqueId()) || slot >= 45) continue;
+            String[] st = switch (l.status) {
+                case "active" -> new String[]{"&7Durum: &aAktif Satışta", "&e[Tıkla] Satıştan Kaldır"};
+                case "expired" -> new String[]{"&7Durum: &cSüresi Doldu", "&e[Tıkla] Envanterine Geri Al"};
+                default -> new String[]{"&7Durum: &bSatıldı (Tamamlandı)", "&7Bakiyenize para aktarıldı."};
+            };
+            g.getInventory().setItem(slot, ahDisplay(l, "&7&m-------------------", "&7Fiyat: &a" + Data.fmt(l.price) + "$", st[0], st[1]));
+            g.ids[slot++] = String.valueOf(l.id);
+        }
+        g.getInventory().setItem(49, icon(Material.BARRIER, "&cGeri Dön"));
+        p.openInventory(g.getInventory());
+    }
+
+    private void giveBack(Player p, ItemStack it) {
+        p.getInventory().addItem(it).values().forEach(r -> p.getWorld().dropItemNaturally(p.getLocation(), r));
+    }
+
+    private void clickAh(Player p, Gui g, int s) {
+        UUID id = p.getUniqueId();
+        switch (g.type) {
+            case AH -> {
+                if (s == 45) { if (g.page > 1) openAh(p, g.page - 1); }
+                else if (s == 53) openAh(p, g.page + 1);
+                else if (s == 47) {
+                    int m = ahSort.getOrDefault(id, 1) + 1;
+                    ahSort.put(id, m > 4 ? 1 : m);
+                    openAh(p, g.page);
+                } else if (s == 46) {
+                    if (ahQuery.remove(id) != null) openAh(p, 1);
+                    else { ahSearching.add(id); p.closeInventory(); msg(p, "&eLütfen aramak istediğiniz kelimeyi chate yazın &7(İptal için 'iptal' yazın):"); }
+                } else if (s == 49) openAhOwn(p);
+                else if (s < 45 && g.ids[s] != null) {
+                    Listing l = ah.get(Integer.parseInt(g.ids[s]));
+                    if (l == null || !l.status.equals("active")) { openAh(p, g.page); return; }
+                    if (l.seller.equals(id)) openAhCancel(p, l); else openAhConfirm(p, l, g.page);
+                }
+            }
+            case AH_CONFIRM -> {
+                if (s == 15) { openAh(p, g.page); return; }
+                if (s != 11) return;
+                p.closeInventory();
+                Listing l = ah.get(Integer.parseInt(g.arg));
+                if (l == null || !l.status.equals("active")) { msg(p, "&cBu eşya artık satışta değil veya başkası tarafından alındı!"); return; }
+                if (l.seller.equals(id)) { msg(p, "&cKendi sattığınız eşyayı satın alamazsınız!"); return; }
+                Data.PD me = data.get(id);
+                if (me.coins < l.price) { msg(p, "&cYetersiz bakiye! Bu eşyayı almak için &e" + Data.fmt(l.price) + "$ &cgerekli."); return; }
+                long tax = l.price * Math.max(0, getConfig().getLong("auction.tax-percent", 0)) / 100;
+                me.coins -= l.price;
+                data.get(l.seller).coins += l.price - tax;
+                l.status = "sold";
+                l.date = System.currentTimeMillis();
+                ahSave();
+                giveBack(p, l.item.clone());
+                msg(p, "&aBaşarıyla eşyayı &e" + Data.fmt(l.price) + "$ &afiyata satın aldınız!");
+                Player sp = Bukkit.getPlayer(l.seller);
+                if (sp != null) msg(sp, "&aBir eşyanız ihaleyle &e" + p.getName() + " &atarafından &e" + Data.fmt(l.price) + "$ &afiyata satın alındı!");
+            }
+            case AH_CANCEL -> {
+                if (s == 15) { openAhOwn(p); return; }
+                if (s != 11) return;
+                p.closeInventory();
+                Listing l = ah.get(Integer.parseInt(g.arg));
+                if (l == null || !l.status.equals("active") || !l.seller.equals(id)) { msg(p, "&cBu eşya zaten satışta değil!"); return; }
+                ah.remove(l.id); ahSave();
+                giveBack(p, l.item.clone());
+                msg(p, "&aEşyanız satıştan kaldırıldı ve envanterinize teslim edildi!");
+            }
+            case AH_OWN -> {
+                if (s == 49) { openAh(p, 1); return; }
+                if (s >= 45 || g.ids[s] == null) return;
+                Listing l = ah.get(Integer.parseInt(g.ids[s]));
+                if (l == null || !l.seller.equals(id)) return;
+                switch (l.status) {
+                    case "active" -> openAhCancel(p, l);
+                    case "expired" -> {
+                        ah.remove(l.id); ahSave();
+                        giveBack(p, l.item.clone());
+                        msg(p, "&aSüresi dolan eşyanız envanterinize geri eklendi!");
+                        openAhOwn(p);
+                    }
+                    default -> msg(p, "&eBu eşya başarıyla satılmıştır, envantere geri alınamaz.");
+                }
+            }
+            default -> { }
+        }
+    }
+
+    @EventHandler
+    public void onAhChat(io.papermc.paper.event.player.AsyncChatEvent e) {
+        Player p = e.getPlayer();
+        if (!ahSearching.remove(p.getUniqueId())) return;
+        e.setCancelled(true);
+        String m = PlainTextComponentSerializer.plainText().serialize(e.message());
+        Bukkit.getScheduler().runTask(this, () -> {
+            if (!m.equalsIgnoreCase("iptal")) { ahQuery.put(p.getUniqueId(), m); msg(p, "&a'" + m + "' arama filtresi uygulandı."); }
+            else msg(p, "&cArama iptal edildi.");
+            openAh(p, 1);
+        });
     }
 
     // ---- bounty (basa odul): /bounty, /bounty add <oyuncu> <miktar>, /bounty clear <oyuncu>

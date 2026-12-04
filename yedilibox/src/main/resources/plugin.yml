@@ -40,6 +40,12 @@ commands:
   ah:
     description: Ihale pazari (oyuncu pazari)
     aliases: [ihale, auction]
+  korumaac:
+    description: Baslangic korumasini ac
+  korumakapat:
+    description: Baslangic korumasini kapat
+  korumasifirla:
+    description: Koruma hakkini sifirla (sadece yetkililer)
   satinal:
     description: Banka - sanal paradan nakit kagit satin al
     aliases: [satınal, paracek]

@@ -1,3 +1,6 @@
+# Baslangic korumasi (/korumaac): her oyuncunun TOPLAM koruma hakki, saat cinsinden (ornek: 6, 12, 0.5)
+koruma-time: 6
+
 # YediliBox ayarlari. Degistirdikten sonra: /yedilibox reload
 prefix: "&8[&dYediliBox&8] "
 

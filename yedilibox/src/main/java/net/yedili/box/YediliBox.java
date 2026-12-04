@@ -131,7 +131,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         ahLoad();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty", "ah")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty", "ah", "korumaac", "korumakapat", "korumasifirla")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -716,6 +716,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     }
 
     private void knock(LivingEntity le, Location from, double power) {
+        if (le instanceof Player kp && prot(kp)) return;
         Vector d = le.getLocation().toVector().subtract(from.toVector());
         if (d.lengthSquared() < 0.01) d = new Vector(0, 0, 0); else d.normalize().multiply(power);
         le.setVelocity(d.setY(0.45));
@@ -729,7 +730,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         sp(Particle.SMOKE, at.clone().add(0, 1, 0), 20, r / 3, 0.5, r / 3, 0.05);
         for (Entity n : w.getNearbyEntities(at, r, r, r)) {
             if (!(n instanceof LivingEntity le) || n == src) continue;
-            if (n instanceof Player np && (off(np.getLocation()) || fullSet(np, "creeper"))) continue;
+            if (n instanceof Player np && (off(np.getLocation()) || prot(np) || fullSet(np, "creeper"))) continue;
             damage(le, dmg, src);
             knock(le, at, 0.9);
         }
@@ -837,7 +838,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
         for (Entity n : w.getNearbyEntities(at, r, r, r)) {
             if (!(n instanceof LivingEntity le) || n == a) continue;
-            if (n instanceof Player np && (off(np.getLocation()) || fullSet(np, theme))) continue;
+            if (n instanceof Player np && (off(np.getLocation()) || prot(np) || fullSet(np, theme))) continue;
             switch (theme) {
                 case "venom" -> {
                     le.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 60 + L * 10, 1));
@@ -864,7 +865,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             int cnt = 0;
             for (Entity n : w.getNearbyEntities(at, r, r, r)) {
                 if (!(n instanceof LivingEntity le) || n == a || cnt >= 4) continue;
-                if (n instanceof Player np && (off(np.getLocation()) || fullSet(np, "ejderha"))) continue;
+                if (n instanceof Player np && (off(np.getLocation()) || prot(np) || fullSet(np, "ejderha"))) continue;
                 DragonFireball f = w.spawn(le.getLocation().add(0, 4, 0), DragonFireball.class);
                 f.setShooter(a); f.setDirection(new Vector(0, -1, 0)); f.setYield(0); f.setIsIncendiary(false);
                 f.getPersistentDataContainer().set(projKey, PersistentDataType.STRING, "ejderha:" + L);
@@ -1042,6 +1043,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         boolean sword = y.kind().equals("sword"), spear = y.kind().equals("spear");
         if (!sword && !spear) return;
         if (off(p.getLocation())) { deny(p, "region-disabled"); return; }
+        if (prot(p)) { msg(p, "&cKorumadayken özel güçleri kullanamazsınız! Kapatmak için: &b/korumakapat"); return; }
         int L = levelOf(hand);
         FileConfiguration c = getConfig();
         long cdMs = secs(Math.max(c.getDouble("right-click.min-cooldown", 4.0),
@@ -1123,7 +1125,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     private boolean enderPower(Player p) {
         if (p.isSneaking() && fullSet(p, "enderman")) {
             LivingEntity t = target(p, 25);
-            if (t instanceof Player tp && !off(tp.getLocation())) {
+            if (t instanceof Player tp && !off(tp.getLocation()) && !prot(tp)) {
                 Vector d = p.getLocation().getDirection().setY(0);
                 if (d.lengthSquared() < 0.01) d = new Vector(0, 0, 1);
                 Location dest = p.getLocation().add(d.normalize().multiply(1.6));
@@ -1214,7 +1216,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 new Particle.DustOptions(burn ? Color.fromRGB(230, 40, 20) : Color.fromRGB(190, 130, 220), 1.5f));
         for (Entity n : p.getNearbyEntities(6, 4, 6)) {
             if (!(n instanceof LivingEntity le)) continue;
-            if (le instanceof Player np && (off(np.getLocation()) || fullSet(np, th))) continue;
+            if (le instanceof Player np && (off(np.getLocation()) || prot(np) || fullSet(np, th))) continue;
             le.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 50 + L * 3, 1));
             if (burn) le.setFireTicks(100 + L * 10);
             sp(burn ? Particle.FLAME : Particle.END_ROD, le.getLocation().add(0, 1, 0), 25, 0.3, 0.8, 0.3, 0.05);
@@ -1234,7 +1236,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             if (i % 2 == 0) sp(Particle.SONIC_BOOM, l, 1);
             for (Entity n : w.getNearbyEntities(l, 1.2, 1.2, 1.2)) {
                 if (!(n instanceof LivingEntity le) || n == p || !hit.add(n.getUniqueId())) continue;
-                if (le instanceof Player np && (off(np.getLocation()) || fullSet(np, "warden"))) continue;
+                if (le instanceof Player np && (off(np.getLocation()) || prot(np) || fullSet(np, "warden"))) continue;
                 damage(le, 7 + L * 0.6, p);
                 le.setVelocity(dir.clone().multiply(1.0).setY(0.3));
             }
@@ -1243,7 +1245,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     private void webCast(Player p, LivingEntity t, int L) {
         if (t == null) return;
-        if (t instanceof Player tp && (fullSet(tp, "orumcek") || off(tp.getLocation()))) { msg(p, "&8✦ &7Hedef örümcek ağından etkilenmiyor."); return; }
+        if (t instanceof Player tp && (fullSet(tp, "orumcek") || off(tp.getLocation()) || prot(tp))) { msg(p, "&8✦ &7Hedef örümcek ağından etkilenmiyor."); return; }
         int ticks = 80 + L * 4;
         List<org.bukkit.block.Block> mine = new ArrayList<>();
         org.bukkit.block.Block base = t.getLocation().getBlock();
@@ -1451,7 +1453,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         double dmg = 3 + L * 0.6, r = 2.5 + 0.1 * L;
         for (Entity n : at.getWorld().getNearbyEntities(at, r, r, r)) {
             if (!(n instanceof LivingEntity le) || n == shooter) continue;
-            if (n instanceof Player np && (off(np.getLocation()) || fullSet(np, theme))) continue;
+            if (n instanceof Player np && (off(np.getLocation()) || prot(np) || fullSet(np, theme))) continue;
             damage(le, dmg, shooter);
             switch (theme) {
                 case "alev" -> le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 2));
@@ -2181,6 +2183,44 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                     msg(s, "&cKullanım: &e/bounty &7| &e/bounty add <oyuncu> <miktar>");
                 }
             }
+            case "korumaac" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                Data.PD d = data.get(p.getUniqueId());
+                long now = System.currentTimeMillis();
+                if (d.protDone) { msg(p, "&c" + protHours() + " saatlik koruma hakkınızı tamamladınız, tekrar koruma açamazsınız!"); return true; }
+                if (prot(p)) { msg(p, "&eKorumalarınız zaten şu anda aktif!"); return true; }
+                if (d.protEnd == 0) d.protEnd = now + (long) (protHours() * 3600000L);
+                if (now >= d.protEnd) { d.protDone = true; d.protActive = false; msg(p, "&c" + protHours() + " saatlik koruma süreniz dolmuştur, artık koruma açamazsınız!"); return true; }
+                d.protActive = true;
+                msg(p, "&aBaşlangıç koruması &eAKTİF &aedildi!");
+                msg(p, "&7Kalan toplam koruma süreniz: &b" + durText(d.protEnd - now));
+                msg(p, "&7İstediğiniz zaman &b/korumakapat &7yazarak korumayı kapatabilirsiniz.");
+            }
+            case "korumakapat" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                Data.PD d = data.get(p.getUniqueId());
+                if (!prot(p)) { msg(p, "&cKorumalarınız zaten şu anda kapalı!"); return true; }
+                d.protActive = false;
+                msg(p, "&cBaşlangıç koruması &eKAPATILDI&c!");
+                long left = d.protEnd - System.currentTimeMillis();
+                if (left > 0) msg(p, "&7Kalan süreniz (&b" + durText(left) + "&7) bitene kadar &b/korumaac &7yazarak tekrar açabilirsiniz.");
+                else { d.protDone = true; msg(p, "&cKoruma süreniz tamamen dolduğu için tekrar açamayacaksınız."); }
+            }
+            case "korumasifirla" -> {
+                if (!s.hasPermission("yedilibox.admin")) { msg(s, "&cBu komutu sadece yetkililer kullanabilir!"); return true; }
+                if (a.length < 1) { msg(s, "&cKullanım: &e/korumasifirla <oyuncu-adı> &7ya da &e/korumasifirla hepsi"); return true; }
+                if (a[0].equalsIgnoreCase("hepsi")) {
+                    for (Data.PD d : data.map.values()) { d.protActive = false; d.protDone = false; d.protEnd = 0; }
+                    msg(s, "&aTüm oyuncuların koruma verileri ve süreleri başarıyla sıfırlandı!");
+                    return true;
+                }
+                OfflinePlayer t = findPlayer(a[0]);
+                if (t == null) { msg(s, "&cOyuncu bulunamadı!"); return true; }
+                Data.PD d = data.get(t.getUniqueId());
+                d.protActive = false; d.protDone = false; d.protEnd = 0;
+                msg(s, "&e" + t.getName() + " &aisimli oyuncunun koruma hakkı ve süresi tamamen sıfırlandı!");
+                if (t.isOnline()) msg(t.getPlayer(), "&aKoruma hakkınız bir yetkili tarafından sıfırlandı. Tekrar &b/korumaac &akullanabilirsiniz!");
+            }
             case "ah" -> {
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
                 String sb = a.length > 0 ? a[0].toLowerCase(Locale.ROOT) : "";
@@ -2341,6 +2381,58 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 .replace("{chance}", String.valueOf(Math.round(chance * 100))).replace("{reward}", Data.fmt(reward)).replace("{streak}", String.valueOf(streak))));
         headCool.put(ck, now);
         headStreak.put(k.getUniqueId(), 0);
+    }
+
+    // ================================================================ BASLANGIC KORUMASI (/korumaac, /korumakapat, /korumasifirla)
+    private double protHours() { return getConfig().getDouble("koruma-time", 6); }
+
+    private String durText(long ms) {
+        long s = Math.max(0, ms / 1000);
+        return (s / 3600) + "sa " + (s % 3600 / 60) + "dk " + (s % 60) + "sn";
+    }
+
+    /** Oyuncunun korumasi su an acik mi (suresi dolduysa kapatir). */
+    boolean prot(Player p) {
+        Data.PD d = data.map.get(p.getUniqueId());
+        if (d == null || !d.protActive) return false;
+        if (System.currentTimeMillis() >= d.protEnd) { d.protActive = false; d.protDone = true; return false; }
+        return true;
+    }
+
+    private Player playerOf(Entity en) {
+        if (en instanceof Player p) return p;
+        if (en instanceof Projectile pr && pr.getShooter() instanceof Player p) return p;
+        return null;
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onProtDamage(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player v) || !prot(v)) return;
+        e.setCancelled(true);
+        if (e instanceof EntityDamageByEntityEvent be) {
+            Player a = playerOf(be.getDamager());
+            if (a != null && !a.equals(v) && cool(a, "protmsg", 2000)) msg(a, "&cBu oyuncunun koruması açık olduğu için ona saldıramazsınız!");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onProtAttack(EntityDamageByEntityEvent e) {
+        if (!(e.getEntity() instanceof Player v)) return;
+        Player a = playerOf(e.getDamager());
+        if (a == null || a.equals(v) || !prot(a)) return;
+        e.setCancelled(true);
+        if (cool(a, "protmsg", 2000)) msg(a, "&cKorumadayken başkalarına saldıramazsınız! Kapatmak için: &b/korumakapat");
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onProtEffect(EntityPotionEffectEvent e) {
+        if (!(e.getEntity() instanceof Player p) || !prot(p) || e.getNewEffect() == null) return;
+        PotionEffectType t = e.getNewEffect().getType();
+        if (t.equals(PotionEffectType.POISON) || t.equals(PotionEffectType.WEAKNESS) || t.equals(PotionEffectType.SLOWNESS)
+                || t.equals(PotionEffectType.BLINDNESS) || t.equals(PotionEffectType.WITHER) || t.equals(PotionEffectType.HUNGER)
+                || t.equals(PotionEffectType.NAUSEA) || t.equals(PotionEffectType.DARKNESS) || t.equals(PotionEffectType.MINING_FATIGUE)
+                || t.equals(PotionEffectType.LEVITATION) || t.equals(PotionEffectType.INSTANT_DAMAGE) || t.equals(PotionEffectType.GLOWING))
+            e.setCancelled(true);
     }
 
     // ================================================================ IHALE PAZARI (/ah, /ihale)

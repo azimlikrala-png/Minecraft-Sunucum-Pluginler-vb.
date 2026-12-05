@@ -7,7 +7,7 @@ import org.jetbrains.annotations.NotNull;
 
 /** Tum YediliBox menuleri icin tasiyici. */
 final class Gui implements InventoryHolder {
-    enum T { MAIN, ITEMS, PICK, MARKET, BANK, KEYS, FFA, FFA_CONFIRM, BALTOP, BOUNTY, AH, AH_CONFIRM, AH_CANCEL, AH_OWN, WARPS }
+    enum T { MAIN, ITEMS, PICK, MARKET, BANK, KEYS, FFA, FFA_CONFIRM, BALTOP, BOUNTY, AH, AH_CONFIRM, AH_CANCEL, AH_OWN, WARPS, KIT_MAIN, KIT_RUTBE }
 
     final T type;
     final int invSlot;               // PICK: secili esyanin envanter slotu

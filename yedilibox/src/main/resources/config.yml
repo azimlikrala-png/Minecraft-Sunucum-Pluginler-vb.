@@ -539,6 +539,374 @@ warps:
         - ""
         - "&a(Tıkla ve Işınlan)"
 
+# ---------------- KIT SISTEMI (/kit) ----------------
+# Rutbe kitleri rutbe puanina baglidir: her kitte "rutbe:" yazan rutbenin baslangic puani sart olur
+# (rutbe: bolumundeki tablodan otomatik). Ozel puan istersen kite "puan: 1234" ekle.
+# Esya satiri: "MATERIAL ADET BUYU=SEVIYE,BUYU=SEVIYE"   ornek: "NETHERITE_SWORD 1 SHARPNESS=10,FIRE_ASPECT=2"
+#              "yedili:<esya-id> 1" ile YediliBox'in ozel esyalari da verilebilir (id'ler: /yedilibox list).
+# Buyu seviyesi vanilla sinirini asabilir. Uzerinde degisiklik: /yedilibox reload
+kit:
+  enabled: true
+  menu-title: "&8Kit Menüsü"
+  rutbe-menu-title: "&8Rütbe Kitleri Menüsü"
+  rutbe-menu-satir: 5
+  geri-slot: 40
+  arka-plan: GRAY_STAINED_GLASS_PANE
+  min-bos-slot: 15          # kit almak icin gereken bos envanter yeri
+  mesaj-yer: "&cEnvanterinde yeterli yer yok! En az {adet} boş yer açmalısın."
+  mesaj-puan: "&cBu kiti alabilmek için en az &f{puan_gerekli} Puan &csahip olmalısın!"
+  mesaj-bekleme: "&cKitin yenilenmesine &e{sure} &ckaldı"
+  durum-puan: "&c✖ Yetersiz Puan! (Mevcut: {puan})"
+  durum-bekleme: "&c✖ Bekleme Süresi: &e{sure}"
+  durum-hazir: "&a✔ Tıklayarak alabilirsin!"
+  lore:                      # rutbe kitlerinin menudeki aciklamasi
+    - "&7Gereksinim: &f{puan_gerekli} Puan"
+    - "&7Yenilenme Süresi: &e{saat} Saat"
+    - ""
+    - "{durum}"
+  rutbe-ikon:                # ana menudeki "Rutbe Kitleri" dugmesi
+    slot: 10
+    material: NETHERITE_CHESTPLATE
+    name: "&b&l🌟 Rütbe Kitleri"
+    lore:
+      - "&7Rütbene göre özel kitleri almak için tıkla!"
+      - "&7Mevcut Puanın: &e{puan}"
+      - ""
+      - "&eTıklayarak Rütbe Kitleri Menüsünü Aç"
+  # Ozel (yetkiye bagli) kitler. Yeni kit eklemek icin ayni bicimde blok yaz.
+  ozel:
+    medya:
+      slot: 12
+      material: NETHERITE_HELMET
+      name: "&d&lMedya Kit"
+      yetki: kit.medya
+      yetki-mesaj: "&cBu kiti alabilmek için &dMEDYA &crankına sahip olmalısın!"
+      saat: 24
+      mesaj-alindi: "&dFull büyülü Netherite Medya kitini başarıyla aldın!"
+      lore:
+        - "&7Gereksinim: &dMEDYA Rank"
+        - "&7Yenilenme Süresi: &e24 Saat"
+        - ""
+        - "&eTıklayarak alabilirsin."
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_BOOTS 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_SWORD 1 SHARPNESS=6,UNBREAKING=3"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=6,UNBREAKING=3,FORTUNE=3,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=3,MENDING=1"
+        - "FIREWORK_ROCKET 192"
+        - "GOLDEN_APPLE 64"
+        - "COOKED_BEEF 64"
+    booster:
+      slot: 14
+      material: NETHERITE_HELMET
+      name: "&c&lBooster Kit"
+      yetki: kit.booster
+      yetki-mesaj: "&cBu kiti alabilmek için &cBOOSTER &crankına sahip olmalısın!"
+      saat: 24
+      mesaj-alindi: "&cFull büyülü Netherite Booster kitini başarıyla aldın!"
+      lore:
+        - "&7Gereksinim: &cBOOSTER Rank"
+        - "&7Yenilenme Süresi: &e24 Saat"
+        - ""
+        - "&eTıklayarak alabilirsin."
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_BOOTS 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_SWORD 1 SHARPNESS=6,UNBREAKING=3"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=6,UNBREAKING=3,FORTUNE=3,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=3,MENDING=1"
+        - "FIREWORK_ROCKET 192"
+        - "GOLDEN_APPLE 64"
+        - "COOKED_BEEF 64"
+
+  rutbe-kitleri:
+    acemi:
+      rutbe: Acemi
+      slot: 10
+      material: IRON_HELMET
+      name: "&7🌱 Acemi Kit"
+      saat: 25
+      mesaj-alindi: "&7🌱 Acemi Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "DIAMOND_HELMET 1 PROTECTION=4,UNBREAKING=3"
+        - "DIAMOND_CHESTPLATE 1 PROTECTION=4,UNBREAKING=3"
+        - "DIAMOND_LEGGINGS 1 PROTECTION=4,UNBREAKING=3"
+        - "DIAMOND_BOOTS 1 PROTECTION=4,UNBREAKING=3"
+        - "DIAMOND_SWORD 1 SHARPNESS=4,UNBREAKING=3"
+        - "DIAMOND_PICKAXE 1 EFFICIENCY=4,UNBREAKING=3"
+        - "ELYTRA 1 UNBREAKING=3,MENDING=1"
+        - "FIREWORK_ROCKET 64"
+        - "GOLDEN_APPLE 16"
+        - "COOKED_BEEF 64"
+    bronze:
+      rutbe: Bronze
+      slot: 11
+      material: LEATHER_HELMET
+      name: "&c🥉 Bronze Kit"
+      saat: 25
+      mesaj-alindi: "&c🥉 Bronze Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "DIAMOND_HELMET 1 PROTECTION=4,UNBREAKING=3"
+        - "DIAMOND_CHESTPLATE 1 PROTECTION=4,UNBREAKING=3"
+        - "DIAMOND_LEGGINGS 1 PROTECTION=4,UNBREAKING=3"
+        - "DIAMOND_BOOTS 1 PROTECTION=4,UNBREAKING=3"
+        - "DIAMOND_SWORD 1 SHARPNESS=5,UNBREAKING=3"
+        - "DIAMOND_PICKAXE 1 EFFICIENCY=5,UNBREAKING=3"
+        - "ELYTRA 1 UNBREAKING=3,MENDING=1"
+        - "FIREWORK_ROCKET 96"
+        - "GOLDEN_APPLE 24"
+        - "COOKED_BEEF 64"
+    komur:
+      rutbe: Kömür
+      slot: 12
+      material: COAL_BLOCK
+      name: "&8🌑 Kömür Kit"
+      saat: 25
+      mesaj-alindi: "&8🌑 Kömür Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "DIAMOND_HELMET 1 PROTECTION=5,UNBREAKING=3"
+        - "DIAMOND_CHESTPLATE 1 PROTECTION=5,UNBREAKING=3"
+        - "DIAMOND_LEGGINGS 1 PROTECTION=5,UNBREAKING=3"
+        - "DIAMOND_BOOTS 1 PROTECTION=5,UNBREAKING=3"
+        - "DIAMOND_SWORD 1 SHARPNESS=5,UNBREAKING=3,FIRE_ASPECT=1"
+        - "DIAMOND_PICKAXE 1 EFFICIENCY=5,UNBREAKING=3,FORTUNE=1"
+        - "ELYTRA 1 UNBREAKING=3,MENDING=1"
+        - "FIREWORK_ROCKET 128"
+        - "GOLDEN_APPLE 32"
+        - "COOKED_BEEF 64"
+    bakir:
+      rutbe: Bakır
+      slot: 13
+      material: COPPER_BLOCK
+      name: "&6🟠 Bakır Kit"
+      saat: 25
+      mesaj-alindi: "&6🟠 Bakır Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_BOOTS 1 PROTECTION=5,UNBREAKING=3"
+        - "NETHERITE_SWORD 1 SHARPNESS=5,UNBREAKING=3,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=5,UNBREAKING=3,FORTUNE=2"
+        - "ELYTRA 1 UNBREAKING=3,MENDING=1"
+        - "FIREWORK_ROCKET 160"
+        - "GOLDEN_APPLE 40"
+        - "COOKED_BEEF 64"
+    demir:
+      rutbe: Demir
+      slot: 14
+      material: IRON_CHESTPLATE
+      name: "&7⛓️ Demir Kit"
+      saat: 25
+      mesaj-alindi: "&7⛓️ Demir Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=5,UNBREAKING=4"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=5,UNBREAKING=4"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=5,UNBREAKING=4"
+        - "NETHERITE_BOOTS 1 PROTECTION=5,UNBREAKING=4"
+        - "NETHERITE_SWORD 1 SHARPNESS=6,UNBREAKING=3,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=6,UNBREAKING=4,FORTUNE=2"
+        - "ELYTRA 1 UNBREAKING=3,MENDING=1"
+        - "FIREWORK_ROCKET 192"
+        - "GOLDEN_APPLE 48"
+        - "ENCHANTED_GOLDEN_APPLE 1"
+        - "COOKED_BEEF 64"
+    altin:
+      rutbe: Altın
+      slot: 15
+      material: GOLDEN_CHESTPLATE
+      name: "&e🟡 Altın Kit"
+      saat: 25
+      mesaj-alindi: "&e🟡 Altın Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=6,UNBREAKING=4"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=6,UNBREAKING=4"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=6,UNBREAKING=4"
+        - "NETHERITE_BOOTS 1 PROTECTION=6,UNBREAKING=4"
+        - "NETHERITE_SWORD 1 SHARPNESS=6,UNBREAKING=4,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=6,UNBREAKING=4,FORTUNE=3,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=4,MENDING=1"
+        - "FIREWORK_ROCKET 224"
+        - "GOLDEN_APPLE 64"
+        - "ENCHANTED_GOLDEN_APPLE 2"
+        - "COOKED_BEEF 64"
+    platinium:
+      rutbe: Platinium
+      slot: 16
+      material: DIAMOND_CHESTPLATE
+      name: "&b💎 Platinium Kit"
+      saat: 25
+      mesaj-alindi: "&b💎 Platinium Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=6,UNBREAKING=5"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=6,UNBREAKING=5"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=6,UNBREAKING=5"
+        - "NETHERITE_BOOTS 1 PROTECTION=6,UNBREAKING=5"
+        - "NETHERITE_SWORD 1 SHARPNESS=7,UNBREAKING=4,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=7,UNBREAKING=5,FORTUNE=3,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=4,MENDING=1"
+        - "FIREWORK_ROCKET 256"
+        - "GOLDEN_APPLE 64"
+        - "ENCHANTED_GOLDEN_APPLE 4"
+        - "COOKED_BEEF 64"
+    elmas:
+      rutbe: Elmas
+      slot: 19
+      material: DIAMOND_BLOCK
+      name: "&3🔷 Elmas Kit"
+      saat: 25
+      mesaj-alindi: "&3🔷 Elmas Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=7,UNBREAKING=5"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=7,UNBREAKING=5"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=7,UNBREAKING=5"
+        - "NETHERITE_BOOTS 1 PROTECTION=7,UNBREAKING=5"
+        - "NETHERITE_SWORD 1 SHARPNESS=7,UNBREAKING=5,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=7,UNBREAKING=5,FORTUNE=4,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=5,MENDING=1"
+        - "FIREWORK_ROCKET 288"
+        - "GOLDEN_APPLE 64"
+        - "ENCHANTED_GOLDEN_APPLE 6"
+        - "COOKED_BEEF 64"
+    redstone:
+      rutbe: Redstone
+      slot: 20
+      material: REDSTONE_BLOCK
+      name: "&4🔴 Redstone Kit"
+      saat: 25
+      mesaj-alindi: "&4🔴 Redstone Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=7,UNBREAKING=6"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=7,UNBREAKING=6"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=7,UNBREAKING=6"
+        - "NETHERITE_BOOTS 1 PROTECTION=7,UNBREAKING=6"
+        - "NETHERITE_SWORD 1 SHARPNESS=8,UNBREAKING=5,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=8,UNBREAKING=6,FORTUNE=4,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=5,MENDING=1"
+        - "FIREWORK_ROCKET 320"
+        - "GOLDEN_APPLE 64"
+        - "ENCHANTED_GOLDEN_APPLE 8"
+        - "COOKED_BEEF 64"
+    zumrut:
+      rutbe: Zümrüt
+      slot: 21
+      material: EMERALD_BLOCK
+      name: "&2🟩 Zümrüt Kit"
+      saat: 25
+      mesaj-alindi: "&2🟩 Zümrüt Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=8,UNBREAKING=6"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=8,UNBREAKING=6"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=8,UNBREAKING=6"
+        - "NETHERITE_BOOTS 1 PROTECTION=8,UNBREAKING=6"
+        - "NETHERITE_SWORD 1 SHARPNESS=8,UNBREAKING=6,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=8,UNBREAKING=6,FORTUNE=5,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=6,MENDING=1"
+        - "FIREWORK_ROCKET 352"
+        - "GOLDEN_APPLE 64"
+        - "ENCHANTED_GOLDEN_APPLE 10"
+        - "COOKED_BEEF 64"
+    usta:
+      rutbe: Usta
+      slot: 22
+      material: NETHERITE_HELMET
+      name: "&9⚔️ Usta Kit"
+      saat: 25
+      mesaj-alindi: "&9⚔️ Usta Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=8,UNBREAKING=7"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=8,UNBREAKING=7"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=8,UNBREAKING=7"
+        - "NETHERITE_BOOTS 1 PROTECTION=8,UNBREAKING=7"
+        - "NETHERITE_SWORD 1 SHARPNESS=9,UNBREAKING=6,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=9,UNBREAKING=7,FORTUNE=5,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=6,MENDING=1"
+        - "FIREWORK_ROCKET 384"
+        - "GOLDEN_APPLE 64"
+        - "ENCHANTED_GOLDEN_APPLE 12"
+        - "COOKED_BEEF 64"
+    kral:
+      rutbe: Kral
+      slot: 23
+      material: GOLD_BLOCK
+      name: "&6👑 Kral Kit"
+      saat: 25
+      mesaj-alindi: "&6👑 Kral Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=9,UNBREAKING=7"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=9,UNBREAKING=7"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=9,UNBREAKING=7"
+        - "NETHERITE_BOOTS 1 PROTECTION=9,UNBREAKING=7"
+        - "NETHERITE_SWORD 1 SHARPNESS=9,UNBREAKING=7,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=9,UNBREAKING=7,FORTUNE=6,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=7,MENDING=1"
+        - "FIREWORK_ROCKET 416"
+        - "GOLDEN_APPLE 64"
+        - "ENCHANTED_GOLDEN_APPLE 16"
+        - "COOKED_BEEF 64"
+    efsane:
+      rutbe: Efsane
+      slot: 24
+      material: DRAGON_BREATH
+      name: "&d🔮 Efsane Kit"
+      saat: 25
+      mesaj-alindi: "&d🔮 Efsane Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=9,UNBREAKING=8"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=9,UNBREAKING=8"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=9,UNBREAKING=8"
+        - "NETHERITE_BOOTS 1 PROTECTION=9,UNBREAKING=8"
+        - "NETHERITE_SWORD 1 SHARPNESS=10,UNBREAKING=7,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=10,UNBREAKING=8,FORTUNE=6,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=7,MENDING=1"
+        - "FIREWORK_ROCKET 448"
+        - "GOLDEN_APPLE 64"
+        - "ENCHANTED_GOLDEN_APPLE 20"
+        - "COOKED_BEEF 64"
+    efsanevi:
+      rutbe: Efsanevi
+      slot: 25
+      material: BEACON
+      name: "&5✨ Efsanevi Kit"
+      saat: 25
+      mesaj-alindi: "&5✨ Efsanevi Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=10,UNBREAKING=8"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=10,UNBREAKING=8"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=10,UNBREAKING=8"
+        - "NETHERITE_BOOTS 1 PROTECTION=10,UNBREAKING=8"
+        - "NETHERITE_SWORD 1 SHARPNESS=10,UNBREAKING=8,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=10,UNBREAKING=8,FORTUNE=7,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=8,MENDING=1"
+        - "FIREWORK_ROCKET 480"
+        - "GOLDEN_APPLE 64"
+        - "ENCHANTED_GOLDEN_APPLE 25"
+        - "COOKED_BEEF 64"
+    olumsuz:
+      rutbe: Ölümsüz
+      slot: 26
+      material: NETHERITE_CHESTPLATE
+      name: "&4⚡ Ölümsüz Kit"
+      saat: 25
+      mesaj-alindi: "&4⚡ Ölümsüz Kitini &abaşarıyla aldın!"
+      esyalar:
+        - "NETHERITE_HELMET 1 PROTECTION=10,UNBREAKING=10"
+        - "NETHERITE_CHESTPLATE 1 PROTECTION=10,UNBREAKING=10"
+        - "NETHERITE_LEGGINGS 1 PROTECTION=10,UNBREAKING=10"
+        - "NETHERITE_BOOTS 1 PROTECTION=10,UNBREAKING=10"
+        - "NETHERITE_SWORD 1 SHARPNESS=10,UNBREAKING=10,FIRE_ASPECT=2"
+        - "NETHERITE_PICKAXE 1 EFFICIENCY=10,UNBREAKING=10,FORTUNE=8,MENDING=1"
+        - "ELYTRA 1 UNBREAKING=10,MENDING=1"
+        - "FIREWORK_ROCKET 576"
+        - "GOLDEN_APPLE 64"
+        - "ENCHANTED_GOLDEN_APPLE 32"
+        - "COOKED_BEEF 64"
+
 # ---------------- KEY MARKET (/key, /keymarket, /anahtar) ----------------
 # Her anahtar icin:
 #   id:       konsola giden komuttaki anahtar adi (crate eklentindeki kasa adi)  -> burayi degistirirsen komut da degisir

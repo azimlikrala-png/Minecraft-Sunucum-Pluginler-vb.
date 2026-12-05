@@ -64,6 +64,8 @@ commands:
   boxpvp:
     description: Dunya arenalari menusu
     aliases: [arenalar, dunyar, warps]
+  kit:
+    description: Kit menusu (rutbe kitleri, medya, booster)
 permissions:
   yedilibox.admin:
     description: YediliBox yönetim ve para yetkisi

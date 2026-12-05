@@ -131,7 +131,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         ahLoad();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty", "ah", "korumaac", "korumakapat", "korumasifirla", "rutbe", "rutbecheck", "rutbetop", "boxpvp")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty", "ah", "korumaac", "korumakapat", "korumasifirla", "rutbe", "rutbecheck", "rutbetop", "boxpvp", "kit")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -2050,6 +2050,16 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case BANK -> clickBank(p, g, s);
             case AH, AH_CONFIRM, AH_CANCEL, AH_OWN -> clickAh(p, g, s);
             case KEYS -> clickKeys(p, g, s);
+            case KIT_MAIN -> {
+                String k = g.ids[s];
+                if (k == null) return;
+                if (k.equals("__rutbe")) openKitRutbe(p); else kitClaim(p, k);
+            }
+            case KIT_RUTBE -> {
+                String k = g.ids[s];
+                if (k == null) return;
+                if (k.equals("__back")) openKit(p); else kitClaim(p, k);
+            }
             case WARPS -> { if (g.ids[s] != null) { p.closeInventory(); warpGo(p, g.ids[s]); } }
             case FFA -> { if (s >= 0 && s < 54 && g.ids[s] != null) { p.closeInventory(); openFfaConfirm(p, g.ids[s]); } }
             case FFA_CONFIRM -> {
@@ -2183,6 +2193,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 Data.PD d = data.get(p.getUniqueId());
                 d.noFx = !d.noFx;
                 msg(p, d.noFx ? "&7Eşya parçacıkları &cKAPATILDI &7(sadece sen göremezsin). Açmak için tekrar &e/partikul" : "&7Eşya parçacıkları &aAÇILDI&7.");
+            }
+            case "kit" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                openKit(p);
             }
             case "boxpvp" -> {
                 if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
@@ -3690,5 +3704,187 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 warpCmds.add(cmd);
             }
         }
+    }
+
+    // ================================================================ KIT SISTEMI (/kit) - rutbe puanina bagli
+    private static final String KIT_RUTBE_PATH = "kit.rutbe-kitleri.";
+    private static final String KIT_OZEL_PATH = "kit.ozel.";
+
+    private org.bukkit.configuration.ConfigurationSection kitSec(String id) {
+        FileConfiguration c = getConfig();
+        org.bukkit.configuration.ConfigurationSection s = c.getConfigurationSection(KIT_RUTBE_PATH + id);
+        return s != null ? s : c.getConfigurationSection(KIT_OZEL_PATH + id);
+    }
+
+    private boolean kitIsRutbe(String id) { return getConfig().isConfigurationSection(KIT_RUTBE_PATH + id); }
+
+    /** Kitin puan sarti: "puan:" yazildiysa o, yoksa "rutbe:" adli rutbenin baslangic puani (rutbe tablosundan). */
+    private long kitNeed(org.bukkit.configuration.ConfigurationSection s) {
+        if (s.contains("puan")) return Math.max(0, s.getLong("puan"));
+        String r = s.getString("rutbe");
+        if (r == null) return 0;
+        int idx = Rutbe.find(r);
+        return idx < 0 ? 0 : Rutbe.START[idx];
+    }
+
+    private String kitFmt(long n) { return String.format(Locale.GERMANY, "%,d", n); }
+
+    private String kitCfg(String key, String def) { return getConfig().getString("kit." + key, def); }
+
+    private int freeSlots(Player p) {
+        int n = 0;
+        for (int i = 0; i < 36; i++) { ItemStack it = p.getInventory().getItem(i); if (it == null || it.getType().isAir()) n++; }
+        return n;
+    }
+
+    /** "NETHERITE_HELMET 1 PROTECTION=9,UNBREAKING=7"  veya  "yedili:<esya-id> 1". */
+    private List<ItemStack> kitParse(String spec) {
+        List<ItemStack> out = new ArrayList<>();
+        String[] t = spec.trim().split("\\s+");
+        if (t.length == 0 || t[0].isEmpty()) return out;
+        int amount = 1;
+        int ei = 1;
+        if (t.length > 1) { try { amount = Math.max(1, Integer.parseInt(t[1])); ei = 2; } catch (NumberFormatException ignored) { } }
+        ItemStack base;
+        if (t[0].toLowerCase(Locale.ROOT).startsWith("yedili:")) {
+            Items.Def df = Items.BY_ID.get(t[0].substring(7));
+            if (df == null) { getLogger().warning("kit: bilinmeyen YediliBox esyasi: " + t[0]); return out; }
+            base = Items.make(df);
+        } else {
+            Material m = Material.matchMaterial(t[0]);
+            if (m == null || m.isAir()) { getLogger().warning("kit: bilinmeyen esya: " + t[0]); return out; }
+            base = new ItemStack(m);
+        }
+        if (t.length > ei && !t[0].toLowerCase(Locale.ROOT).startsWith("yedili:")) {
+            ItemMeta meta = base.getItemMeta();
+            for (String en : t[ei].split(",")) {
+                String[] kv = en.split("=");
+                if (kv.length != 2) continue;
+                Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(kv[0].trim().toLowerCase(Locale.ROOT).replace(' ', '_')));
+                if (e == null) { getLogger().warning("kit: bilinmeyen buyu: " + kv[0]); continue; }
+                try { meta.addEnchant(e, Integer.parseInt(kv[1].trim()), true); } catch (NumberFormatException ignored) { }
+            }
+            base.setItemMeta(meta);
+        }
+        int max = Math.max(1, base.getMaxStackSize());
+        while (amount > 0) {
+            ItemStack c = base.clone();
+            c.setAmount(Math.min(amount, max));
+            amount -= c.getAmount();
+            out.add(c);
+        }
+        return out;
+    }
+
+    private String kitFill(String s, long have, long need, long hours, String sure) {
+        return s.replace("{puan}", kitFmt(have)).replace("{puan_gerekli}", kitFmt(need))
+                .replace("{saat}", String.valueOf(hours)).replace("{sure}", sure);
+    }
+
+    private ItemStack kitBg() {
+        Material bg = Material.matchMaterial(kitCfg("arka-plan", "GRAY_STAINED_GLASS_PANE"));
+        return bg == null || bg.isAir() ? null : icon(bg, " ");
+    }
+
+    void openKit(Player p) {
+        FileConfiguration c = getConfig();
+        if (!c.getBoolean("kit.enabled", true)) { msg(p, "&cKit sistemi kapalı."); return; }
+        Gui g = new Gui(Gui.T.KIT_MAIN, 27, kitCfg("menu-title", "&8Kit Menüsü"), -1);
+        ItemStack bg = kitBg();
+        if (bg != null) for (int i = 0; i < 27; i++) g.getInventory().setItem(i, bg);
+        long have = rutbePuan(data.get(p.getUniqueId()));
+        List<String> ids = new ArrayList<>();
+        ids.add("__rutbe");
+        org.bukkit.configuration.ConfigurationSection oz = c.getConfigurationSection("kit.ozel");
+        if (oz != null) ids.addAll(oz.getKeys(false));
+        for (String id : ids) {
+            org.bukkit.configuration.ConfigurationSection s = id.equals("__rutbe") ? c.getConfigurationSection("kit.rutbe-ikon") : oz.getConfigurationSection(id);
+            if (s == null) continue;
+            int slot = s.getInt("slot", -1);
+            if (slot < 0 || slot >= 27) continue;
+            Material m = Material.matchMaterial(s.getString("material", "CHEST"));
+            if (m == null) m = Material.CHEST;
+            List<String> lore = new ArrayList<>();
+            for (String l : s.getStringList("lore")) lore.add(kitFill(l, have, 0, s.getLong("saat", 24), ""));
+            g.getInventory().setItem(slot, icon(m, s.getString("name", id), lore.toArray(new String[0])));
+            g.ids[slot] = id;
+        }
+        p.openInventory(g.getInventory());
+    }
+
+    void openKitRutbe(Player p) {
+        FileConfiguration c = getConfig();
+        int rows = Math.max(1, Math.min(6, c.getInt("kit.rutbe-menu-satir", 5)));
+        Gui g = new Gui(Gui.T.KIT_RUTBE, rows * 9, kitCfg("rutbe-menu-title", "&8Rütbe Kitleri Menüsü"), -1);
+        ItemStack bg = kitBg();
+        if (bg != null) for (int i = 0; i < rows * 9; i++) g.getInventory().setItem(i, bg);
+        Data.PD d = data.get(p.getUniqueId());
+        long have = rutbePuan(d), now = System.currentTimeMillis();
+        org.bukkit.configuration.ConfigurationSection ks = c.getConfigurationSection("kit.rutbe-kitleri");
+        if (ks != null) for (String id : ks.getKeys(false)) {
+            org.bukkit.configuration.ConfigurationSection s = ks.getConfigurationSection(id);
+            if (s == null) continue;
+            int slot = s.getInt("slot", -1);
+            if (slot < 0 || slot >= rows * 9) continue;
+            long need = kitNeed(s), hours = s.getLong("saat", 25);
+            Long until = d.kit.get("rutbe_" + id);
+            String durum = have < need ? kitCfg("durum-puan", "&c✖ Yetersiz Puan! (Mevcut: {puan})")
+                    : until != null && until > now ? kitCfg("durum-bekleme", "&c✖ Bekleme Süresi: &e{sure}")
+                    : kitCfg("durum-hazir", "&a✔ Tıklayarak alabilirsin!");
+            String sure = until != null && until > now ? durText(until - now) : "";
+            List<String> lore = new ArrayList<>();
+            for (String l : c.getStringList("kit.lore")) lore.add(kitFill(l.replace("{durum}", durum), have, need, hours, sure));
+            Material m = Material.matchMaterial(s.getString("material", "CHEST"));
+            if (m == null) m = Material.CHEST;
+            g.getInventory().setItem(slot, icon(m, s.getString("name", id), lore.toArray(new String[0])));
+            g.ids[slot] = id;
+        }
+        int back = c.getInt("kit.geri-slot", 40);
+        if (back >= 0 && back < rows * 9) {
+            g.getInventory().setItem(back, icon(Material.ARROW, "&c&l← Geri Dön", "&7Ana kit menüsüne dönmek için tıkla."));
+            g.ids[back] = "__back";
+        }
+        p.openInventory(g.getInventory());
+    }
+
+    void kitClaim(Player p, String id) {
+        FileConfiguration c = getConfig();
+        org.bukkit.configuration.ConfigurationSection s = kitSec(id);
+        if (s == null) return;
+        boolean rutbeKit = kitIsRutbe(id);
+        String key = rutbeKit ? "rutbe_" + id : id;
+        p.closeInventory();
+        int minFree = c.getInt("kit.min-bos-slot", 15);
+        if (freeSlots(p) < minFree) {
+            p.sendMessage(Items.deco(kitCfg("mesaj-yer", "&cEnvanterinde yeterli yer yok! En az {adet} boş yer açmalısın.").replace("{adet}", String.valueOf(minFree))));
+            return;
+        }
+        Data.PD d = data.get(p.getUniqueId());
+        long have = rutbePuan(d);
+        if (rutbeKit) {
+            long need = kitNeed(s);
+            if (have < need) {
+                p.sendMessage(Items.deco(kitCfg("mesaj-puan", "&cBu kiti alabilmek için en az &f{puan_gerekli} Puan &csahip olmalısın!").replace("{puan_gerekli}", kitFmt(need))));
+                return;
+            }
+        } else {
+            String perm = s.getString("yetki", "");
+            if (!perm.isEmpty() && !p.hasPermission(perm)) {
+                p.sendMessage(Items.deco(s.getString("yetki-mesaj", "&cBu kiti alabilmek için gerekli yetkiye sahip değilsin!")));
+                return;
+            }
+        }
+        long now = System.currentTimeMillis();
+        Long until = d.kit.get(key);
+        if (until != null && until > now) {
+            p.sendMessage(Items.deco(kitCfg("mesaj-bekleme", "&cKitin yenilenmesine &e{sure} &ckaldı").replace("{sure}", durText(until - now))));
+            return;
+        }
+        for (String spec : s.getStringList("esyalar"))
+            for (ItemStack it : kitParse(spec))
+                for (ItemStack left : p.getInventory().addItem(it).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+        d.kit.put(key, now + (long) (s.getDouble("saat", 24) * 3600_000L));
+        p.sendMessage(Items.deco(s.getString("mesaj-alindi", "&aKitini başarıyla aldın!")));
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
     }
 }

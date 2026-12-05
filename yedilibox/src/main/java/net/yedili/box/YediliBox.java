@@ -131,7 +131,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         ahLoad();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty", "ah", "korumaac", "korumakapat", "korumasifirla")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty", "ah", "korumaac", "korumakapat", "korumasifirla", "rutbe", "rutbecheck", "rutbetop")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -140,9 +140,12 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         Bukkit.getScheduler().runTaskTimer(this, this::fxTick, 60L, 4L);
         Bukkit.getScheduler().runTaskTimer(this, this::fastTick, 40L, 2L);
         Bukkit.getScheduler().runTaskTimer(this, this::afkTick, 100L, 20L);
+        Bukkit.getScheduler().runTaskTimer(this, this::rutbeTick, 100L, 100L);
+        Bukkit.getScheduler().runTaskTimer(this, this::rutbeSure, Math.max(1, getConfig().getLong("rutbe.sure-dakika", 10)) * 1200L, Math.max(1, getConfig().getLong("rutbe.sure-dakika", 10)) * 1200L);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> data.save(), 6000L, 6000L);
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new Papi(this).register();
+            new RutbePapi(this).register();
             getLogger().info("PlaceholderAPI bulundu: %yedili_...% yer tutucular hazir.");
         }
         getLogger().info("YediliBox hazir: " + Items.ALL.size() + " esya, " + powers.all.size() + " ek guc.");
@@ -2178,6 +2181,9 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 d.noFx = !d.noFx;
                 msg(p, d.noFx ? "&7Eşya parçacıkları &cKAPATILDI &7(sadece sen göremezsin). Açmak için tekrar &e/partikul" : "&7Eşya parçacıkları &aAÇILDI&7.");
             }
+            case "rutbe" -> rutbeAdmin(s, a);
+            case "rutbecheck" -> rutbeCheck(s, a);
+            case "rutbetop" -> rutbeTop(s);
             case "2para" -> giveMoneyPaper(s, a);
             case "pay" -> {
                 String[] b = new String[a.length + 1];
@@ -3276,6 +3282,21 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             if (a.length == 1) for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
             return out;
         }
+        if (name.equals("rutbe")) {
+            if (!s.hasPermission("yedilibox.admin")) return out;
+            if (a.length == 1) { for (String x : List.of("reset", "ekle")) if (x.startsWith(last)) out.add(x); }
+            else if (a.length == 2) {
+                if (a[0].equalsIgnoreCase("reset") && "all".startsWith(last)) out.add("all");
+                for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
+            } else if (a.length == 3 && a[0].equalsIgnoreCase("ekle")) {
+                for (String n : Rutbe.names().split(", ")) if (Rutbe.norm(n).startsWith(Rutbe.norm(last))) out.add(n);
+            }
+            return out;
+        }
+        if (name.equals("rutbecheck")) {
+            if (a.length == 1) for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
+            return out;
+        }
         if (name.equals("para")) {
             if (a.length == 1) {
                 for (String x : List.of("yardim", "gonder")) if (x.startsWith(last)) out.add(x);
@@ -3303,5 +3324,211 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             for (String id : powers.all.keySet()) if (id.startsWith(last)) out.add(id);
         }
         return out;
+    }
+
+    // ================================================================ RUTBE SISTEMI (eski Skript'in yerine; para = YediliBox parasi)
+    private final Map<UUID, String> rutbeName = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, String> rutbeDisp = new HashMap<>();
+    private final Map<String, Long> rutbeKillCool = new HashMap<>();
+
+    void rmsg(CommandSender s, String text) { s.sendMessage(Items.deco(getConfig().getString("rutbe.prefix", "&8[&b🌟 Rütbe&8] ") + text)); }
+
+    long rutbePuan(Data.PD d) {
+        return d.rp + Math.max(0, d.coins) / Math.max(1, getConfig().getLong("rutbe.para-bolen", 150));
+    }
+
+    String rutbePlaceholder(OfflinePlayer p, String id) {
+        Data.PD d = data.get(p.getUniqueId());
+        long total = rutbePuan(d);
+        return switch (id) {
+            case "name", "isim" -> Rutbe.of(total).name();
+            case "puan" -> String.valueOf(total);
+            case "savas_puan" -> String.valueOf(d.rp);
+            case "kalan" -> String.valueOf(Rutbe.of(total).left());
+            case "sonraki" -> Rutbe.of(total).max() ? "Maksimum" : String.valueOf(Rutbe.of(total).next());
+            default -> null;
+        };
+    }
+
+    void rutbeGuncelle(Player p) {
+        FileConfiguration c = getConfig();
+        if (!c.getBoolean("rutbe.enabled", true)) return;
+        UUID id = p.getUniqueId();
+        Data.PD d = data.get(id);
+        if (!d.rpSet) { d.rpSet = true; d.rp = 0; }
+        long total = rutbePuan(d);
+        String yeni = Rutbe.of(total).name();
+        if (d.rutbe == null) d.rutbe = yeni;
+        if (!d.rutbe.equals(yeni)) {
+            if (total > d.sonPuan) {
+                rmsg(p, "&aTebrikler! Gücüne güç kattın.");
+                rmsg(p, "&7Yeni Rütben: &f" + yeni);
+                p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
+            } else {
+                rmsg(p, "&cMaalesef savaş alanında zayıf düştün!");
+                rmsg(p, "&7Rütben şuna geriledi: &f" + yeni);
+                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+            }
+            d.rutbe = yeni;
+        }
+        d.sonPuan = total;
+        rutbeName.put(id, yeni);
+        if (c.getBoolean("rutbe.isim-guncelle", true)) {
+            String key = yeni + "|" + p.getName();
+            if (!key.equals(rutbeDisp.get(id))) {
+                rutbeDisp.put(id, key);
+                Component dn = Items.deco(yeni + " &7" + p.getName());
+                p.displayName(dn);
+                p.playerListName(dn);
+            }
+        }
+    }
+
+    private void rutbeTick() {
+        for (Player p : Bukkit.getOnlinePlayers()) rutbeGuncelle(p);
+    }
+
+    private void rutbeSure() {
+        FileConfiguration c = getConfig();
+        if (!c.getBoolean("rutbe.enabled", true)) return;
+        long pts = c.getLong("rutbe.sure-puan", 15);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            Data.PD d = data.get(p.getUniqueId());
+            d.rpSet = true;
+            d.rp += pts;
+            rutbeGuncelle(p);
+        }
+    }
+
+    @EventHandler
+    public void onRutbeJoin(PlayerJoinEvent e) { rutbeGuncelle(e.getPlayer()); }
+
+    @EventHandler
+    public void onRutbeQuit(PlayerQuitEvent e) {
+        rutbeDisp.remove(e.getPlayer().getUniqueId());
+        rutbeName.remove(e.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onRutbeDeath(PlayerDeathEvent e) {
+        FileConfiguration c = getConfig();
+        if (!c.getBoolean("rutbe.enabled", true)) return;
+        Player v = e.getEntity(), k = v.getKiller();
+        if (k != null && k.equals(v)) return;
+        if (k != null) {
+            String key = k.getUniqueId() + ">" + v.getUniqueId();
+            long now = System.currentTimeMillis();
+            Long last = rutbeKillCool.get(key);
+            if (last != null && now - last < c.getLong("rutbe.kill-bekleme-saniye", 120) * 1000L) {
+                rmsg(k, "&cBu oyuncuyu çok kısa süre önce öldürdüğün için tekrar rütbe puanı kazanamazsın!");
+            } else {
+                rutbeKillCool.put(key, now);
+                long pts = c.getLong("rutbe.kill-puan", 75);
+                Data.PD kd = data.get(k.getUniqueId());
+                kd.rpSet = true;
+                kd.rp += pts;
+                rmsg(k, "&aRakibini alt ettin! &e+" + pts + " Savaş Puanı");
+                rutbeGuncelle(k);
+            }
+        }
+        Data.PD vd = data.get(v.getUniqueId());
+        vd.rpSet = true;
+        long ceza = vd.rp < c.getLong("rutbe.olum-ceza-esik", 1000) ? c.getLong("rutbe.olum-ceza-dusuk", 15) : c.getLong("rutbe.olum-ceza", 40);
+        vd.rp = Math.max(0, vd.rp - ceza);
+        rmsg(v, "&cÖldüğün için savaş puanı kaybettin! &e-" + ceza + " Puan");
+        rutbeGuncelle(v);
+    }
+
+    /** Sohbet bicimi: [on ek] [rutbe] isim: mesaj. (Filtre/uyari/mute yok - o is Velocity Guard'da.) */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onRutbeChat(io.papermc.paper.event.player.AsyncChatEvent e) {
+        FileConfiguration c = getConfig();
+        if (!c.getBoolean("rutbe.enabled", true) || !c.getBoolean("rutbe.chat-format", true)) return;
+        Player p = e.getPlayer();
+        String pre = c.getString("rutbe.chat-prefix", "");
+        if (!pre.isEmpty()) {
+            if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+                try {
+                    String r = Papi.parse(p, pre);
+                    pre = r.equals(pre) && r.contains("%") ? "" : r.replace('§', '&');
+                } catch (Throwable t) { pre = ""; }
+            } else pre = "";
+        }
+        String rank = rutbeName.getOrDefault(p.getUniqueId(), "");
+        String head = c.getString("rutbe.chat-format-text", "{prefix}{rutbe} &f{oyuncu}&8: &f")
+                .replace("{prefix}", pre.isEmpty() ? "" : pre + " ")
+                .replace("{rutbe}", rank).replace("{oyuncu}", p.getName());
+        Component hc = Items.deco(head);
+        e.renderer(io.papermc.paper.chat.ChatRenderer.viewerUnaware((src, dn, msg) -> hc.append(msg)));
+    }
+
+    private void rutbeAdmin(CommandSender s, String[] a) {
+        if (!s.hasPermission("yedilibox.admin")) { rmsg(s, "&cYetkin yok!"); return; }
+        if (a.length >= 1 && a[0].equalsIgnoreCase("reset")) {
+            if (a.length < 2) { rmsg(s, "&cKullanım: /rütbe reset <oyuncu> &7veya &c/rütbe reset all"); return; }
+            if (a[1].equalsIgnoreCase("all") || a[1].equalsIgnoreCase("hepsi")) {
+                for (Data.PD d : data.map.values()) { d.rp = 0; d.rpSet = true; d.rutbe = null; d.sonPuan = 0; }
+                for (Player p : Bukkit.getOnlinePlayers()) rutbeGuncelle(p);
+                rmsg(s, "&cHerkesin savaş puanı başarıyla sıfırlandı.");
+                return;
+            }
+            OfflinePlayer t = findPlayer(a[1]);
+            if (t == null) { rmsg(s, "&cOyuncu bulunamadı!"); return; }
+            Data.PD d = data.get(t.getUniqueId());
+            d.rp = 0; d.rpSet = true; d.rutbe = null;
+            if (t.isOnline()) rutbeGuncelle(t.getPlayer());
+            rmsg(s, "&e" + t.getName() + " &aadlı oyuncunun savaş puanı sıfırlandı.");
+        } else if (a.length >= 1 && a[0].equalsIgnoreCase("ekle")) {
+            if (a.length < 3) { rmsg(s, "&cKullanım: /rütbe ekle <oyuncuadı> <rütbeadı>"); return; }
+            OfflinePlayer t = findPlayer(a[1]);
+            if (t == null) { rmsg(s, "&cOyuncu bulunamadı!"); return; }
+            int idx = Rutbe.find(a[2]);
+            if (idx < 0) { rmsg(s, "&cHatalı Rütbe! Geçerli rütbeler: " + Rutbe.names()); return; }
+            Data.PD d = data.get(t.getUniqueId());
+            long moneyPts = Math.max(0, d.coins) / Math.max(1, getConfig().getLong("rutbe.para-bolen", 150));
+            d.rp = Math.max(0, Rutbe.START[idx] - moneyPts);
+            d.rpSet = true;
+            if (t.isOnline()) rutbeGuncelle(t.getPlayer()); else d.rutbe = null;
+            rmsg(s, "&e" + t.getName() + " &aadlı oyuncunun rütbesi &a" + Rutbe.NAME[idx].substring(Rutbe.NAME[idx].lastIndexOf(' ') + 1) + " I &aolarak ayarlandı!");
+        } else {
+            rmsg(s, "&cYetkili Komutları: &f/rütbe reset <oyuncu/all> &7| &f/rütbe ekle <oyuncu> <rütbe>");
+        }
+    }
+
+    private void rutbeCheck(CommandSender s, String[] a) {
+        OfflinePlayer t;
+        if (a.length >= 1) {
+            t = findPlayer(a[0]);
+            if (t == null) { rmsg(s, "&cOyuncu bulunamadı!"); return; }
+        } else if (s instanceof Player p) t = p;
+        else { rmsg(s, "&cKullanım: /rütbecheck <oyuncu>"); return; }
+        Data.PD d = data.get(t.getUniqueId());
+        if (!d.rpSet) { rmsg(s, "&cBu oyuncu sunucuya daha önce hiç giriş yapmamış veya savaşmamış!"); return; }
+        long moneyPts = Math.max(0, d.coins) / Math.max(1, getConfig().getLong("rutbe.para-bolen", 150));
+        long total = d.rp + moneyPts;
+        Rutbe.Info in = Rutbe.of(total);
+        s.sendMessage(Items.deco("&8&m----------------------------------"));
+        s.sendMessage(Items.deco(" &e👤 Oyuncu: &f" + t.getName()));
+        s.sendMessage(Items.deco(" &b🌟 Mevcut Rütbe: &f" + in.name()));
+        s.sendMessage(Items.deco(" &a📊 Toplam Rütbe Puanı: &f" + total));
+        s.sendMessage(Items.deco(" &8> &7(Savaş Puanı: &c" + d.rp + " &7| Ekonomi Bonusu: &a+" + moneyPts + "&7)"));
+        s.sendMessage(Items.deco(" &c🚀 Sıradaki Rütbeye Kalan Puan: &f" + (in.max() ? "Maksimum" : String.valueOf(in.left()))));
+        s.sendMessage(Items.deco("&8&m----------------------------------"));
+    }
+
+    private void rutbeTop(CommandSender s) {
+        List<Map.Entry<UUID, Long>> all = new ArrayList<>();
+        for (Map.Entry<UUID, Data.PD> en : data.map.entrySet())
+            if (en.getValue().rpSet) all.add(Map.entry(en.getKey(), rutbePuan(en.getValue())));
+        all.sort((x, y) -> Long.compare(y.getValue(), x.getValue()));
+        s.sendMessage(Items.deco("&8&m-------&8[ &6🏆 Rütbe Sıralaması (İlk 10) &8]&8&m-------"));
+        for (int i = 0; i < 10 && i < all.size(); i++) {
+            UUID id = all.get(i).getKey();
+            String nm = Bukkit.getOfflinePlayer(id).getName();
+            if (nm == null) nm = id.toString().substring(0, 8);
+            long pts = all.get(i).getValue();
+            s.sendMessage(Items.deco("&e" + (i + 1) + ". &f" + nm + " &8- &f" + Rutbe.of(pts).name() + " &7(" + pts + " Puan)"));
+        }
+        s.sendMessage(Items.deco("&8&m-------------------------------------------"));
     }
 }

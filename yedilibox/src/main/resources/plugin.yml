@@ -52,6 +52,15 @@ commands:
   paratektikla:
     description: Envanterdeki tum kagit paralari bozdur
     aliases: [paratektıkla, parabozdur, toplubozdur]
+  rutbe:
+    description: Rutbe yonetimi (yetkili) - reset / ekle
+    aliases: [rütbe]
+  rutbecheck:
+    description: Rutbe ve puan bilgisi
+    aliases: [rütbecheck, rutbebilgi]
+  rutbetop:
+    description: Rutbe siralamasi (ilk 10)
+    aliases: [rütbetop]
 permissions:
   yedilibox.admin:
     description: YediliBox yönetim ve para yetkisi

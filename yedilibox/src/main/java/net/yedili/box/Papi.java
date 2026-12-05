@@ -10,6 +10,8 @@ final class Papi extends PlaceholderExpansion {
 
     Papi(YediliBox pl) { this.pl = pl; }
 
+    static String parse(org.bukkit.entity.Player p, String s) { return me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(p, s); }
+
     @Override public @NotNull String getIdentifier() { return "yedili"; }
     @Override public @NotNull String getAuthor() { return "YediliNETWORK"; }
     @Override public @NotNull String getVersion() { return "2.0.0"; }
@@ -27,7 +29,7 @@ final class Papi extends PlaceholderExpansion {
             case "kill" -> Data.fmt(d.kills);
             case "olum" -> Data.fmt(d.deaths);
             case "sure" -> (d.playMin / 60) + "sa " + (d.playMin % 60) + "dk";
-            default -> null;
+            default -> params.toLowerCase().startsWith("rutbe_") ? pl.rutbePlaceholder(p, params.toLowerCase().substring(6)) : null;
         };
     }
 }

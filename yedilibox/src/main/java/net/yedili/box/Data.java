@@ -17,6 +17,9 @@ final class Data {
         long xp, coins, kills, deaths, playMin;
         boolean noFx;
         long bounty, protEnd;
+        long rp, sonPuan;
+        boolean rpSet;
+        String rutbe;
         boolean protActive, protDone;
         final Map<String, Integer> depot = new HashMap<>();
         final Map<UUID, List<Long>> recent = new HashMap<>(); // kilitli kill farm takibi (kaydedilmez)
@@ -43,6 +46,7 @@ final class Data {
                 ConfigurationSection p = s.getConfigurationSection(k);
                 d.xp = p.getLong("xp"); d.coins = p.getLong("coins"); d.kills = p.getLong("kills");
                 d.deaths = p.getLong("deaths"); d.playMin = p.getLong("play"); d.noFx = p.getBoolean("nofx"); d.bounty = p.getLong("bounty"); d.protEnd = p.getLong("protend"); d.protActive = p.getBoolean("protactive"); d.protDone = p.getBoolean("protdone");
+                d.rpSet = p.contains("rp"); d.rp = p.getLong("rp"); d.sonPuan = p.getLong("sonpuan"); d.rutbe = p.getString("rutbe");
                 ConfigurationSection dep = p.getConfigurationSection("depot");
                 if (dep != null) for (String id : dep.getKeys(false)) d.depot.put(id, dep.getInt(id));
                 map.put(UUID.fromString(k), d);
@@ -58,6 +62,7 @@ final class Data {
             y.set(b + ".xp", d.xp); y.set(b + ".coins", d.coins); y.set(b + ".kills", d.kills);
             y.set(b + ".deaths", d.deaths); y.set(b + ".play", d.playMin);
             if (d.noFx) y.set(b + ".nofx", true);
+            if (d.rpSet) { y.set(b + ".rp", d.rp); y.set(b + ".sonpuan", d.sonPuan); if (d.rutbe != null) y.set(b + ".rutbe", d.rutbe); }
             if (d.bounty > 0) y.set(b + ".bounty", d.bounty);
             if (d.protEnd > 0) { y.set(b + ".protend", d.protEnd); y.set(b + ".protactive", d.protActive); y.set(b + ".protdone", d.protDone); }
             for (Map.Entry<String, Integer> p : d.depot.entrySet())

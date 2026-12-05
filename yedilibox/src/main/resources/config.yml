@@ -364,6 +364,24 @@ afk:
   interval-seconds: 60 # kac saniyede bir
   anti-kick: true      # odul aninda oyuncuyu ayni yere isinlar (AFK atilmasini onler)
 
+# ---------------- RUTBE SISTEMI (/rutbe, /rutbecheck, /rutbetop) ----------------
+# Rutbe puani = savas puani + (para / para-bolen). Para = YediliBox parasi (%yedili_para%).
+rutbe:
+  enabled: true
+  prefix: "&8[&b🌟 Rütbe&8] "
+  para-bolen: 150           # her 150 para = 1 puan
+  kill-puan: 75             # oyuncu oldurunce kazanilan puan
+  kill-bekleme-saniye: 120  # ayni kisiyi tekrar oldurup puan farmlamayi engeller
+  olum-ceza: 40             # olunce kaybedilen puan
+  olum-ceza-dusuk: 15       # savas puani esigin altindaysa kaybedilen puan
+  olum-ceza-esik: 1000
+  sure-puan: 15             # her sure-dakika'da bir online oyuncuya verilen puan
+  sure-dakika: 10
+  isim-guncelle: true       # oyuncu adi + tab listesi: "<rutbe> <isim>"
+  chat-format: true         # sohbet bicimi: rutbe + isim (baska sohbet eklentin varsa false yap)
+  chat-format-text: "{prefix}{rutbe} &f{oyuncu}&8: &f"
+  chat-prefix: "%luckperms_prefix%"   # PlaceholderAPI ile on ek (yoksa bos birakilir)
+
 # ---------------- KEY MARKET (/key, /keymarket, /anahtar) ----------------
 # Her anahtar icin:
 #   id:       konsola giden komuttaki anahtar adi (crate eklentindeki kasa adi)  -> burayi degistirirsen komut da degisir

@@ -175,6 +175,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             if (c.contains("powers." + old)) { c.set("powers." + old, null); saveConfig(); }
         }
         prefix = c.getString("prefix", "&8[&dYediliBox&8] ");
+        Rutbe.load(c);
         mineOff = new HashSet<>();
         for (String r : c.getStringList("mine-area-disabled-regions")) mineOff.add(r.toLowerCase(Locale.ROOT));
         offRegions = new HashSet<>();
@@ -3333,8 +3334,13 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     void rmsg(CommandSender s, String text) { s.sendMessage(Items.deco(getConfig().getString("rutbe.prefix", "&8[&b🌟 Rütbe&8] ") + text)); }
 
+    long moneyPts(Data.PD d) {
+        long b = getConfig().getLong("rutbe.para-bolen", 150);
+        return b <= 0 ? 0 : Math.max(0, d.coins) / b;
+    }
+
     long rutbePuan(Data.PD d) {
-        return d.rp + Math.max(0, d.coins) / Math.max(1, getConfig().getLong("rutbe.para-bolen", 150));
+        return d.rp + moneyPts(d);
     }
 
     String rutbePlaceholder(OfflinePlayer p, String id) {
@@ -3485,7 +3491,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             int idx = Rutbe.find(a[2]);
             if (idx < 0) { rmsg(s, "&cHatalı Rütbe! Geçerli rütbeler: " + Rutbe.names()); return; }
             Data.PD d = data.get(t.getUniqueId());
-            long moneyPts = Math.max(0, d.coins) / Math.max(1, getConfig().getLong("rutbe.para-bolen", 150));
+            long moneyPts = moneyPts(d);
             d.rp = Math.max(0, Rutbe.START[idx] - moneyPts);
             d.rpSet = true;
             if (t.isOnline()) rutbeGuncelle(t.getPlayer()); else d.rutbe = null;
@@ -3504,7 +3510,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         else { rmsg(s, "&cKullanım: /rütbecheck <oyuncu>"); return; }
         Data.PD d = data.get(t.getUniqueId());
         if (!d.rpSet) { rmsg(s, "&cBu oyuncu sunucuya daha önce hiç giriş yapmamış veya savaşmamış!"); return; }
-        long moneyPts = Math.max(0, d.coins) / Math.max(1, getConfig().getLong("rutbe.para-bolen", 150));
+        long moneyPts = moneyPts(d);
         long total = d.rp + moneyPts;
         Rutbe.Info in = Rutbe.of(total);
         s.sendMessage(Items.deco("&8&m----------------------------------"));

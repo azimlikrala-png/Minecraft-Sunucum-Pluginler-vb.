@@ -369,18 +369,42 @@ afk:
 rutbe:
   enabled: true
   prefix: "&8[&b🌟 Rütbe&8] "
-  para-bolen: 150           # her 150 para = 1 puan
+  # ---- puan kazanma / kaybetme
+  para-bolen: 150           # her 150 para = 1 puan (0 yaparsan para puana eklenmez)
   kill-puan: 75             # oyuncu oldurunce kazanilan puan
   kill-bekleme-saniye: 120  # ayni kisiyi tekrar oldurup puan farmlamayi engeller
   olum-ceza: 40             # olunce kaybedilen puan
-  olum-ceza-dusuk: 15       # savas puani esigin altindaysa kaybedilen puan
+  olum-ceza-dusuk: 15       # savas puani olum-ceza-esik'in altindaysa kaybedilen puan
   olum-ceza-esik: 1000
-  sure-puan: 15             # her sure-dakika'da bir online oyuncuya verilen puan
-  sure-dakika: 10
+  sure-puan: 15             # oynama suresi: her sure-dakika'da bir online oyuncuya verilen puan (0 = kapali)
+  sure-dakika: 10           # (degisince sunucuyu yeniden baslat)
+  # ---- gorunum
   isim-guncelle: true       # oyuncu adi + tab listesi: "<rutbe> <isim>"
   chat-format: true         # sohbet bicimi: rutbe + isim (baska sohbet eklentin varsa false yap)
   chat-format-text: "{prefix}{rutbe} &f{oyuncu}&8: &f"
   chat-prefix: "%luckperms_prefix%"   # PlaceholderAPI ile on ek (yoksa bos birakilir)
+  # ---- rutbe tablosu
+  kademe-sayisi: 5          # her rutbe kac kademe (I, II, III...) olsun (1-10)
+  maksimum-puan: 300000     # bu puana ulasinca son rutbenin son kademesi "Maksimum" olur
+  # Her rutbe: isim (renk kodlari &) ve puan (rutbenin basladigi puan). Ilk rutbenin puani 0 olmali.
+  # Satir ekleyip silebilir, adlari degistirebilirsin. /yedilibox reload ile yenilenir.
+  # (/rutbe ekle komutu rutbeyi isminin son kelimesiyle bulur: Acemi, Bronze, Komur...)
+  rutbeler:
+    r1: {isim: "&7🌱 Acemi", puan: 0}
+    r2: {isim: "&c🥉 Bronze", puan: 1000}
+    r3: {isim: "&8🌑 Kömür", puan: 3000}
+    r4: {isim: "&6🟠 Bakır", puan: 6000}
+    r5: {isim: "&7⛓️ Demir", puan: 10000}
+    r6: {isim: "&e🟡 Altın", puan: 15000}
+    r7: {isim: "&b💎 Platinium", puan: 22000}
+    r8: {isim: "&3🔷 Elmas", puan: 30000}
+    r9: {isim: "&4🔴 Redstone", puan: 40000}
+    r10: {isim: "&2🟩 Zümrüt", puan: 55000}
+    r11: {isim: "&9⚔️ Usta", puan: 75000}
+    r12: {isim: "&6👑 Kral", puan: 100000}
+    r13: {isim: "&d🔮 Efsane", puan: 130000}
+    r14: {isim: "&5✨ Efsanevi", puan: 170000}
+    r15: {isim: "&4⚡ Ölümsüz", puan: 220000}
 
 # ---------------- KEY MARKET (/key, /keymarket, /anahtar) ----------------
 # Her anahtar icin:

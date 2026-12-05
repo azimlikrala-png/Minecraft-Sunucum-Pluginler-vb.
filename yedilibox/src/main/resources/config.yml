@@ -406,6 +406,139 @@ rutbe:
     r14: {isim: "&5✨ Efsanevi", puan: 170000}
     r15: {isim: "&4⚡ Ölümsüz", puan: 220000}
 
+# ---------------- DUNYA ARENALARI (/boxpvp, /arenalar, /dunyar, /warps) ----------------
+# Menüden ya da komutla ışınlanma. Girişte rütbe puanı (rutbe: bölümü) kontrol edilir.
+warps:
+  enabled: true
+  prefix: "&8[&b&lʏᴇᴅɪʟɪʙᴏx&8] &f"
+  menu-title: "&8[&b&lʏᴇᴅɪʟɪʙᴏx&8] &0Dünya Arenaları"
+  rows: 3                       # menü satır sayısı (1-6)
+  arka-plan: BLACK_STAINED_GLASS_PANE   # boş slotlar (kapatmak için AIR yaz)
+  bekleme-saniye: 5             # ışınlanma geri sayımı (0 = anında)
+  hareket-iptal: true           # geri sayımda hareket edilirse iptal
+  cooldown-saniye: 0            # iki ışınlanma arası bekleme (0 = yok)
+  fallback-komut: "mvtp {oyuncu} {dunya}"   # dünya bulunamazsa konsol komutu (boş = kapalı)
+  yeterli: "&aPuan: Yetiyor &7(Tıkla ve Işınlan)"
+  yetersiz: "&cPuan: Yetmiyor"
+  # Her arena: slot (0'dan), material, name, dunya (dünya klasör adı), dunya-adi (mesajlarda görünen),
+  # puan (gereken rutbe puanı), komut (bu arenaya ışınlayan komutlar), lore, konum (isteğe bağlı: "x,y,z" ya da "x,y,z,yaw,pitch"; yoksa dünya spawn'ı)
+  # lore yer tutucuları: {oyuncu_sayisi} {gerekli_puan} {gerekli_rutbe} {puan} {durum} {dunya_adi}
+  # Yeni komut (komut:) eklersen /yedilibox reload yetmez, sunucuyu yeniden başlat.
+  list:
+    boxpvp:
+      slot: 0
+      material: GRASS_BLOCK
+      name: "&a🌱 BoxPVP"
+      dunya: boxpvp
+      dunya-adi: "BoxPVP"
+      puan: 0   # gereken rutbe puani (rutbe adi otomatik yazilir)
+      komut: [lobi, boxpvpdunya]
+      lore:
+        - "&7Ana Savaş Arenası"
+        - ""
+        - "&aGereksinim Yok &7(Giriş serbest)"
+        - ""
+        - "&eAktif Oyuncu: &f{oyuncu_sayisi} kişi"
+        - ""
+        - "&a(Tıkla ve Işınlan)"
+    nether:
+      slot: 1
+      material: NETHER_BRICKS
+      name: "&c🔥 Nether Dünyası"
+      dunya: nether
+      dunya-adi: "Nether"
+      puan: 15000   # gereken rutbe puani (rutbe adi otomatik yazilir)
+      komut: [nether]
+      lore:
+        - "&7Gerekli Rütbe: {gerekli_rutbe}"
+        - "&7Gerekli Puan: &e{gerekli_puan}"
+        - "&7Senin Puanın: &f{puan}"
+        - ""
+        - "&eAktif Oyuncu: &f{oyuncu_sayisi} kişi"
+        - ""
+        - "{durum}"
+    end:
+      slot: 2
+      material: END_STONE
+      name: "&d🔮 End Dünyası"
+      dunya: end
+      dunya-adi: "End"
+      puan: 26000   # gereken rutbe puani (rutbe adi otomatik yazilir)
+      komut: [end]
+      lore:
+        - "&7Gerekli Rütbe: {gerekli_rutbe}"
+        - "&7Gerekli Puan: &e{gerekli_puan}"
+        - "&7Senin Puanın: &f{puan}"
+        - ""
+        - "&eAktif Oyuncu: &f{oyuncu_sayisi} kişi"
+        - ""
+        - "{durum}"
+    warden:
+      slot: 3
+      material: SCULK
+      name: "&1👾 Warden Dünyası"
+      dunya: warden
+      dunya-adi: "Warden"
+      puan: 36000   # gereken rutbe puani (rutbe adi otomatik yazilir)
+      komut: [warden]
+      lore:
+        - "&7Gerekli Rütbe: {gerekli_rutbe}"
+        - "&7Gerekli Puan: &e{gerekli_puan}"
+        - "&7Senin Puanın: &f{puan}"
+        - ""
+        - "&eAktif Oyuncu: &f{oyuncu_sayisi} kişi"
+        - ""
+        - "{durum}"
+    kral:
+      slot: 4
+      material: GOLD_BLOCK
+      name: "&e👑 Kral Dünyası"
+      dunya: kral
+      dunya-adi: "Kral"
+      puan: 62000   # gereken rutbe puani (rutbe adi otomatik yazilir)
+      komut: [kral]
+      lore:
+        - "&7Gerekli Rütbe: {gerekli_rutbe}"
+        - "&7Gerekli Puan: &e{gerekli_puan}"
+        - "&7Senin Puanın: &f{puan}"
+        - ""
+        - "&eAktif Oyuncu: &f{oyuncu_sayisi} kişi"
+        - ""
+        - "{durum}"
+    efsanevi:
+      slot: 5
+      material: EMERALD_BLOCK
+      name: "&e✨ Efsanevi Dünya"
+      dunya: efsanevi
+      dunya-adi: "Efsanevi"
+      puan: 210000   # gereken rutbe puani (rutbe adi otomatik yazilir)
+      komut: [efsanevi]
+      lore:
+        - "&7Gerekli Rütbe: {gerekli_rutbe}"
+        - "&7Gerekli Puan: &e{gerekli_puan}"
+        - "&7Senin Puanın: &f{puan}"
+        - ""
+        - "&eAktif Oyuncu: &f{oyuncu_sayisi} kişi"
+        - ""
+        - "{durum}"
+    afk:
+      slot: 18
+      material: AMETHYST_BLOCK
+      name: "&d💎 AFK Alanı"
+      dunya: afk
+      dunya-adi: "AFK Alanı"
+      puan: 0   # gereken rutbe puani (rutbe adi otomatik yazilir)
+      komut: [afk]
+      lore:
+        - "&7Oynamadığın zamanlarda"
+        - "&7burada durarak ödül kazan!"
+        - ""
+        - "&aGereksinim Yok &7(Rank gerektirmez)"
+        - ""
+        - "&eAktif Oyuncu: &f{oyuncu_sayisi} kişi"
+        - ""
+        - "&a(Tıkla ve Işınlan)"
+
 # ---------------- KEY MARKET (/key, /keymarket, /anahtar) ----------------
 # Her anahtar icin:
 #   id:       konsola giden komuttaki anahtar adi (crate eklentindeki kasa adi)  -> burayi degistirirsen komut da degisir

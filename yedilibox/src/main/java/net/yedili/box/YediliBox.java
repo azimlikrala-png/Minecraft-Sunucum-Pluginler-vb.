@@ -131,7 +131,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         ahLoad();
         loadAll();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty", "ah", "korumaac", "korumakapat", "korumasifirla", "rutbe", "rutbecheck", "rutbetop")) {
+        for (String c : List.of("yedilibox", "seviye", "para", "partikul", "2para", "eparatektikla", "satinal", "paratektikla", "key", "far", "pay", "baltop", "bounty", "ah", "korumaac", "korumakapat", "korumasifirla", "rutbe", "rutbecheck", "rutbetop", "boxpvp")) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
         }
@@ -176,6 +176,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         }
         prefix = c.getString("prefix", "&8[&dYediliBox&8] ");
         Rutbe.load(c);
+        registerWarpCommands();
         mineOff = new HashSet<>();
         for (String r : c.getStringList("mine-area-disabled-regions")) mineOff.add(r.toLowerCase(Locale.ROOT));
         offRegions = new HashSet<>();
@@ -2049,6 +2050,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case BANK -> clickBank(p, g, s);
             case AH, AH_CONFIRM, AH_CANCEL, AH_OWN -> clickAh(p, g, s);
             case KEYS -> clickKeys(p, g, s);
+            case WARPS -> { if (g.ids[s] != null) { p.closeInventory(); warpGo(p, g.ids[s]); } }
             case FFA -> { if (s >= 0 && s < 54 && g.ids[s] != null) { p.closeInventory(); openFfaConfirm(p, g.ids[s]); } }
             case FFA_CONFIRM -> {
                 if (s == 11) { p.closeInventory(); startFfaTeleport(p, g.arg); }
@@ -2181,6 +2183,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 Data.PD d = data.get(p.getUniqueId());
                 d.noFx = !d.noFx;
                 msg(p, d.noFx ? "&7Eşya parçacıkları &cKAPATILDI &7(sadece sen göremezsin). Açmak için tekrar &e/partikul" : "&7Eşya parçacıkları &aAÇILDI&7.");
+            }
+            case "boxpvp" -> {
+                if (!(s instanceof Player p)) { msg(s, "&cSadece oyuncular."); return true; }
+                openWarps(p);
             }
             case "rutbe" -> rutbeAdmin(s, a);
             case "rutbecheck" -> rutbeCheck(s, a);
@@ -3536,5 +3542,153 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             s.sendMessage(Items.deco("&e" + (i + 1) + ". &f" + nm + " &8- &f" + Rutbe.of(pts).name() + " &7(" + pts + " Puan)"));
         }
         s.sendMessage(Items.deco("&8&m-------------------------------------------"));
+    }
+
+    // ================================================================ DUNYA ARENALARI (/boxpvp) - rutbe puanina bagli ışınlanma
+    private final Map<UUID, org.bukkit.scheduler.BukkitTask> warpTasks = new HashMap<>();
+    private final Map<UUID, Long> warpCool = new HashMap<>();
+    private final List<Command> warpCmds = new ArrayList<>();
+
+    private String wfill(String s, Player p, org.bukkit.configuration.ConfigurationSection w, long have, String key) {
+        long need = w.getLong("puan", 0);
+        World wd = Bukkit.getWorld(w.getString("dunya", key));
+        FileConfiguration c = getConfig();
+        return s.replace("{oyuncu_sayisi}", String.valueOf(wd == null ? 0 : wd.getPlayers().size()))
+                .replace("{gerekli_puan}", String.valueOf(need))
+                .replace("{gerekli_rutbe}", Rutbe.of(need).name())
+                .replace("{puan}", String.valueOf(have))
+                .replace("{dunya_adi}", w.getString("dunya-adi", key))
+                .replace("{durum}", have >= need ? c.getString("warps.yeterli", "&aPuan: Yetiyor &7(Tıkla ve Işınlan)") : c.getString("warps.yetersiz", "&cPuan: Yetmiyor"));
+    }
+
+    void openWarps(Player p) {
+        FileConfiguration c = getConfig();
+        if (!c.getBoolean("warps.enabled", true)) { msg(p, "&cBu menü kapalı."); return; }
+        int rows = Math.max(1, Math.min(6, c.getInt("warps.rows", 3)));
+        Gui g = new Gui(Gui.T.WARPS, rows * 9, c.getString("warps.menu-title", "&8Dünya Arenaları"), -1);
+        Material bg = Material.matchMaterial(c.getString("warps.arka-plan", "BLACK_STAINED_GLASS_PANE"));
+        if (bg != null && !bg.isAir()) for (int i = 0; i < rows * 9; i++) g.getInventory().setItem(i, icon(bg, "&f"));
+        long have = rutbePuan(data.get(p.getUniqueId()));
+        org.bukkit.configuration.ConfigurationSection ls = c.getConfigurationSection("warps.list");
+        if (ls != null) for (String key : ls.getKeys(false)) {
+            org.bukkit.configuration.ConfigurationSection w = ls.getConfigurationSection(key);
+            if (w == null) continue;
+            int slot = w.getInt("slot", -1);
+            if (slot < 0 || slot >= rows * 9) continue;
+            Material m = Material.matchMaterial(w.getString("material", "GRASS_BLOCK"));
+            if (m == null) m = Material.GRASS_BLOCK;
+            List<String> lore = new ArrayList<>();
+            for (String l : w.getStringList("lore")) lore.add(wfill(l, p, w, have, key));
+            g.getInventory().setItem(slot, icon(m, wfill(w.getString("name", key), p, w, have, key), lore.toArray(new String[0])));
+            g.ids[slot] = key;
+        }
+        p.openInventory(g.getInventory());
+    }
+
+    private void wmsg(Player p, String text) {
+        p.sendMessage(Items.deco(getConfig().getString("warps.prefix", "&8[&b&lʏᴇᴅɪʟɪʙᴏx&8] &f") + text));
+    }
+
+    void warpGo(Player p, String key) {
+        FileConfiguration c = getConfig();
+        org.bukkit.configuration.ConfigurationSection w = c.getConfigurationSection("warps.list." + key);
+        if (w == null || !c.getBoolean("warps.enabled", true)) return;
+        UUID id = p.getUniqueId();
+        long need = w.getLong("puan", 0), have = rutbePuan(data.get(id));
+        String an = w.getString("dunya-adi", key);
+        if (have < need) {
+            wmsg(p, "&c" + an + " dünyasına giriş yapabilmek için en az " + Rutbe.of(need).name() + " &crütbesine ulaşmalısın!");
+            wmsg(p, "&7Gerekli Puan: &e" + need + " &7| Senin Puanın: &c" + have);
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+            return;
+        }
+        if (warpTasks.containsKey(id)) { wmsg(p, "&cZaten ışınlanıyorsun!"); return; }
+        long cd = c.getLong("warps.cooldown-saniye", 0) * 1000L;
+        Long last = warpCool.get(id);
+        if (cd > 0 && last != null && System.currentTimeMillis() - last < cd) {
+            wmsg(p, "&cTekrar ışınlanmak için &e" + ((cd - (System.currentTimeMillis() - last) + 999) / 1000) + " saniye &cbeklemelisin!");
+            return;
+        }
+        int wait = Math.max(0, c.getInt("warps.bekleme-saniye", 5));
+        if (wait == 0) { warpTeleport(p, w, key); return; }
+        Location from = p.getLocation();
+        boolean cancelMove = c.getBoolean("warps.hareket-iptal", true);
+        int[] left = {wait};
+        p.sendActionBar(Items.deco("&e" + an + " &7dünyasına ışınlanılıyor... &c" + wait + "s" + (cancelMove ? " &7(Hareket etmeyin!)" : "")));
+        warpTasks.put(id, Bukkit.getScheduler().runTaskTimer(this, (java.util.function.Consumer<org.bukkit.scheduler.BukkitTask>) t -> {
+            if (!p.isOnline()) { t.cancel(); warpTasks.remove(id); return; }
+            Location now = p.getLocation();
+            if (cancelMove && (now.getWorld() != from.getWorld() || now.distanceSquared(from) > 0.25)) {
+                t.cancel(); warpTasks.remove(id);
+                wmsg(p, "&cHareket ettiğiniz için ışınlanma iptal edildi!");
+                p.sendActionBar(Items.deco("&cIşınlanma İptal Edildi!"));
+                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+                return;
+            }
+            left[0]--;
+            if (left[0] > 0) {
+                p.sendActionBar(Items.deco("&e" + an + " &7dünyasına ışınlanılıyor... &c" + left[0] + "s" + (cancelMove ? " &7(Hareket etmeyin!)" : "")));
+                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1f);
+            } else {
+                t.cancel(); warpTasks.remove(id);
+                warpTeleport(p, w, key);
+            }
+        }, 20L, 20L));
+    }
+
+    private void warpTeleport(Player p, org.bukkit.configuration.ConfigurationSection w, String key) {
+        String wn = w.getString("dunya", key);
+        World world = Bukkit.getWorld(wn);
+        Location to = null;
+        String pos = w.getString("konum", "");
+        if (world != null) {
+            to = world.getSpawnLocation();
+            if (!pos.isBlank()) { // "x,y,z" veya "x,y,z,yaw,pitch"
+                try {
+                    String[] q = pos.replace(" ", "").split(",");
+                    to = new Location(world, Double.parseDouble(q[0]), Double.parseDouble(q[1]), Double.parseDouble(q[2]),
+                            q.length > 3 ? Float.parseFloat(q[3]) : 0f, q.length > 4 ? Float.parseFloat(q[4]) : 0f);
+                } catch (Exception ex) { getLogger().warning("warps." + key + ".konum hatali: " + pos); }
+            }
+            p.teleport(to);
+        } else {
+            String fb = getConfig().getString("warps.fallback-komut", "mvtp {oyuncu} {dunya}");
+            if (fb.isBlank()) { wmsg(p, "&c" + wn + " dünyası bulunamadı!"); return; }
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), fb.replace("{oyuncu}", p.getName()).replace("{dunya}", wn));
+        }
+        warpCool.put(p.getUniqueId(), System.currentTimeMillis());
+        wmsg(p, "&a" + w.getString("dunya-adi", key) + " dünyasına başarıyla ışınlandınız!");
+        p.sendActionBar(Items.deco("&aIşınlanma Başarılı!"));
+        p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
+    }
+
+    @EventHandler
+    public void onWarpQuit(PlayerQuitEvent e) {
+        org.bukkit.scheduler.BukkitTask t = warpTasks.remove(e.getPlayer().getUniqueId());
+        if (t != null) t.cancel();
+    }
+
+    /** warps.list altindaki her "komut" icin /komut kaydeder (yeni komut eklersen sunucuyu yeniden baslat). */
+    private void registerWarpCommands() {
+        org.bukkit.command.CommandMap map = Bukkit.getCommandMap();
+        map.getKnownCommands().values().removeIf(warpCmds::contains);
+        warpCmds.clear();
+        org.bukkit.configuration.ConfigurationSection ls = getConfig().getConfigurationSection("warps.list");
+        if (ls == null) return;
+        for (String key : ls.getKeys(false)) {
+            for (String cn : ls.getStringList(key + ".komut")) {
+                final String k = key;
+                Command cmd = new Command(cn.toLowerCase(Locale.ROOT)) {
+                    @Override
+                    public boolean execute(@org.jetbrains.annotations.NotNull CommandSender s, @org.jetbrains.annotations.NotNull String label, @org.jetbrains.annotations.NotNull String[] args) {
+                        if (s instanceof Player p) warpGo(p, k); else msg(s, "&cSadece oyuncular.");
+                        return true;
+                    }
+                };
+                cmd.setDescription("Dunya arenasina isinlan");
+                map.register("yedilibox", cmd);
+                warpCmds.add(cmd);
+            }
+        }
     }
 }

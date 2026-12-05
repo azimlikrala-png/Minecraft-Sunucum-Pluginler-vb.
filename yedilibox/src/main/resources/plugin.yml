@@ -61,6 +61,9 @@ commands:
   rutbetop:
     description: Rutbe siralamasi (ilk 10)
     aliases: [rütbetop]
+  boxpvp:
+    description: Dunya arenalari menusu
+    aliases: [arenalar, dunyar, warps]
 permissions:
   yedilibox.admin:
     description: YediliBox yönetim ve para yetkisi

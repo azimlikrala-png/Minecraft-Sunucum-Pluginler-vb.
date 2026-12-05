@@ -3545,7 +3545,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     }
 
     // ================================================================ DUNYA ARENALARI (/boxpvp) - rutbe puanina bagli ışınlanma
-    private final Map<UUID, org.bukkit.scheduler.BukkitTask> warpTasks = new HashMap<>();
+    private final Set<UUID> warpTasks = new HashSet<>();
     private final Map<UUID, Long> warpCool = new HashMap<>();
     private final List<Command> warpCmds = new ArrayList<>();
 
@@ -3602,7 +3602,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
             return;
         }
-        if (warpTasks.containsKey(id)) { wmsg(p, "&cZaten ışınlanıyorsun!"); return; }
+        if (warpTasks.contains(id)) { wmsg(p, "&cZaten ışınlanıyorsun!"); return; }
         long cd = c.getLong("warps.cooldown-saniye", 0) * 1000L;
         Long last = warpCool.get(id);
         if (cd > 0 && last != null && System.currentTimeMillis() - last < cd) {
@@ -3615,7 +3615,8 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         boolean cancelMove = c.getBoolean("warps.hareket-iptal", true);
         int[] left = {wait};
         p.sendActionBar(Items.deco("&e" + an + " &7dünyasına ışınlanılıyor... &c" + wait + "s" + (cancelMove ? " &7(Hareket etmeyin!)" : "")));
-        warpTasks.put(id, Bukkit.getScheduler().runTaskTimer(this, (java.util.function.Consumer<org.bukkit.scheduler.BukkitTask>) t -> {
+        warpTasks.add(id);
+        Bukkit.getScheduler().runTaskTimer(this, (java.util.function.Consumer<org.bukkit.scheduler.BukkitTask>) t -> {
             if (!p.isOnline()) { t.cancel(); warpTasks.remove(id); return; }
             Location now = p.getLocation();
             if (cancelMove && (now.getWorld() != from.getWorld() || now.distanceSquared(from) > 0.25)) {
@@ -3633,7 +3634,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 t.cancel(); warpTasks.remove(id);
                 warpTeleport(p, w, key);
             }
-        }, 20L, 20L));
+        }, 20L, 20L);
     }
 
     private void warpTeleport(Player p, org.bukkit.configuration.ConfigurationSection w, String key) {
@@ -3664,8 +3665,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
 
     @EventHandler
     public void onWarpQuit(PlayerQuitEvent e) {
-        org.bukkit.scheduler.BukkitTask t = warpTasks.remove(e.getPlayer().getUniqueId());
-        if (t != null) t.cancel();
+        warpTasks.remove(e.getPlayer().getUniqueId());
     }
 
     /** warps.list altindaki her "komut" icin /komut kaydeder (yeni komut eklersen sunucuyu yeniden baslat). */

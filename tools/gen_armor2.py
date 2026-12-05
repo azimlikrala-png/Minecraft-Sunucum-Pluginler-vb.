@@ -6,7 +6,7 @@ import numpy as np, random, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HI = os.environ.get('HIRES_DIR', os.path.join(ROOT, 'yedilibox/assets/hires')); OUT = os.path.join(ROOT, 'yedilibox/assets/armor')
 THEMES = ['amethyst', 'zombie', 'orumcek', 'enderman', 'cadi', 'warden', 'shulker', 'ejderha', 'creeper',
-          'devil', 'golem', 'ocean', 'wither', 'ghast', 'legendary', 'king']
+          'devil', 'golem', 'ocean', 'wither', 'ghast', 'legendary', 'king', 'skeleton']
 K = 4
 def art(t, k): return Image.open(f'{HI}/{t}_{k}.png').convert('RGBA')
 def base_color(t):

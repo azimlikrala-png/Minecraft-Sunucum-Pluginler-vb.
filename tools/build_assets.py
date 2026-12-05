@@ -10,7 +10,7 @@ ARM = os.path.join(ROOT, 'yedilibox/assets/armor')
 os.makedirs(OUT, exist_ok=True)
 THEMES = {'venom': 'Venom', 'buzul': 'Buzul', 'alev': 'Alev', 'amethyst': 'Ametist', 'zombie': 'Zombi', 'orumcek': 'Örümcek',
           'enderman': 'Enderman', 'cadi': 'Cadı', 'warden': 'Warden', 'shulker': 'Shulker', 'ejderha': 'Ender Ejderhası', 'creeper': 'Creeper',
-          'devil': 'Şeytan', 'golem': 'Demir Golem', 'ocean': 'Okyanus', 'wither': 'Wither', 'ghast': 'Ghast', 'legendary': 'Efsanevi', 'king': 'Kral'}
+          'devil': 'Şeytan', 'golem': 'Demir Golem', 'ocean': 'Okyanus', 'wither': 'Wither', 'ghast': 'Ghast', 'legendary': 'Efsanevi', 'king': 'Kral', 'skeleton': 'İskelet'}
 NO_EXTRA = {'shovel', 'trident', 'spear'}   # yeni temalarda yok (efsanevi/kral haric)
 NO_MACE = {'amethyst', 'zombie', 'orumcek', 'ghast'}
 FULL = {'legendary', 'king'}

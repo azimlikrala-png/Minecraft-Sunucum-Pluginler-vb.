@@ -54,6 +54,7 @@ final class Items {
         THEMES.put("wither", new String[]{"Wither", "&8"});
         THEMES.put("ghast", new String[]{"Ghast", "&f"});
         THEMES.put("legendary", new String[]{"Efsanevi", "&6"});
+        THEMES.put("skeleton", new String[]{"İskelet", "&7"});
         THEMES.put("king", new String[]{"Kral", "&e"});
         KINDS.put("sword", new String[]{"NETHERITE_SWORD", "Kılıcı"});
         KINDS.put("pickaxe", new String[]{"NETHERITE_PICKAXE", "Kazması"});
@@ -191,6 +192,13 @@ final class Items {
                 case "pickaxe" -> new String[]{"Mağara Gözü", "Elde tutarken gece görüşü ve kazma hızı verir."};
                 case "axe" -> new String[]{"Zehirli Diş", "Vurunca zehirler, zehirli hedefe ekstra hasar verir."};
                 default -> setDesc(kind, "zehir bağışıklığı, yüksek zıplama, saldıranı yavaşlatır");
+            };
+            case "skeleton": return switch (kind) {
+                case "sword" -> new String[]{"Kemik Okçusu", "Vurunca soldurur (Wither), yüksek seviyede yavaşlatır.", "Sağ tık: basılı tut, yay gibi dolsun, bırakınca ok fırlat.", "Seviye arttıkça şarj hızlanır; üçlü ok şansı ve efektli oklar."};
+                case "pickaxe" -> new String[]{"Kemik Madeni", "Elde tutarken gece görüşü ve kazma hızı verir."};
+                case "axe" -> new String[]{"Kemik Kıran", "Vurunca soldurur, level başına bonus hasar verir."};
+                case "mace" -> new String[]{"Kemik Çöküşü", "Havadan düşerek vurunca çevreyi soldurur ve yavaşlatır."};
+                default -> setDesc(kind, "ok bağışıklığı, hız, saldıranı yavaşlatır");
             };
             case "enderman": return switch (kind) {
                 case "sword" -> new String[]{"Boşluk Vuruşu", "Vurunca bazen hedefi kör eder.", "Sağ tık: ileri ışınlan (en fazla 8 blok)."};

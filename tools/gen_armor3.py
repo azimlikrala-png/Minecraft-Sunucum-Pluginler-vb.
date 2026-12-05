@@ -5,7 +5,7 @@ from PIL import Image
 import colorsys, os, random
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ICON = f'{ROOT}/yedilibox/assets/png'; OUT = f'{ROOT}/yedilibox/assets/armor'
-THEMES = ['amethyst','zombie','orumcek','enderman','cadi','warden','shulker','ejderha','creeper','devil','golem','ocean','wither','ghast','legendary','king']
+THEMES = ['amethyst','zombie','orumcek','enderman','cadi','warden','shulker','ejderha','creeper','devil','golem','ocean','wither','ghast','legendary','king','skeleton']
 
 def opaque(t, k):
     p = f'{ICON}/{t}_{k}.png'

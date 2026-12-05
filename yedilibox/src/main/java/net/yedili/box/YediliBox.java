@@ -110,7 +110,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     private final Map<UUID, Charge> charges = new HashMap<>();
     private final Map<org.bukkit.block.Block, Long> webBack = new java.util.LinkedHashMap<>();
     private final Set<org.bukkit.block.Block> tempWebs = new HashSet<>();
-    private static final List<String> ROT = List.of("enderman", "ocean", "shulker", "devil", "ghast", "wither", "warden", "king", "amethyst", "ejderha", "orumcek", "cadi", "golem", "creeper", "zombie");
+    private static final List<String> ROT = List.of("enderman", "ocean", "shulker", "devil", "ghast", "wither", "warden", "king", "amethyst", "ejderha", "orumcek", "cadi", "skeleton", "golem", "creeper", "zombie");
     private static final class Charge { String kind; long start, last; int L; }
     private Map<Material, ItemStack> smelt;
     private boolean areaBusy;
@@ -624,6 +624,10 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                         if (n instanceof LivingEntity le && n != a) damage(le, 2 + L * 0.4, a);
                 }
             }
+            case "skeleton" -> {
+                v.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 40 + L * 4, 0));
+                if (L >= 4) v.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40 + L * 3, 1));
+            }
             case "zombie" -> {
                 v.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 60 + L * 8, 0));
                 v.addPotionEffect(new PotionEffect(PotionEffectType.HUNGER, 80 + L * 10, 1));
@@ -743,6 +747,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "amethyst" -> Particle.END_ROD;
             case "enderman", "ejderha" -> Particle.PORTAL;
             case "warden" -> Particle.SMOKE;
+            case "skeleton" -> Particle.SOUL_FIRE_FLAME;
             case "shulker" -> Particle.END_ROD;
             case "zombie" -> Particle.HAPPY_VILLAGER;
             case "creeper", "ghast" -> Particle.SMOKE;
@@ -846,6 +851,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                 }
                 case "buzul" -> freeze(le, 40 + L * 4, a);
                 case "alev" -> le.setFireTicks(80 + L * 10);
+                case "skeleton" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60 + L * 5, 0)); le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1)); }
                 case "enderman" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 60 + L * 5, 0)); le.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 80, 0)); }
                 case "cadi" -> curse(le, L);
                 case "warden" -> { le.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 80, 0)); damage(le, 2 + L * 0.4, a); }
@@ -1091,8 +1097,8 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         String th = leg ? rotTheme(p) : y.theme();
         UUID id = p.getUniqueId();
         boolean fired;
-        if (th.equals("cadi")) {
-            chargeClick(p, L);
+        if (th.equals("cadi") || th.equals("skeleton")) {
+            chargeClick(p, L, th);
             return false;
         } else if (th.equals("enderman")) {
             long now = System.currentTimeMillis();
@@ -1267,21 +1273,51 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
     // ---- basili tutarak atilan guc (yay gibi): su an cadi iksiri
     private double chargeMs(int L) { return Math.max(600, 1400 - L * 50); }
 
-    private void chargeClick(Player p, int L) {
+    private void chargeClick(Player p, int L, String kind) {
         UUID id = p.getUniqueId();
         long now = System.currentTimeMillis();
         Charge c = charges.get(id);
         if (c == null || now - c.last > 450) {
             long rem = remain(p, ik(p, "cthrow"));
             if (rem > 0) { p.sendActionBar(Items.deco("&c⏳ &7İksir bekleme: &e" + String.format(Locale.ROOT, "%.1f", rem / 1000.0) + " sn")); return; }
-            c = new Charge(); c.kind = "cadi"; c.start = now; c.L = L;
+            c = new Charge(); c.kind = kind; c.start = now; c.L = L;
             charges.put(id, c);
         }
         c.last = now;
     }
 
+    private void shootArrows(Player p, Charge c) {
+        double f = Math.min(1.0, (c.last - c.start) / chargeMs(c.L));
+        if (!cool(p, ik(p, "cthrow"), 900)) return;
+        boolean triple = rnd.nextDouble() < Math.min(0.6, 0.12 + 0.025 * c.L);
+        Vector dir = p.getEyeLocation().getDirection().normalize();
+        for (int i = (triple ? -1 : 0); i <= (triple ? 1 : 0); i++) {
+            Vector d = dir.clone().rotateAroundY(Math.toRadians(-8 * i));
+            org.bukkit.entity.Arrow ar = p.launchProjectile(org.bukkit.entity.Arrow.class, d.multiply(1.0 + 2.6 * f));
+            ar.setPickupStatus(org.bukkit.entity.AbstractArrow.PickupStatus.DISALLOWED);
+            ar.setDamage(2.0 + 5.0 * f + c.L * 0.3);
+            tag(ar, "skeleton", c.L);
+            trail(ar, "skeleton");
+        }
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_SKELETON_SHOOT, 1f, 0.8f + (float) f * 0.5f);
+        YItem hy = YItem.of(p.getInventory().getItemInMainHand());
+        if (hy != null && hy.theme().equals("legendary")) advanceRot(p);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSkelArrow(EntityDamageByEntityEvent e) {
+        if (!(e.getDamager() instanceof org.bukkit.entity.AbstractArrow ar) || !(e.getEntity() instanceof LivingEntity v)) return;
+        if (v instanceof Player vp && fullSet(vp, "skeleton")) { e.setCancelled(true); return; } // iskelet seti oklara bagisik
+        String t = ar.getPersistentDataContainer().get(projKey, PersistentDataType.STRING);
+        if (t == null || !t.startsWith("skeleton:")) return;
+        int L = Integer.parseInt(t.split(":")[1]);
+        PotionEffectType[] fx = {PotionEffectType.SLOWNESS, PotionEffectType.POISON, PotionEffectType.WITHER, PotionEffectType.WEAKNESS};
+        v.addPotionEffect(new PotionEffect(fx[rnd.nextInt(fx.length)], 50 + L * 5, 0));
+    }
+
     private void releaseCharge(Player p, Charge c) {
         if (c.last - c.start < 250 || off(p.getLocation())) return;
+        if (c.kind.equals("skeleton")) { shootArrows(p, c); return; }
         double f = Math.min(1.0, (c.last - c.start) / chargeMs(c.L));
         if (!cool(p, ik(p, "cthrow"), 2500)) return;
         Vector v = p.getEyeLocation().getDirection().normalize().multiply(0.5 + 1.3 * f);
@@ -1435,7 +1471,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
         if (tag == null) return;
         String[] sp = tag.split(":");
         String theme = sp[0];
-        if (theme.equals("cadi_potion")) return;
+        if (theme.equals("cadi_potion") || e.getEntity() instanceof org.bukkit.entity.AbstractArrow) return;
         int L = Integer.parseInt(sp[1]);
         boolean fb = e.getEntity() instanceof Fireball;
         if (fb) e.setCancelled(true); // vanilla patlama / yangin / lav bulutu olmasin
@@ -1602,6 +1638,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
             case "venom" -> new Fx(Particle.WITCH, null, 60, 200, 60);
             case "buzul" -> new Fx(Particle.SNOWFLAKE, null, 150, 220, 255);
             case "alev" -> new Fx(Particle.FLAME, Particle.SMOKE, 255, 130, 30);
+            case "skeleton" -> new Fx(Particle.SOUL_FIRE_FLAME, Particle.SMOKE, 150, 80, 230);
             case "amethyst" -> new Fx(Particle.END_ROD, null, 200, 110, 255);
             case "zombie" -> new Fx(Particle.HAPPY_VILLAGER, null, 80, 120, 60);
             case "orumcek" -> new Fx(Particle.SMOKE, null, 170, 20, 30);
@@ -1731,6 +1768,7 @@ public final class YediliBox extends JavaPlugin implements Listener, CommandExec
                     case "warden" -> passive(p, PotionEffectType.NIGHT_VISION, 0, 260);
                     case "amethyst" -> { passive(p, PotionEffectType.SPEED, 0, 60); passive(p, PotionEffectType.JUMP_BOOST, 0, 60); }
                     case "zombie" -> p.removePotionEffect(PotionEffectType.HUNGER);
+                    case "skeleton" -> passive(p, PotionEffectType.SPEED, 0, 60);
                     default -> { }
                 }
             }

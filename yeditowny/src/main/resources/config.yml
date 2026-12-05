@@ -1,0 +1,169 @@
+# ==========================================================
+#  YediliTOWNY - Gercek Dunya Haritasi (Earth Map) icin Towny
+#  Degisikliklerden sonra: /yeditilowny reload
+# ==========================================================
+
+# ---------------- VERITABANI ----------------
+# type: SQLITE (yerel dosya) veya POSTGRESQL (Neon bulut veritabani)
+database:
+  type: SQLITE
+  fallback-sqlite: true      # PostgreSQL'e baglanilamazsa gecici olarak SQLite kullan
+  sqlite:
+    dosya: data.db
+  postgresql:
+    url: ""                  # bos birakirsan asagidaki bilgilerden olusturulur (tam jdbc:postgresql://... adresi de yazabilirsin)
+    host: "ep-ornek-123456.eu-central-1.aws.neon.tech"
+    port: 5432
+    database: neondb
+    user: neondb_owner
+    password: "SIFRENI_BURAYA_YAZ"
+    ssl-mode: require
+    ek-parametreler: ""      # istege bagli: "&connectTimeout=10" gibi
+    havuz-boyutu: 4
+
+# ---------------- EKONOMI ----------------
+ekonomi:
+  para-birimi: Dinar
+  baslangic-bakiye: 1000     # ilk giren oyuncuya verilen para
+
+# Altin bozdurma (/altinbozdur). Fiyat arz-talebe gore esner:
+#   fiyat = baz-fiyat / (1 + enflasyon) * (1 - gunluk-satis-etkisi)
+altin:
+  baz-fiyat: 10              # 1 Altin Kulcesi = 10 Dinar (enflasyon yokken)
+  referans-arz: 100000       # "normal" kabul edilen toplam para miktari
+  enflasyon-katsayisi: 0.5   # toplam para referansi astikca fiyat ne kadar dussun
+  gunluk-satis-doygunlugu: 2000   # bir gunde bu kadar altin bozdurulursa gunluk etki en yuksek olur
+  gunluk-satis-max-etki: 0.25     # gunluk satisin fiyati dusurebilecegi en fazla oran (0.25 = %25)
+  min-carpan: 0.4            # fiyat en az baz-fiyatin %40'i
+  max-carpan: 1.2            # fiyat en cok baz-fiyatin %120'si
+
+# ---------------- KASABA ----------------
+kasaba:
+  kurma-maliyeti: 500        # oyuncunun bakiyesinden
+  ulus-kurma-maliyeti: 2000  # kasaba bankasindan
+  min-isim: 3
+  max-isim: 20
+  davet-suresi-saniye: 120
+  savas-ilan-yetki: BASKAN   # sadece baskan savas ilan edebilir
+
+arazi:
+  claim-maliyeti: 100        # her chunk icin kasaba bankasindan
+  baz-claim: 10              # kasabanin alabilecegi temel chunk sayisi
+  uye-basina-claim: 5        # her uye icin ek chunk
+  bitisik-zorunlu: true      # yeni chunk mevcut arazilere bitisik olmali
+  okyanus-claim: false       # false: tamamen su (okyanus/deniz) olan chunk'lara arazi alinamaz
+  yasakli-dunyalar: []       # ornek: [world_nether, world_the_end]
+
+# ---------------- VERGI VE HARABE ----------------
+vergi:
+  chunk-basina-gunluk: 10    # her 24 saatte, kasaba basina: chunk sayisi x bu miktar (kasaba bankasindan)
+  uye-vergisi-maks: 1000     # /town settax icin ust sinir (uye basina gunluk)
+  # Banka yetmezse kasaba SILINMEZ: HARABE (Yagmaya Acik) olur, korumalar kapanir.
+  # Bankaya borc yatirilinca korumalar geri gelir.
+
+# ---------------- SAVAS ----------------
+savas:
+  sure-dakika: 60            # savas bu sure sonra otomatik biter
+  bekleme-dakika: 30         # savas bitince ayni kasabanin yeniden savas ilan edebilmesi icin bekleme
+  savasta-patlama: true      # savasan kasabalarin arazisinde patlamalar blok kirabilir
+  blok-etkilesimi: true      # savasta karsi kasabanin arazisinde blok kirma/koyma serbest
+
+# ---------------- SINIR RADARI ----------------
+sinir:
+  alarm-bekleme-saniye: 30   # ayni yabanci icin tekrar uyari gonderme bekleme suresi
+  parcacik-aralik-tick: 10   # /town sinir parcacik yenileme
+
+# ---------------- MESLEKLER (/meslek) ----------------
+# Oduller Dinar cinsindendir. Madenci: blok, Ciftci: olgun urun, Oduncu: kutuk, Avci: mob.
+meslek:
+  degistirme-bekleme-saat: 1
+  madenci:
+    oduller:
+      COAL_ORE: 1
+      COPPER_ORE: 1
+      IRON_ORE: 2
+      GOLD_ORE: 3
+      NETHER_GOLD_ORE: 1
+      REDSTONE_ORE: 1
+      LAPIS_ORE: 2
+      DIAMOND_ORE: 8
+      EMERALD_ORE: 8
+      NETHER_QUARTZ_ORE: 1
+      ANCIENT_DEBRIS: 15
+      STONE: 0
+  ciftci:
+    oduller:
+      WHEAT: 1
+      CARROTS: 1
+      POTATOES: 1
+      BEETROOTS: 1
+      NETHER_WART: 1
+      SUGAR_CANE: 1
+      PUMPKIN: 2
+      MELON: 2
+      COCOA: 1
+  oduncu:
+    oduller:
+      LOG: 1                 # tum kutuk turleri
+  avci:
+    oduller:
+      DEFAULT: 1             # tum canlilar
+      ZOMBIE: 2
+      SKELETON: 2
+      CREEPER: 3
+      SPIDER: 2
+      ENDERMAN: 5
+      WITCH: 4
+      BLAZE: 4
+      WITHER_SKELETON: 6
+
+# ---------------- TUCCAR PAZARI (/sat) ----------------
+# Tek tikla satilan urunler: MALZEME: birim fiyat (Dinar)
+sat:
+  fiyatlar:
+    WHEAT: 2
+    CARROT: 2
+    POTATO: 2
+    BEETROOT: 2
+    SUGAR_CANE: 2
+    PUMPKIN: 3
+    MELON_SLICE: 1
+    COCOA_BEANS: 2
+    NETHER_WART: 3
+    COAL: 3
+    COPPER_INGOT: 3
+    IRON_INGOT: 8
+    LAPIS_LAZULI: 3
+    REDSTONE: 2
+    QUARTZ: 3
+    DIAMOND: 40
+    EMERALD: 25
+    NETHERITE_SCRAP: 80
+    OAK_LOG: 2
+    SPRUCE_LOG: 2
+    BIRCH_LOG: 2
+    JUNGLE_LOG: 2
+    ACACIA_LOG: 2
+    DARK_OAK_LOG: 2
+    BEEF: 3
+    PORKCHOP: 3
+    CHICKEN: 2
+    MUTTON: 2
+    LEATHER: 3
+    STRING: 2
+    BONE: 1
+
+# ---------------- CANLI WEB HARITASI (Squaremap) ----------------
+harita:
+  url: "https://harita.yedilitowny.esteonai.com"
+  squaremap: true
+  yenileme-saniye: 60
+  katman-adi: "Kasabalar"
+  doluluk: 0.35              # chunk dolgu saydamligi
+  renk-yagma: "#FF0000"      # harabe / yagmaya acik / savasta olan kasabalarin rengi
+
+# ---------------- KORUMA ----------------
+koruma:
+  kullanim-engelle: true     # sandik, kapi, tus, kaldirac vb. kullanimi
+  patlama-koru: true
+  ates-koru: true

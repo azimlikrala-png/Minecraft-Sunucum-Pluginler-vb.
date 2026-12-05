@@ -1,0 +1,112 @@
+package net.yedili.towny;
+
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+
+/** YediliTowny: Gercek Dunya haritasi icin Towny (Java + Bedrock, dahili ekonomi, Neon/SQLite, Squaremap). */
+public final class YediliTowny extends JavaPlugin {
+    Messages msg;
+    Database db;
+    TownManager towns;
+    EconomyManager eco;
+    WarManager wars;
+    JobAndShopManager jobs;
+    MapHookManager map;
+    TownGUI gui;
+    ProtectionListener prot;
+
+    private int mapCounter;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        mergeConfigDefaults();
+        msg = new Messages(this);
+        db = new Database(this);
+        if (!db.connect()) {
+            getLogger().severe("Veritabani acilamadi, eklenti kapatiliyor.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        towns = new TownManager(this);
+        eco = new EconomyManager(this);
+        wars = new WarManager(this);
+        jobs = new JobAndShopManager(this);
+        map = new MapHookManager(this);
+        gui = new TownGUI(this);
+        prot = new ProtectionListener(this);
+        towns.load();
+        wars.load();
+        map.init();
+
+        getServer().getPluginManager().registerEvents(jobs, this);
+        getServer().getPluginManager().registerEvents(gui, this);
+        getServer().getPluginManager().registerEvents(prot, this);
+
+        TownCommand tc = new TownCommand(this);
+        NationCommand nc = new NationCommand(this);
+        EconomyCommands ec = new EconomyCommands(this);
+        bind("town", tc, tc);
+        bind("yeditilowny", tc, tc);
+        bind("nation", nc, nc);
+        for (String c : new String[]{"bakiye", "paragonder", "ekonomi", "enflasyon", "altinbozdur", "meslek", "sat", "harita"}) bind(c, ec, ec);
+
+        var sch = getServer().getScheduler();
+        sch.runTaskTimer(this, () -> towns.flush(), 200L, 200L);
+        sch.runTaskTimer(this, () -> towns.dailyCheck(), 1200L, 1200L);
+        sch.runTaskTimer(this, () -> wars.tick(), 400L, 400L);
+        sch.runTaskTimer(this, () -> {
+            mapCounter += 5;
+            boolean force = mapCounter >= Math.max(10, getConfig().getInt("harita.yenileme-saniye", 60));
+            if (force) mapCounter = 0;
+            map.tick(force);
+        }, 100L, 100L);
+        long border = Math.max(4, getConfig().getLong("sinir.parcacik-aralik-tick", 10));
+        sch.runTaskTimer(this, () -> prot.borderTick(), 40L, border);
+        getLogger().info("YediliTowny hazir. Veritabani: " + (db.postgres ? "PostgreSQL (Neon)" : "SQLite"));
+    }
+
+    private void bind(String name, CommandExecutor ex, org.bukkit.command.TabCompleter tab) {
+        PluginCommand c = getCommand(name);
+        if (c == null) { getLogger().warning("plugin.yml'de komut yok: " + name); return; }
+        c.setExecutor(ex);
+        if (tab != null) c.setTabCompleter(tab);
+    }
+
+    /** config.yml'e sonradan eklenen ayarlari mevcut dosyaya ekler (yorumlar bozulmasin diye sadece eksik varsa yazar). */
+    private void mergeConfigDefaults() {
+        try (InputStream in = getResource("config.yml")) {
+            if (in == null) return;
+            YamlConfiguration def = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+            boolean changed = false;
+            for (String k : def.getKeys(true)) {
+                if (def.isConfigurationSection(k) || getConfig().contains(k)) continue;
+                getConfig().set(k, def.get(k));
+                changed = true;
+            }
+            if (changed) saveConfig();
+        } catch (Exception e) {
+            getLogger().warning("config.yml birlestirilemedi: " + e);
+        }
+    }
+
+    void reloadAll() {
+        reloadConfig();
+        msg.reload();
+        jobs.reload();
+        map.markDirty();
+    }
+
+    @Override
+    public void onDisable() {
+        if (towns != null) towns.flush();
+        if (map != null) map.shutdown();
+        if (db != null) db.close(true);
+    }
+}

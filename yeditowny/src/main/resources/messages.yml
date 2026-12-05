@@ -1,0 +1,408 @@
+# YediliTOWNY - tum mesajlar ve rutbe adlari. Renk kodu: &  |  Yer tutucular: {ad}
+# Degisiklikten sonra: /yeditilowny reload
+onek: '&8[&6&lYediliTOWNY&8] &r'
+genel:
+  sadece-oyuncu: '&cBu komutu sadece oyuncular kullanabilir.'
+  yetki-yok: '&cBu komut için yetkin yok.'
+oyuncu:
+  bulunamadi: '&cOyuncu bulunamadı: &e{oyuncu}'
+  cevrimdisi: '&e{oyuncu} &cşu an çevrimdışı.'
+rutbe:
+  baskan: Başkan
+  yardimci: Yardımcı
+  sakin: Sakin
+  kral: Kral
+  vezir: Vezir
+durum:
+  korumali: '&aKorumalı'
+  savas: '&cSAVAŞTA'
+  yagma: '&c&lYAĞMAYA AÇIK'
+ekonomi:
+  bakiye: '&7Bakiyen: &e{miktar}'
+  bakiye-diger: '&e{oyuncu} &7bakiyesi: &e{miktar}'
+  yetersiz: '&cYetersiz bakiye! Gereken: &e{miktar}'
+  gecersiz-miktar: '&cGeçersiz miktar.'
+  kendine: '&cKendine para gönderemezsin.'
+  gonderildi: '&e{miktar} &7tutarı &e{oyuncu} &7oyuncusuna gönderdin.'
+  alindi: '&e{oyuncu} &7sana &e{miktar} &7gönderdi.'
+  yonetici-tamam: '&a{oyuncu} &7yeni bakiye: &e{miktar}'
+altin:
+  yok: '&cEnvanterinde bozdurulacak Altın Külçesi yok.'
+  bozduruldu: '&e{adet} &7altın bozdurdun ve &e{miktar} &7kazandın. &8(Kur: {kur})'
+pazar:
+  yok: '&cEnvanterinde satılacak ürün bulunamadı.'
+  satildi: '&7Ürünleri sattın ve &e{miktar} &7kazandın.'
+meslek:
+  yok: '&7Yok'
+  ad:
+    madenci: Madenci
+    ciftci: Çiftçi
+    oduncu: Oduncu
+    avci: Avcı
+  secildi: '&7Mesleğin artık: &e{meslek}'
+  birakildi: '&7Mesleği bıraktın.'
+  zaten: '&cZaten &e{meslek} &colarak çalışıyorsun.'
+  bekleme: '&cMeslek değiştirmek için &e{dakika} dakika &cbeklemelisin.'
+  kazandin: '&6+{miktar} &8({meslek})'
+kasaba:
+  kasabada-degil: '&cBir kasabada değilsin.'
+  zaten-kasabada: '&cZaten bir kasabadasın.'
+  sadece-baskan: '&cBu işlemi sadece kasaba başkanı yapabilir.'
+  yetki-yok: '&cBu işlem için Başkan veya Yardımcı olmalısın.'
+  gecersiz-isim: '&cİsim {min}-{max} karakter olmalı ve sadece harf, rakam, _ içerebilir.'
+  isim-alinmis: '&cBu isim zaten kullanılıyor.'
+  kuruldu: '&e{oyuncu} &7oyuncusu &6{kasaba} &7kasabasını kurdu!'
+  silindi: '&6{kasaba} &7kasabası dağıldı.'
+  sil-onay: '&cKasabayı silmek için &e/town sil onayla &cyaz. Bu işlem geri alınamaz!'
+  isim-degisti: '&7Kasaba adı &6{kasaba} &7olarak değiştirildi.'
+  bulunamadi: '&cKasaba bulunamadı: &e{kasaba}'
+  hedef-kasabada: '&cBu oyuncu zaten bir kasabada.'
+  davet-gonderildi: '&e{oyuncu} &7oyuncusuna davet gönderildi.'
+  davet-geldi: '&6{kasaba} &7kasabasından davet aldın! Katılmak için: &e/town katil {kasaba}'
+  davet-yok: '&cGeçerli bir davetin yok.'
+  uye-katildi: '&a[+] &f{oyuncu} &7kasabaya katıldı!'
+  uye-ayrildi: '&c[-] &f{oyuncu} &7kasabadan ayrıldı.'
+  uye-atildi: '&c[-] &f{oyuncu} &7kasabadan atıldı.'
+  ayrildin: '&6{kasaba} &7kasabasından ayrıldın.'
+  atildin: '&6{kasaba} &ckasabasından atıldın.'
+  baskan-ayrilamaz: '&cBaşkan kasabadan ayrılamaz. Önce başkanlığı devret ya da kasabayı sil.'
+  uye-degil: '&e{oyuncu} &ckasabanın üyesi değil.'
+  atilamaz: '&cBu üyeyi atamazsın.'
+  kendine-rutbe: '&cKendi rütbeni değiştiremezsin.'
+  rutbe-degisti: '&e{oyuncu} &7artık &6{rutbe}&7.'
+arazi:
+  alindi: '&aChunk sahiplenildi &8({x}, {z}) &7- Maliyet: &e{maliyet}'
+  birakildi: '&7Chunk bırakıldı &8({x}, {z})'
+  dolu: '&cBu chunk zaten sahiplenilmiş.'
+  okyanus: '&cOkyanus/deniz chunk''larına arazi alınamaz.'
+  yasakli-dunya: '&cBu dünyada arazi alınamaz.'
+  limit: '&cKasabanın arazi sınırına ulaştın ({limit}). Daha fazla üye alarak sınırı artırabilirsin.'
+  bitisik-degil: '&cYeni arazi, kasabanın mevcut arazisine bitişik olmalı.'
+  senin-degil: '&cBu chunk kasabana ait değil.'
+  merkez-birakilamaz: '&cKasabanın merkez chunk''ı bırakılamaz.'
+arsa:
+  satisa-cikti: '&7Bu arsa &e{fiyat} &7karşılığında satışa çıktı. Satın almak için: &e/town plotbuy'
+  iptal: '&7Arsa satışı iptal edildi.'
+  satilik-degil: '&cBu arsa satılık değil.'
+  sadece-uye: '&cArsayı sadece kasaba üyeleri satın alabilir.'
+  satin-alindi: '&aArsayı &e{fiyat} &akarşılığında satın aldın.'
+  satildi: '&e{oyuncu} &7bir arsa satın aldı: &e{fiyat} &7kasaba bankasına eklendi.'
+banka:
+  bakiye: '&7Kasaba bankası: &e{banka} &8| &7Borç: &c{borc} &8| &7Üye vergisi: &e{vergi}'
+  yatirildi: '&e{miktar} &7bankaya yatırıldı. &8(Banka: {banka})'
+  cekildi: '&e{miktar} &7bankadan çekildi. &8(Banka: {banka})'
+  yetersiz: '&cKasaba bankasında yeterli para yok! Gereken: &e{miktar}'
+  borc-var: '&cKasabanın borcu var. Önce bankaya borcu yatırmalısın.'
+  borc-kaldi: '&cKasabanın kalan borcu: &e{borc}'
+  borc-odendi: '&aBorç tamamen ödendi, kasaba korumaları geri açıldı!'
+vergi:
+  ayarlandi: '&7Günlük üye vergisi &e{miktar} &7olarak ayarlandı.'
+  duyuru: '&7Kasabanın günlük üye vergisi &e{miktar} &7oldu.'
+  sinir: '&cVergi en fazla {max} olabilir.'
+  odendi: '&7Günlük kasaba vergisi ödendi: &e{miktar}'
+  odenemedi: '&cGünlük kasaba vergisini ödeyemedin: &e{miktar}'
+  kasaba-odedi: '&7Kasaba günlük arazi vergisini bankadan ödedi: &e{miktar}'
+  kasaba-odeyemedi: '&cKasaba bankası günlük arazi vergisini ödeyemedi! Borç: &e{borc}'
+harabe:
+  basladi: '&c&l[HARABE] &6{kasaba} &ckasabası vergisini ödeyemedi ve &lYAĞMAYA AÇIK &chale geldi! &7Konum: &e{konum}'
+  bitti: '&a[Kasaba] &6{kasaba} &aborcunu ödedi, korumalar geri açıldı.'
+  islem-yok: '&cKasaban harabe durumunda. Önce bankaya borcu yatırmalısın: &e/town banka yatir <miktar>'
+savas:
+  ilan: '&4&l[SAVAŞ] &6{saldiran} &7kasabası &6{savunan} &7kasabasına savaş ilan etti! &8({dakika} dakika)'
+  bitti: '&a[Savaş] &6{saldiran} &7ile &6{savunan} &7arasındaki savaş sona erdi.'
+  bitti-silindi: '&a[Savaş] &6{saldiran} &7ile &6{savunan} &7arasındaki savaş, kasaba silindiği için sona erdi.'
+  bitti-yonetici: '&a[Savaş] &6{saldiran} &7ile &6{savunan} &7arasındaki savaş yönetici tarafından bitirildi.'
+  kendine: '&cKendi kasabana savaş açamazsın.'
+  ayni-ulus: '&cAynı ulustaki kasabalara savaş açamazsın.'
+  zaten-savasta: '&cKasabalardan biri zaten savaşta.'
+  bekleme: '&cYeni savaş ilan etmek için &e{dakika} dakika &cbeklemelisin.'
+sinir:
+  yabanci: '&e[!] &f{oyuncu} &7adlı yabancı kasaba sınırlarına giriş yaptı!'
+  giris: '&6{kasaba} &8| &7Ulus: &f{ulus} &8| {durum}'
+  vahsi: '&2Vahşi Doğa'
+  alarm-acik: '&aSınır alarmı açıldı.'
+  alarm-kapali: '&cSınır alarmı kapatıldı.'
+  gosterim-acik: '&aSınır gösterimi açıldı (parçacık çizgileri).'
+  gosterim-kapali: '&cSınır gösterimi kapatıldı.'
+koruma:
+  yasak: '&c{kasaba} &7kasabasının arazisinde bunu yapamazsın!'
+  pvp-kapali: '&cBu bölgede PvP kapalı.'
+ulus:
+  yok: '&7Yok'
+  zaten-ulusta: '&cKasabanın zaten bir ulusu var.'
+  ulusta-degil: '&cKasaban bir ulusta değil.'
+  isim-alinmis: '&cBu ulus adı zaten kullanılıyor.'
+  kuruldu: '&e[Ulus] &6{ulus} &7ulusu &6{kasaba} &7kasabası başkentli olarak kuruldu!'
+  silindi: '&6{ulus} &7ulusu dağıldı.'
+  sil-onay: '&cUlusu silmek için &e/nation sil onayla &cyaz.'
+  bulunamadi: '&cUlus bulunamadı: &e{ulus}'
+  yetki-yok: '&cBu işlem için Kral veya Vezir olmalısın.'
+  sadece-kral: '&cBu işlemi sadece ulusun Kralı yapabilir.'
+  hedef-ulusta: '&cBu kasaba zaten bir ulusta.'
+  davet-gonderildi: '&6{kasaba} &7kasabasına ulus daveti gönderildi.'
+  davet-geldi: '&6{ulus} &7ulusundan davet aldınız! Katılmak için başkan: &e/nation katil {ulus}'
+  davet-yok: '&cGeçerli bir ulus davetin yok.'
+  kasaba-katildi: '&a[+] &6{kasaba} &7kasabası ulusa katıldı!'
+  kasaba-ayrildi: '&c[-] &6{kasaba} &7kasabası ulustan ayrıldı.'
+  ayrildin: '&6{ulus} &7ulusundan ayrıldın.'
+  atildin: '&cKasaban &6{ulus} &culusundan çıkarıldı.'
+  kasaba-atildi: '&6{kasaba} &7ulustan çıkarıldı.'
+  baskent-ayrilamaz: '&cBaşkent kasaba ulustan ayrılamaz. Ulusu silmelisin.'
+  baskent-atilamaz: '&cBaşkent kasaba ulustan atılamaz.'
+  uye-degil: '&e{oyuncu} &culusun bir üyesi değil.'
+  vezir-yapildi: '&e{oyuncu} &7artık ulusun &6Veziri&7.'
+  vezir-alindi: '&e{oyuncu} &7artık Vezir değil.'
+bilgi:
+  baslik: '&8&m------&r &6&l{kasaba} &8&m------'
+  ulus: '&7Ulus: &f{ulus}'
+  baskan: '&7Başkan: &f{oyuncu}'
+  durum: '&7Durum: {durum}'
+  banka: '&7Banka: &e{banka}'
+  borc: '&7Borç: &c{borc}'
+  vergi: '&7Üye vergisi (günlük): &e{vergi}'
+  arazi: '&7Arazi: &f{sayi}&7/&f{limit}'
+  uyeler: '&7Üyeler (&f{sayi}&7): {liste}'
+liste:
+  baslik: '&8&m------&r &6&lKasabalar &8({sayi}) &8&m------'
+  satir: '&e{sira}. &f{kasaba} &8- &7{uye} üye &8- &7Ulus: &f{ulus}'
+ulusbilgi:
+  baslik: '&8&m------&r &6&l{ulus} &8&m------'
+  kral: '&7Kral: &f{oyuncu}'
+  vezirler: '&7Vezirler: {liste}'
+  baskent: '&7Başkent: &f{kasaba}'
+  kasabalar: '&7Kasabalar (&f{sayi}&7): {liste}'
+ulusliste:
+  baslik: '&8&m------&r &6&lUluslar &8({sayi}) &8&m------'
+  satir: '&e{sira}. &f{ulus} &8- &7{kasaba} kasaba'
+harita:
+  mesaj: '&7Canlı harita: '
+  ipucu: '&7Tarayıcıda açmak için tıkla'
+  ulus: Ulus
+  baskan: Başkan
+  uye: Üye Sayısı
+  banka: Banka Bakiyesi
+  durum: Durum
+kullanim:
+  kur: '&cKullanım: &e/town kur <isim>'
+  isim: '&cKullanım: &e/town isim <yeni_isim>'
+  davet: '&cKullanım: &e/town davet <oyuncu>'
+  katil: '&cKullanım: &e/town katil <kasaba>'
+  at: '&cKullanım: &e/town at <oyuncu>'
+  banka: '&cKullanım: &e/town banka <yatir|cek|bakiye> <miktar>'
+  rutbe: '&cKullanım: &e/town rutbe <oyuncu> <Başkan/Yardımcı/Sakin>'
+  savas: '&cKullanım: &e/town savas <hedef_kasaba>'
+  settax: '&cKullanım: &e/town settax <miktar>'
+  plotsell: '&cKullanım: &e/town plotsell <fiyat>'
+  paragonder: '&cKullanım: &e/paragonder <oyuncu> <miktar>'
+  ekonomi: '&cKullanım: &e/ekonomi <ver|al|ayarla> <oyuncu> <miktar>'
+  meslek: '&cKullanım: &e/meslek <madenci|ciftci|oduncu|avci|birak>'
+  ulus-kur: '&cKullanım: &e/nation kur <isim>'
+  ulus-davet: '&cKullanım: &e/nation davet <kasaba>'
+  ulus-katil: '&cKullanım: &e/nation katil <ulus>'
+  ulus-at: '&cKullanım: &e/nation at <kasaba>'
+  ulus-vezir: '&cKullanım: &e/nation vezir <oyuncu>  &7(kaldırmak için: vezirsil)'
+yonetici:
+  yenilendi: '&aAyarlar ve mesajlar yeniden yüklendi.'
+  kullanim: '&cKullanım: &e/yeditilowny <reload|savasbitir [kasaba]|kasabasil <kasaba>|vergi|haritayenile>'
+  savas-bitti: '&aSavaş(lar) bitirildi.'
+  vergi-calisti: '&aGünlük vergi şimdi çalıştırıldı.'
+  harita-yenilendi: '&aHarita yenilendi.'
+gui:
+  baslik:
+    ana: '&8YediliTOWNY &0Kontrol Paneli'
+    banka: '&8Kasaba Bankası'
+    meslek: '&8Meslek Seçimi'
+    pazar: '&8Tüccar Pazarı'
+  acik: '&aAÇIK'
+  kapali: '&cKAPALI'
+  secili: '&a✔ Seçili'
+  sec: '&eTıkla ve seç'
+  yaz-kasaba: '&7Kasaba adını sohbete yaz. &8(iptal için: iptal)'
+  yaz-oyuncu: '&7Davet edilecek oyuncunun adını sohbete yaz. &8(iptal için: iptal)'
+  iptal: '&cİşlem iptal edildi.'
+  btn:
+    claim:
+      ad: '&a&lArazi Al'
+      lore:
+      - '&7Bulunduğun chunk''ı kasabana kat.'
+      - ''
+      - '&eTıkla'
+    unclaim:
+      ad: '&c&lArazi Bırak'
+      lore:
+      - '&7Bulunduğun chunk''ı bırak.'
+      - ''
+      - '&eTıkla'
+    bank:
+      ad: '&6&lKasaba Bankası'
+      lore:
+      - '&7Banka: &e{banka}'
+      - ''
+      - '&eYatır / Çek menüsünü aç'
+    gold:
+      ad: '&e&lAltın Bozdur'
+      lore:
+      - '&7Güncel kur: &e{kur} &7/ külçe'
+      - ''
+      - '&eEnvanterindeki altınları bozdur'
+    job:
+      ad: '&b&lMeslek Seç'
+      lore:
+      - '&7Mesleğin: &f{meslek}'
+      - ''
+      - '&eTıkla'
+    invite:
+      ad: '&d&lÜye Davet Et'
+      lore:
+      - '&7Sohbete oyuncu adını yazarak davet et.'
+      - ''
+      - '&eTıkla'
+    alarm:
+      ad: '&c&lSınır Alarmı'
+      lore:
+      - '&7Yabancılar sınıra girince üyeler uyarılır.'
+      - '&7Durum: {durum}'
+      - ''
+      - '&eAç / Kapat'
+    border:
+      ad: '&3&lSınır Gösterimi'
+      lore:
+      - '&7Chunk sınırlarını parçacıkla göster.'
+      - '&7Durum: {durum}'
+      - ''
+      - '&eAç / Kapat'
+    info:
+      ad: '&f&lKasaba Bilgisi'
+      lore:
+      - '&7Kasaba bilgilerini sohbette göster.'
+      - ''
+      - '&eTıkla'
+    shop:
+      ad: '&a&lTüccar Pazarı'
+      lore:
+      - '&7Ürünlerini tek tıkla sat.'
+      - ''
+      - '&eTıkla'
+    map:
+      ad: '&9&lCanlı Harita'
+      lore:
+      - '&7Web haritası linkini al.'
+      - ''
+      - '&eTıkla'
+    balance:
+      ad: '&e&lBakiyen'
+      lore:
+      - '&7{bakiye}'
+    nation:
+      ad: '&6&lUlus Bilgisi'
+      lore:
+      - '&7Ulusunu göster.'
+      - ''
+      - '&eTıkla'
+    close:
+      ad: '&c&lKapat'
+      lore: []
+    create:
+      ad: '&a&lKasaba Kur'
+      lore:
+      - '&7Maliyet: &e{maliyet}'
+      - '&7Bulunduğun chunk merkez olur.'
+      - ''
+      - '&eSohbete kasaba adını yaz'
+    job_madenci:
+      ad: '&7&lMadenci'
+      lore:
+      - '&7Maden çıkardıkça Dinar kazan.'
+      - '{durum}'
+    job_ciftci:
+      ad: '&a&lÇiftçi'
+      lore:
+      - '&7Olgun ürün topladıkça Dinar kazan.'
+      - '{durum}'
+    job_oduncu:
+      ad: '&6&lOduncu'
+      lore:
+      - '&7Kütük kestikçe Dinar kazan.'
+      - '{durum}'
+    job_avci:
+      ad: '&c&lAvcı'
+      lore:
+      - '&7Canlı avladıkça Dinar kazan.'
+      - '{durum}'
+    job_leave:
+      ad: '&c&lMesleği Bırak'
+      lore:
+      - '&7Mevcut mesleğini bırakırsın.'
+    back:
+      ad: '&c&l← Geri'
+      lore:
+      - '&7Önceki menüye dön.'
+    deposit:
+      ad: '&a&lBankaya Yatır'
+      lore:
+      - '&7Miktar: &e{miktar}'
+      - ''
+      - '&eTıkla'
+    withdraw:
+      ad: '&c&lBankadan Çek'
+      lore:
+      - '&7Miktar: &e{miktar}'
+      - '&7(Başkan/Yardımcı)'
+      - ''
+      - '&eTıkla'
+    bankinfo:
+      ad: '&6&lKasaba Bankası'
+      lore:
+      - '&7Banka: &e{banka}'
+      - '&7Borç: &c{borc}'
+      - '&7Üye vergisi: &e{vergi}'
+    sellall:
+      ad: '&a&lTümünü Sat'
+      lore:
+      - '&7Listedeki tüm ürünleri sat.'
+      - ''
+      - '&eTıkla'
+    shopitem:
+      lore:
+      - '&7Birim fiyat: &e{fiyat}'
+      - '&7Envanterinde: &f{adet}'
+      - '&7Toplam: &e{toplam}'
+      - ''
+      - '&eTıkla: hepsini sat'
+yardim:
+  kasaba:
+  - '&8&m------&r &6&lKasaba Komutları &8&m------'
+  - '&e/town &7- Kontrol paneli (menü)'
+  - '&e/town kur <isim> &7- Kasaba kur'
+  - '&e/town davet <oyuncu> &7| &e/town katil <kasaba> &7| &e/town ayril &7| &e/town at <oyuncu>'
+  - '&e/town claim &7| &e/town unclaim &7- Arazi al / bırak'
+  - '&e/town banka <yatir|cek|bakiye> <miktar>'
+  - '&e/town rutbe <oyuncu> <Başkan/Yardımcı/Sakin>'
+  - '&e/town savas <kasaba> &7- Savaş ilan et'
+  - '&e/town settax <miktar> &7- Günlük üye vergisi'
+  - '&e/town plotsell <fiyat> &7| &e/town plotbuy &7| &e/town plotunsell'
+  - '&e/town alarm [ac|kapat] &7| &e/town sinir &7| &e/town isim <yeni>'
+  - '&e/town bilgi [kasaba] &7| &e/town liste &7| &e/town sil onayla'
+  ulus:
+  - '&8&m------&r &6&lUlus Komutları &8&m------'
+  - '&e/nation kur <isim> &7- Ulus kur (kasaba başkanı)'
+  - '&e/nation davet <kasaba> &7| &e/nation katil <ulus> &7| &e/nation ayril'
+  - '&e/nation at <kasaba> &7| &e/nation vezir <oyuncu> &7| &e/nation vezirsil <oyuncu>'
+  - '&e/nation bilgi [ulus] &7| &e/nation liste &7| &e/nation sil onayla'
+enflasyon:
+  satirlar:
+  - '&8&m------&r &6&lEkonomi Bilgisi &8&m------'
+  - '&7Sunucudaki toplam {birim}: &e{toplam}'
+  - '  &8» &7Oyuncularda: &f{oyuncu_toplam} &8| &7Kasaba bankalarında: &f{banka_toplam}'
+  - '&7Enflasyon oranı: &c%{enflasyon}'
+  - '&71 Altın Külçesi kuru: &e{kur} {birim} &8(baz: {baz})'
+  - '  &8» &7Bugün bozdurulan altın: &f{gunluk_satis} &8| &7Günlük satış etkisi: &c-%{satis_etki}'
+  - '&7Kasaba kurma maliyeti: &e{kasaba_maliyet}'
+  - '&7Arazi (chunk) alma maliyeti: &e{claim_maliyet} &8(kasaba bankasından)'
+  - '&7Ulus kurma maliyeti: &e{ulus_maliyet} &8(kasaba bankasından)'
+  - '&7Günlük arazi vergisi: &e{vergi} &7/ chunk'
+  - '&6Enflasyon nasıl çalışır?'
+  - '  &8• &7Sunucudaki toplam para arttıkça enflasyon yükselir ve altın kuru düşer.'
+  - '  &8• &7Çok altın bozdurulursa o gün için kur ek olarak düşer, ertesi gün toparlanır.'
+  - '  &8• &7Para az olduğunda kur hafifçe yükselir (baz fiyatın en fazla %20 üstüne kadar).'
+  - '  &8• &7Para kazanma yolları: &e/altinbozdur&7, &e/meslek&7, &e/sat&7, kasaba vergisi ve arsa satışları.'

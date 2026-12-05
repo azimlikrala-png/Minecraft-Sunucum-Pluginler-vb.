@@ -1,0 +1,24 @@
+name: BuildTowny
+on:
+  push:
+    paths: ['yeditowny/**', '.github/workflows/towny.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Derle
+        run: mvn -B -f yeditowny/pom.xml package
+      - name: Release olustur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete towny-son-surum -y --cleanup-tag || true
+          gh release create towny-son-surum yeditowny/target/YediliTowny.jar --title "YediliTowny (son sürüm)" --notes "Paper Towny eklentisi" --target "${{ github.sha }}"

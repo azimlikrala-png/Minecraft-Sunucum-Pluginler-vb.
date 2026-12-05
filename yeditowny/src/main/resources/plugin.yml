@@ -1,0 +1,43 @@
+name: YediliTowny
+main: net.yedili.towny.YediliTowny
+version: 1.0.0
+api-version: '1.21'
+author: YediliNETWORK
+description: Gercek dunya haritasi icin Towny - kasaba, ulus, savas, ekonomi, canli harita
+softdepend: [squaremap]
+commands:
+  town:
+    description: Kasaba komutlari ve kontrol paneli
+    aliases: [t, kasaba]
+  nation:
+    description: Ulus komutlari
+    aliases: [ulus]
+  bakiye:
+    description: Bakiyeni goster
+    aliases: [para, bal, balance]
+  paragonder:
+    description: Oyuncuya para gonder
+    aliases: [pay]
+  ekonomi:
+    description: Ekonomi yonetimi (yetkili)
+  enflasyon:
+    description: Ekonomi ve enflasyon bilgisi
+    aliases: [ekonomibilgi]
+  altinbozdur:
+    description: Altin kulcelerini bozdur
+  meslek:
+    description: Meslek secimi
+  sat:
+    description: Tuccar pazari
+  harita:
+    description: Canli web haritasi linki
+  yeditilowny:
+    description: Yonetim komutlari
+    aliases: [ytowny]
+permissions:
+  yeditilowny.admin:
+    description: Yonetim yetkisi
+    default: op
+  yeditilowny.bypass:
+    description: Koruma bypass
+    default: op

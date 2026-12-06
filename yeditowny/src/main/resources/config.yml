@@ -53,7 +53,32 @@ arazi:
   bitisik-zorunlu: true      # yeni chunk mevcut arazilere bitisik olmali
   okyanus-claim: false       # false: tamamen su (okyanus/deniz) olan chunk'lara arazi alinamaz
   izinli-dunyalar: [earth]   # SADECE bu dunyalarda arazi alinabilir (lobby vb. otomatik kapali). Bos birakirsan her dunya serbest
+  limit-aktif: false         # true: baz-claim + uye-basina-claim sinirini uygula. false: sinirsiz, sadece Dinar belirler
+  maliyet-artis: 0.05        # her sahip olunan chunk icin maliyet artisi (0.05 = %5). Maliyet = claim-maliyeti x (1 + chunk x artis)
+  maliyet-tavan: 0           # tek chunk icin en yuksek fiyat (0 = sinirsiz)
+  yabanci-mesafe-chunk: 2    # genisleyen kasaba, baska kasabanin arazisine bu kadar chunk'tan fazla yaklasamaz
   yasakli-dunyalar: []       # ek olarak kesin yasak dunyalar (ornek: [earth_nether])
+
+# Kasaba seviyeleri (chunk sayisina gore). Isim ve esik degistirilebilir.
+seviyeler:
+  koy:   {ad: "Köy", chunk: 1}
+  ilce:  {ad: "İlçe", chunk: 8}
+  sehir: {ad: "Şehir", chunk: 25}
+  il:    {ad: "İl", chunk: 60}
+  ulke:  {ad: "Ülke", chunk: 150}
+  kita:  {ad: "Kıta", chunk: 400}
+
+# ---------------- RTP ----------------
+rtp:
+  dunya: earth
+  geri-sayim: 5              # saniye
+  bekleme-saniye: 60
+  ucret: 0                   # Dinar (0 = ucretsiz)
+  min-yaricap: 500
+  max-yaricap: 5000
+  merkez-x: 0
+  merkez-z: 0
+  claim-disinda: true        # baskalarinin kasaba arazisine inme
 
 # ---------------- VERGI VE HARABE ----------------
 vergi:
@@ -66,6 +91,13 @@ vergi:
 savas:
   sure-dakika: 60            # savas bu sure sonra otomatik biter
   bekleme-dakika: 30         # savas bitince ayni kasabanin yeniden savas ilan edebilmesi icin bekleme
+  kabul-suresi-saniye: 120   # savas teklifine cevap suresi. Kabul edilmezse savas baslamaz
+  serbest-mesafe-chunk: 4    # iki kasabanin arazileri arasinda bu kadar chunk'tan az varsa savas KABUL GEREKTIRMEZ (biri digerini sikistirmis)
+  dost-ates-engel: true      # savasta ayni kasaba/ulus uyeleri birbirine hasar vermez
+  fetih-aktif: true          # savas sonunda ezici ustun gelen taraf kasabayi fetheder
+  fetih-min-olum: 10         # kazanan en az bu kadar oldurme yapmali
+  fetih-min-oran: 2.0        # ve rakibinin oldurmesinin en az bu kati olmali
+  fetih-uyeleri-al: true     # fethedilen kasabanin uyeleri kazanan kasabaya Sakin olarak gecer
   savasta-patlama: true      # savasan kasabalarin arazisinde patlamalar blok kirabilir
   blok-etkilesimi: true      # savasta karsi kasabanin arazisinde blok kirma/koyma serbest
 

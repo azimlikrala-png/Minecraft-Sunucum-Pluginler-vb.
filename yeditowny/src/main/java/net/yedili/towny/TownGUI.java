@@ -93,7 +93,7 @@ final class TownGUI implements Listener {
         Holder h = create(Type.MAIN, 36, "gui.baslik.ana");
         background(h);
         String bal = pl.eco.fmt(r.balance);
-        btn(h, 10, Material.GRASS_BLOCK, "claim");
+        btn(h, 10, Material.GRASS_BLOCK, "claim", "maliyet", pl.eco.fmt(pl.towns.claimCost(t)), "seviye", pl.towns.levelName(t));
         btn(h, 11, Material.BARRIER, "unclaim");
         btn(h, 12, Material.GOLD_BLOCK, "bank", "banka", pl.eco.fmt(t.bank));
         btn(h, 13, Material.GOLD_INGOT, "gold", "kur", String.format(java.util.Locale.US, "%.2f", pl.eco.goldRate()));
@@ -106,6 +106,8 @@ final class TownGUI implements Listener {
         btn(h, 22, Material.FILLED_MAP, "map");
         btn(h, 23, Material.SUNFLOWER, "balance", "bakiye", bal);
         btn(h, 24, Material.WHITE_BANNER, "nation");
+        btn(h, 25, Material.CHEST, "magaza");
+        btn(h, 26, Material.ENDER_PEARL, "rtp");
         btn(h, 31, Material.RED_DYE, "close");
         p.openInventory(h.inv);
     }
@@ -121,6 +123,8 @@ final class TownGUI implements Listener {
         btn(h, 14, Material.FILLED_MAP, "map");
         btn(h, 15, Material.SUNFLOWER, "balance", "bakiye", pl.eco.fmt(r.balance));
         btn(h, 16, Material.RED_DYE, "close");
+        btn(h, 17, Material.CHEST, "magaza");
+        btn(h, 18, Material.ENDER_PEARL, "rtp");
         p.openInventory(h.inv);
     }
 
@@ -249,6 +253,8 @@ final class TownGUI implements Listener {
             case "info" -> run(p, "town bilgi");
             case "shop" -> later(() -> openShop(p));
             case "map" -> run(p, "harita");
+            case "magaza" -> run(p, "shop");
+            case "rtp" -> run(p, "rtp");
             case "balance" -> run(p, "bakiye");
             case "nation" -> run(p, "nation bilgi");
             case "create" -> prompt(p, "town kur ", "gui.yaz-kasaba");

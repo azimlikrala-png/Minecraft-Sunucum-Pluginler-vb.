@@ -80,6 +80,9 @@ arazi:
   bitisik-degil: '&cYeni arazi, kasabanın mevcut arazisine bitişik olmalı.'
   senin-degil: '&cBu chunk kasabana ait değil.'
   merkez-birakilamaz: '&cKasabanın merkez chunk''ı bırakılamaz.'
+  sinirsiz: Sınırsız
+  cok-yakin: '&cBaşka bir kasabanın arazisine çok yakınsın! Yeni kasaba, mevcut arazilerden en az &e{mesafe} blok &cuzakta kurulmalı.'
+  yabanci-yakin: '&cBu chunk başka bir kasabanın arazisine çok yakın, genişleyemezsin. &7(Aranızdaki boşluk kapandıysa savaş serbest!)'
 arsa:
   satisa-cikti: '&7Bu arsa &e{fiyat} &7karşılığında satışa çıktı. Satın almak için: &e/town plotbuy'
   iptal: '&7Arsa satışı iptal edildi.'
@@ -108,7 +111,7 @@ harabe:
   bitti: '&a[Kasaba] &6{kasaba} &aborcunu ödedi, korumalar geri açıldı.'
   islem-yok: '&cKasaban harabe durumunda. Önce bankaya borcu yatırmalısın: &e/town banka yatir <miktar>'
 savas:
-  ilan: '&4&l[SAVAŞ] &6{saldiran} &7kasabası &6{savunan} &7kasabasına savaş ilan etti! &8({dakika} dakika)'
+  ilan: '&4&l[SAVAŞ] &6{saldiran} &7ile &6{savunan} &7arasında savaş başladı! &8({dakika} dakika)'
   bitti: '&a[Savaş] &6{saldiran} &7ile &6{savunan} &7arasındaki savaş sona erdi.'
   bitti-silindi: '&a[Savaş] &6{saldiran} &7ile &6{savunan} &7arasındaki savaş, kasaba silindiği için sona erdi.'
   bitti-yonetici: '&a[Savaş] &6{saldiran} &7ile &6{savunan} &7arasındaki savaş yönetici tarafından bitirildi.'
@@ -116,6 +119,18 @@ savas:
   ayni-ulus: '&cAynı ulustaki kasabalara savaş açamazsın.'
   zaten-savasta: '&cKasabalardan biri zaten savaşta.'
   bekleme: '&cYeni savaş ilan etmek için &e{dakika} dakika &cbeklemelisin.'
+  teklif-gonderildi: '&7Savaş teklifi &6{kasaba} &7kasabasına gönderildi. Kabul ederse savaş başlar. &8({saniye} sn)'
+  teklif-geldi: '&c&l[SAVAŞ TEKLİFİ] &6{kasaba} &7kasabası size savaş ilan etmek istiyor! &8({saniye} sn içinde cevap ver)'
+  dugme-kabul: '&a&l[KABUL ET]'
+  dugme-red: '&c&l[REDDET]'
+  teklif-var: '&cBu kasabaya zaten bekleyen bir savaş teklifi var.'
+  teklif-yok: '&cBekleyen bir savaş teklifin yok.'
+  teklif-zaman: '&e{kasaba} &7savaş teklifine cevap vermedi, savaş başlamadı.'
+  reddettin: '&7Savaş teklifini reddettin.'
+  reddedildi: '&c{kasaba} &7savaş teklifinizi reddetti. Savaş başlamadı.'
+  ilan-zorunlu: '&4&l[SAVAŞ] &6{saldiran} &7ile &6{savunan} &7birbirinin dibinde olduğu için savaş serbest! Savaş başladı. &8({dakika} dakika)'
+  skor: '&7Savaş skoru: &c{saldiran} &f{a} &8- &f{d} &a{savunan}'
+  fetih: '&4&l[FETİH] &6{kazanan} &7kasabası savaşı ezici şekilde kazandı ve &6{kaybeden} &7kasabasını ele geçirdi! &8(Skor: {a}-{d})'
 sinir:
   yabanci: '&e[!] &f{oyuncu} &7adlı yabancı kasaba sınırlarına giriş yaptı!'
   giris: '&6{kasaba} &8| &7Ulus: &f{ulus} &8| {durum}'
@@ -162,6 +177,8 @@ bilgi:
   vergi: '&7Üye vergisi (günlük): &e{vergi}'
   arazi: '&7Arazi: &f{sayi}&7/&f{limit}'
   uyeler: '&7Üyeler (&f{sayi}&7): {liste}'
+  seviye: '&7Seviye: &6{seviye}'
+  sonraki: '&7Sonraki seviye: &e{sonraki} &8({kalan} chunk kaldı) &7| Sıradaki chunk: &e{maliyet}'
 liste:
   baslik: '&8&m------&r &6&lKasabalar &8({sayi}) &8&m------'
   satir: '&e{sira}. &f{kasaba} &8- &7{uye} üye &8- &7Ulus: &f{ulus}'
@@ -225,6 +242,8 @@ gui:
       ad: '&a&lArazi Al'
       lore:
       - '&7Bulunduğun chunk''ı kasabana kat.'
+      - '&7Maliyet: &e{maliyet} &8(her chunk''ta artar)'
+      - '&7Seviye: &6{seviye}'
       - ''
       - '&eTıkla'
     unclaim:
@@ -369,6 +388,19 @@ gui:
       - '&7Toplam: &e{toplam}'
       - ''
       - '&eTıkla: hepsini sat'
+    magaza:
+      ad: '&a&lMağaza'
+      lore:
+      - '&7Yemek, savaş ve blok mağazası.'
+      - '&7Dinar ile satın al.'
+      - ''
+      - '&eTıkla'
+    rtp:
+      ad: '&5&lRastgele Işınlan'
+      lore:
+      - '&7Earth dünyasında rastgele bir yere ışınlan.'
+      - ''
+      - '&eTıkla'
 yardim:
   kasaba:
   - '&8&m------&r &6&lKasaba Komutları &8&m------'
@@ -383,6 +415,8 @@ yardim:
   - '&e/town plotsell <fiyat> &7| &e/town plotbuy &7| &e/town plotunsell'
   - '&e/town alarm [ac|kapat] &7| &e/town sinir &7| &e/town isim <yeni>'
   - '&e/town bilgi [kasaba] &7| &e/town liste &7| &e/town sil onayla'
+  - '&e/town savaskabul &7| &e/town savasred &7- Gelen savaş teklifine cevap'
+  - '&e/shop &7| &e/rtp'
   ulus:
   - '&8&m------&r &6&lUlus Komutları &8&m------'
   - '&e/nation kur <isim> &7- Ulus kur (kasaba başkanı)'
@@ -398,7 +432,7 @@ enflasyon:
   - '&71 Altın Külçesi kuru: &e{kur} {birim} &8(baz: {baz})'
   - '  &8» &7Bugün bozdurulan altın: &f{gunluk_satis} &8| &7Günlük satış etkisi: &c-%{satis_etki}'
   - '&7Kasaba kurma maliyeti: &e{kasaba_maliyet}'
-  - '&7Arazi (chunk) alma maliyeti: &e{claim_maliyet} &8(kasaba bankasından)'
+  - '&7Arazi (chunk) alma maliyeti: &e{claim_maliyet} &8(her yeni chunk''ta artar, kasaba bankasından)'
   - '&7Ulus kurma maliyeti: &e{ulus_maliyet} &8(kasaba bankasından)'
   - '&7Günlük arazi vergisi: &e{vergi} &7/ chunk'
   - '&6Enflasyon nasıl çalışır?'
@@ -406,3 +440,122 @@ enflasyon:
   - '  &8• &7Çok altın bozdurulursa o gün için kur ek olarak düşer, ertesi gün toparlanır.'
   - '  &8• &7Para az olduğunda kur hafifçe yükselir (baz fiyatın en fazla %20 üstüne kadar).'
   - '  &8• &7Para kazanma yolları: &e/altinbozdur&7, &e/meslek&7, &e/sat&7, kasaba vergisi ve arsa satışları.'
+seviye:
+  yukseldi: '&6&l[SEVİYE] &e{kasaba} &7kasabası büyüdü ve artık bir &6&l{seviye}&7!'
+rtp:
+  dunya-yok: '&c''{dunya}'' dünyası bulunamadı.'
+  zaten: '&cZaten ışınlanıyorsun.'
+  bekleme: '&cTekrar ışınlanmak için &e{saniye} sn &cbeklemelisin.'
+  basliyor: '&7Işınlanma başlıyor, &e{saniye} saniye &7boyunca kıpırdama!'
+  iptal: '&cHareket ettin, ışınlanma iptal edildi.'
+  iptal-aksiyon: '&c&lIşınlanma iptal edildi'
+  yer-yok: '&cUygun bir yer bulunamadı, tekrar dene.'
+  isinlandi: '&aIşınlandın! &8({x}, {y}, {z})'
+  baslik-alt: '&7Kıpırdama!'
+  baslik-ok: '&a&lIşınlandın!'
+magaza:
+  baslik:
+    ana: '&8Mağaza'
+    blok: '&8Mağaza » Bloklar'
+    liste: '&8{kategori} &7({sayfa}/{toplam})'
+    al: '&8Satın Al'
+  kategori:
+    yemek:
+      ad: '&6&lYemek'
+      lore:
+      - '&7Altın elma, biftek, havuç ve dahası.'
+      - '&7Ürün sayısı: &f{adet}'
+      - ''
+      - '&eTıkla'
+    savas:
+      ad: '&c&lSavaş'
+      lore:
+      - '&7Zırhlar, kılıçlar, büyüler, iksirlar,'
+      - '&7ok-yay, elytra, trident ve dahası.'
+      - '&7Ürün sayısı: &f{adet}'
+      - ''
+      - '&eTıkla'
+    blok:
+      ad: '&b&lBloklar'
+      lore:
+      - '&7Tüm yapı, doğa, cam ve süs blokları.'
+      - '&7Ürün sayısı: &f{adet}'
+      - ''
+      - '&eTıkla'
+    yapi:
+      ad: '&7&lYapı Blokları'
+      lore:
+      - '&7Taş, tuğla, tahta, merdiven, basamak...'
+      - '&7Ürün sayısı: &f{adet}'
+      - ''
+      - '&eTıkla'
+    doga:
+      ad: '&2&lDoğa Blokları'
+      lore:
+      - '&7Toprak, kum, kütük, yaprak, cevher...'
+      - '&7Ürün sayısı: &f{adet}'
+      - ''
+      - '&eTıkla'
+    cam:
+      ad: '&9&lCam ve Renkli Bloklar'
+      lore:
+      - '&7Cam, beton, kil, yün, halı...'
+      - '&7Ürün sayısı: &f{adet}'
+      - ''
+      - '&eTıkla'
+    sus:
+      ad: '&d&lDekorasyon ve Süs'
+      lore:
+      - '&7Yatak, tabela, mum, fener, sandık...'
+      - '&7Ürün sayısı: &f{adet}'
+      - ''
+      - '&eTıkla'
+    redstone:
+      ad: '&4&lRedstone'
+      lore:
+      - '&7Piston, gözlemci, ray, düğme...'
+      - '&7Ürün sayısı: &f{adet}'
+      - ''
+      - '&eTıkla'
+  urun:
+    lore:
+    - ''
+    - '&7Birim fiyat: &e{fiyat}'
+    - ''
+    - '&eTıkla: miktar seç'
+  al:
+    adet: '&7Adet: &f{adet}'
+    birim: '&7Birim fiyat: &e{fiyat}'
+    toplam: '&7Toplam: &e{toplam}'
+  btn:
+    geri:
+      ad: '&c&l← Geri'
+    kapat:
+      ad: '&c&lKapat'
+    onceki:
+      ad: '&e« Önceki sayfa'
+    sonraki:
+      ad: '&eSonraki sayfa »'
+    sayfa:
+      ad: '&7Sayfa &f{sayfa}&7/&f{toplam}'
+    bakiye:
+      ad: '&e&lBakiyen'
+      lore: '&7Bakiye: &e{bakiye}'
+    eksi:
+      ad: '&c&l-{n}'
+      lore: '&7Adedi azalt'
+    arti:
+      ad: '&a&l+{n}'
+      lore: '&7Adedi artır'
+    bilgi:
+      ad: '&f&lSeçilen adet: &e{adet}'
+    sifirla:
+      ad: '&c&lSıfırla'
+      lore: '&7Adedi 1''e döndür'
+    satinal:
+      ad: '&a&lSATIN AL'
+      lore: '&eTıkla ve satın al'
+      yetersiz: '&cBakiyen yetersiz!'
+  envanter-dolu: '&cEnvanterinde yeterli yer yok! Sığacak adet: &e{yer}'
+  satin-alindi-bas: '&7Satın aldın: &f{adet}x '
+  satin-alindi-son: ' &8- &e{toplam}'

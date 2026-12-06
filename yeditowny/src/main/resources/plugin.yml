@@ -29,6 +29,12 @@ commands:
     description: Meslek secimi
   sat:
     description: Tuccar pazari
+  shop:
+    description: Magaza (yemek, savas, bloklar)
+    aliases: [magaza]
+  rtp:
+    description: Earth dunyasinda rastgele isinlan
+    aliases: [rastgele, randomtp]
   harita:
     description: Canli web haritasi linki
   yeditilowny:

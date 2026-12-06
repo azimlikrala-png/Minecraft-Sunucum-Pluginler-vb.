@@ -63,6 +63,7 @@ final class Model {
         final String id;
         final String attacker, defender;   // kasaba anahtarlari
         final long start, end;
+        int atkKills, defKills;            // savas skoru (bellekte)
         War(String id, String attacker, String defender, long start, long end) {
             this.id = id; this.attacker = attacker; this.defender = defender; this.start = start; this.end = end;
         }

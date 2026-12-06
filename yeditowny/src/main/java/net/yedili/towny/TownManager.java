@@ -255,7 +255,91 @@ final class TownManager {
     }
 
     int claimLimit(Town t) {
+        if (!pl.getConfig().getBoolean("arazi.limit-aktif", false)) return Integer.MAX_VALUE;
         return pl.getConfig().getInt("arazi.baz-claim", 10) + pl.getConfig().getInt("arazi.uye-basina-claim", 5) * t.members.size();
+    }
+
+    String limitText(Town t) {
+        int l = claimLimit(t);
+        return l == Integer.MAX_VALUE ? pl.msg.raw("arazi.sinirsiz") : String.valueOf(l);
+    }
+
+    /** Siradaki chunk'in fiyati: her buyumede artar. */
+    long claimCost(Town t) {
+        double base = pl.getConfig().getDouble("arazi.claim-maliyeti", 100);
+        double artis = pl.getConfig().getDouble("arazi.maliyet-artis", 0.05);
+        double v = base * (1.0 + countClaims(t.key) * artis);
+        double cap = pl.getConfig().getDouble("arazi.maliyet-tavan", 0);
+        if (cap > 0) v = Math.min(v, cap);
+        return Math.max(1, Math.round(v));
+    }
+
+    // ------------------------------------------------------------------ seviyeler (Koy, Ilce, Sehir, Il, Ulke, Kita)
+    record Level(String name, int chunks) { }
+
+    List<Level> levels() {
+        List<Level> out = new ArrayList<>();
+        var sec = pl.getConfig().getConfigurationSection("seviyeler");
+        if (sec != null) for (String id : sec.getKeys(false)) {
+            out.add(new Level(sec.getString(id + ".ad", id), sec.getInt(id + ".chunk", 1)));
+        }
+        out.sort(java.util.Comparator.comparingInt(Level::chunks));
+        if (out.isEmpty()) out.add(new Level("Köy", 1));
+        return out;
+    }
+
+    Level levelFor(int chunks) {
+        Level cur = null;
+        for (Level l : levels()) if (chunks >= l.chunks()) cur = l;
+        return cur == null ? levels().get(0) : cur;
+    }
+
+    Level nextLevel(int chunks) {
+        for (Level l : levels()) if (l.chunks() > chunks) return l;
+        return null;
+    }
+
+    String levelName(Town t) { return levelFor(countClaims(t.key)).name(); }
+
+    /** Baska bir kasabanin arazisine en yakin chunk uzakligi (Chebyshev). Yoksa Integer.MAX_VALUE. */
+    int nearestForeign(String ownTown, String world, int cx, int cz) {
+        int best = Integer.MAX_VALUE;
+        for (Claim c : claims.values()) {
+            if (c.town.equals(ownTown) || !c.key.world().equals(world)) continue;
+            int d = Math.max(Math.abs(c.key.x() - cx), Math.abs(c.key.z() - cz));
+            if (d < best) best = d;
+        }
+        return best;
+    }
+
+    /** Savasi kazanan kasaba, kaybedeni fetheder: arazi, banka ve uyeler kazanana gecer. */
+    void annex(Town win, Town lose) {
+        boolean takeMembers = pl.getConfig().getBoolean("savas.fetih-uyeleri-al", true);
+        for (Claim c : new ArrayList<>(claims.values())) {
+            if (!c.town.equals(lose.key)) continue;
+            c.town = win.key;
+            saveClaim(c);
+        }
+        for (UUID id : new ArrayList<>(lose.members)) {
+            Resident m = residents.get(id);
+            if (m == null) continue;
+            m.rank = Rank.SAKIN;
+            m.nationRank = null;
+            if (takeMembers) { m.town = win.key; win.members.add(id); } else m.town = null;
+            dirty(m);
+        }
+        win.bank += lose.bank;
+        dirty(win);
+        Nation n = nationOf(lose);
+        if (n != null) {
+            if (lose.key.equals(n.capital)) dissolveNation(n);
+            else { n.towns.remove(lose.key); dirty(n); }
+        }
+        pl.wars.endAllOf(lose.key);
+        towns.remove(lose.key);
+        pl.db.update("DELETE FROM towns WHERE tkey=?", lose.key);
+        dirtyTowns.remove(lose.key);
+        pl.map.markDirty();
     }
 
     // ------------------------------------------------------------------ kasaba islemleri
@@ -275,6 +359,12 @@ final class TownManager {
         int cx = l.getBlockX() >> 4, cz = l.getBlockZ() >> 4;
         String why = claimBlock(l.getWorld(), cx, cz);
         if (why != null) { pl.msg.send(p, why); return false; }
+        int minBlocks = pl.getConfig().getInt("kasaba.kasabalar-arasi-mesafe-blok", 300);
+        int near = nearestForeign(null, l.getWorld().getName(), cx, cz);
+        if (near != Integer.MAX_VALUE && near * 16 < minBlocks) {
+            pl.msg.send(p, "arazi.cok-yakin", "mesafe", String.valueOf(minBlocks));
+            return false;
+        }
         r.balance -= cost;
         Town t = new Town(k, name);
         t.mayor = p.getUniqueId();
@@ -532,18 +622,23 @@ final class TownManager {
         if (why != null) { pl.msg.send(p, why); return false; }
         int have = countClaims(t.key);
         if (have >= claimLimit(t)) { pl.msg.send(p, "arazi.limit", "limit", String.valueOf(claimLimit(t))); return false; }
+        int buf = pl.getConfig().getInt("arazi.yabanci-mesafe-chunk", 2);
+        if (nearestForeign(t.key, l.getWorld().getName(), cx, cz) <= buf) { pl.msg.send(p, "arazi.yabanci-yakin"); return false; }
         if (pl.getConfig().getBoolean("arazi.bitisik-zorunlu", true) && have > 0 && !adjacent(t, l.getWorld().getName(), cx, cz)) {
             pl.msg.send(p, "arazi.bitisik-degil");
             return false;
         }
-        long cost = pl.getConfig().getLong("arazi.claim-maliyeti", 100);
+        long cost = claimCost(t);
         if (t.bank < cost) { pl.msg.send(p, "banka.yetersiz", "miktar", money(cost)); return false; }
+        String lvBefore = levelName(t);
         t.bank -= cost;
         Claim c = new Claim(new ChunkKey(l.getWorld().getName(), cx, cz), t.key);
         claims.put(c.key, c);
         saveClaim(c);
         dirty(t);
         pl.msg.send(p, "arazi.alindi", "x", String.valueOf(cx), "z", String.valueOf(cz), "maliyet", money(cost));
+        String lvAfter = levelName(t);
+        if (!lvAfter.equals(lvBefore)) broadcast("seviye.yukseldi", "kasaba", t.name, "seviye", lvAfter);
         pl.map.markDirty();
         return true;
     }

@@ -20,7 +20,7 @@ import java.util.UUID;
 /** /town (/t, /kasaba) ve yonetici komutu /yeditilowny. */
 final class TownCommand implements CommandExecutor, TabCompleter {
     private static final List<String> SUBS = List.of("kur", "sil", "isim", "davet", "katil", "ayril", "at", "banka", "claim", "unclaim",
-            "rutbe", "savas", "settax", "plotsell", "plotbuy", "plotunsell", "alarm", "sinir", "bilgi", "liste", "yardim");
+            "rutbe", "savas", "savaskabul", "savasred", "settax", "plotsell", "plotbuy", "plotunsell", "alarm", "sinir", "bilgi", "liste", "yardim");
 
     private final YediliTowny pl;
 
@@ -65,6 +65,8 @@ final class TownCommand implements CommandExecutor, TabCompleter {
                 tm.setRank(p, a[1], r);
             }
             case "savas", "war" -> { if (a.length < 2) pl.msg.send(p, "kullanim.savas"); else pl.wars.declare(p, a[1]); }
+            case "savaskabul", "savaskabulet" -> pl.wars.accept(p);
+            case "savasred", "savasreddet" -> pl.wars.decline(p);
             case "settax", "vergi" -> {
                 long v = a.length < 2 ? -1 : EconomyManager.parseAmount(a[1]);
                 if (v < 0) pl.msg.send(p, "kullanim.settax"); else tm.setTax(p, v);
@@ -127,7 +129,10 @@ final class TownCommand implements CommandExecutor, TabCompleter {
         pl.msg.sendRaw(s, "bilgi.banka", "banka", pl.eco.fmt(t.bank));
         if (t.debt > 0) pl.msg.sendRaw(s, "bilgi.borc", "borc", pl.eco.fmt(t.debt));
         pl.msg.sendRaw(s, "bilgi.vergi", "vergi", pl.eco.fmt(t.tax));
-        pl.msg.sendRaw(s, "bilgi.arazi", "sayi", String.valueOf(pl.towns.countClaims(t.key)), "limit", String.valueOf(pl.towns.claimLimit(t)));
+        pl.msg.sendRaw(s, "bilgi.arazi", "sayi", String.valueOf(pl.towns.countClaims(t.key)), "limit", pl.towns.limitText(t));
+        var nx = pl.towns.nextLevel(pl.towns.countClaims(t.key));
+        pl.msg.sendRaw(s, "bilgi.seviye", "seviye", pl.towns.levelName(t));
+        if (nx != null) pl.msg.sendRaw(s, "bilgi.sonraki", "sonraki", nx.name(), "kalan", String.valueOf(nx.chunks() - pl.towns.countClaims(t.key)), "maliyet", pl.eco.fmt(pl.towns.claimCost(t)));
         StringBuilder sb = new StringBuilder();
         for (UUID id : t.members) {
             Resident m = pl.towns.residents.get(id);

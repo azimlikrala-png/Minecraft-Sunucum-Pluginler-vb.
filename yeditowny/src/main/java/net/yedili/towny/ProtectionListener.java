@@ -84,6 +84,13 @@ final class ProtectionListener implements Listener {
     private boolean pvpAllowed(Player a, Player v) {
         if (a.equals(v)) return true;
         Resident ra = pl.towns.residents.get(a.getUniqueId()), rv = pl.towns.residents.get(v.getUniqueId());
+        // savas sirasinda ayni kasaba (veya ayni ulus) uyeleri birbirine hasar vermez
+        if (ra != null && rv != null && ra.town != null && rv.town != null && pl.getConfig().getBoolean("savas.dost-ates-engel", true)) {
+            Town ta = pl.towns.towns.get(ra.town), tv = pl.towns.towns.get(rv.town);
+            boolean sameTown = ra.town.equals(rv.town);
+            boolean sameNation = ta != null && tv != null && ta.nation != null && ta.nation.equals(tv.nation);
+            if ((sameTown && pl.wars.inWar(ra.town)) || (sameNation && (pl.wars.inWar(ra.town) || pl.wars.inWar(rv.town)))) return false;
+        }
         boolean war = ra != null && rv != null && ra.town != null && rv.town != null && pl.wars.areAtWar(ra.town, rv.town);
         if (war) return true;
         for (Location l : new Location[]{a.getLocation(), v.getLocation()}) {

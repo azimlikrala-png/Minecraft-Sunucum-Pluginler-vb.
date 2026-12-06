@@ -1,0 +1,293 @@
+# YediliTOWNY - /shop magazasi. Fiyatlar Dinar (birim fiyat).
+# Sunucu surumunde olmayan esyalar (ornegin eski surumde olmayan mizrak) sessizce atlanir.
+# Degisiklikten sonra: /yeditilowny reload
+
+maks-adet: 2304        # tek seferde alinabilecek en fazla adet (36 stack)
+
+yemek:
+  GOLDEN_APPLE: 60
+  ENCHANTED_GOLDEN_APPLE: 2500
+  GOLDEN_CARROT: 25
+  COOKED_BEEF: 10
+  COOKED_PORKCHOP: 10
+  COOKED_CHICKEN: 8
+  COOKED_MUTTON: 9
+  COOKED_RABBIT: 8
+  COOKED_COD: 7
+  COOKED_SALMON: 8
+  BEEF: 4
+  PORKCHOP: 4
+  CHICKEN: 3
+  MUTTON: 3
+  RABBIT: 3
+  COD: 3
+  SALMON: 3
+  TROPICAL_FISH: 3
+  PUFFERFISH: 4
+  BREAD: 5
+  BAKED_POTATO: 4
+  POTATO: 2
+  POISONOUS_POTATO: 1
+  CARROT: 2
+  BEETROOT: 2
+  APPLE: 3
+  MELON_SLICE: 1
+  SWEET_BERRIES: 2
+  GLOW_BERRIES: 3
+  CHORUS_FRUIT: 4
+  DRIED_KELP: 1
+  PUMPKIN_PIE: 8
+  CAKE: 20
+  COOKIE: 2
+  MUSHROOM_STEW: 8
+  RABBIT_STEW: 12
+  BEETROOT_SOUP: 7
+  SUSPICIOUS_STEW: 15
+  HONEY_BOTTLE: 8
+  MILK_BUCKET: 8
+  WHEAT: 2
+  SUGAR: 2
+  EGG: 2
+  COCOA_BEANS: 2
+  BONE_MEAL: 2
+  GLISTERING_MELON_SLICE: 30
+  ROTTEN_FLESH: 1
+
+savas:
+  # Zirh ve silah takimlari: tier tabani x parca carpani
+  tierler:
+    LEATHER: 2
+    CHAINMAIL: 5
+    COPPER: 4
+    WOODEN: 1
+    STONE: 2
+    IRON: 8
+    GOLDEN: 6
+    DIAMOND: 40
+    NETHERITE: 120
+  parcalar:
+    HELMET: 5
+    CHESTPLATE: 8
+    LEGGINGS: 7
+    BOOTS: 4
+    SWORD: 2
+    AXE: 3
+    PICKAXE: 3
+    SHOVEL: 1
+    SPEAR: 3
+  esyalar:
+    TURTLE_HELMET: 80
+    SHIELD: 40
+    BOW: 30
+    CROSSBOW: 45
+    ARROW: 1
+    SPECTRAL_ARROW: 3
+    TRIDENT: 600
+    MACE: 1500
+    WIND_CHARGE: 15
+    ELYTRA: 3000
+    FIREWORK_ROCKET: 8
+    ENDER_PEARL: 40
+    ENDER_EYE: 60
+    TOTEM_OF_UNDYING: 1500
+    FISHING_ROD: 15
+    FLINT_AND_STEEL: 10
+    FIRE_CHARGE: 10
+    LAVA_BUCKET: 30
+    WATER_BUCKET: 15
+    COBWEB: 20
+    TNT: 40
+    END_CRYSTAL: 300
+    RESPAWN_ANCHOR: 400
+    OBSIDIAN: 15
+    GUNPOWDER: 6
+    BLAZE_ROD: 25
+    BLAZE_POWDER: 12
+    GLOWSTONE_DUST: 4
+    SLIME_BALL: 8
+    NETHERITE_INGOT: 600
+    DIAMOND: 40
+    EMERALD: 20
+    GOLD_INGOT: 10
+    IRON_INGOT: 6
+    LEATHER_HORSE_ARMOR: 20
+    IRON_HORSE_ARMOR: 60
+    GOLDEN_HORSE_ARMOR: 80
+    DIAMOND_HORSE_ARMOR: 250
+    WOLF_ARMOR: 60
+    SADDLE: 50
+    # Buyu ve gelistirme
+    ENCHANTING_TABLE: 400
+    ANVIL: 300
+    GRINDSTONE: 30
+    SMITHING_TABLE: 40
+    BOOKSHELF: 40
+    BOOK: 5
+    LAPIS_LAZULI: 3
+    EXPERIENCE_BOTTLE: 25
+    NAME_TAG: 40
+    BREWING_STAND: 60
+    CAULDRON: 40
+    GLASS_BOTTLE: 2
+    NETHER_WART: 5
+    SPIDER_EYE: 4
+    FERMENTED_SPIDER_EYE: 12
+    GHAST_TEAR: 60
+    MAGMA_CREAM: 15
+    PHANTOM_MEMBRANE: 20
+    RABBIT_FOOT: 20
+    GLISTERING_MELON_SLICE: 30
+    TURTLE_SCUTE: 30
+  # tur:iksir adi -> fiyat.   tur = potion | splash | lingering | arrow
+  iksirler:
+    "potion:healing": 40
+    "potion:strong_healing": 80
+    "potion:swiftness": 40
+    "potion:strong_swiftness": 80
+    "potion:fire_resistance": 40
+    "potion:regeneration": 60
+    "potion:strength": 60
+    "potion:strong_strength": 120
+    "potion:night_vision": 30
+    "potion:water_breathing": 30
+    "potion:slow_falling": 40
+    "potion:invisibility": 50
+    "potion:leaping": 30
+    "potion:turtle_master": 80
+    "splash:healing": 50
+    "splash:strong_healing": 100
+    "splash:harming": 60
+    "splash:strong_harming": 120
+    "splash:poison": 60
+    "splash:strong_poison": 120
+    "splash:long_poison": 100
+    "splash:slowness": 50
+    "splash:strong_slowness": 100
+    "splash:weakness": 50
+    "splash:long_weakness": 80
+    "splash:swiftness": 50
+    "splash:regeneration": 70
+    "splash:strength": 70
+    "lingering:poison": 120
+    "lingering:strong_poison": 220
+    "lingering:harming": 120
+    "lingering:strong_harming": 220
+    "lingering:slowness": 100
+    "lingering:weakness": 100
+    "lingering:healing": 100
+    "arrow:poison": 12
+    "arrow:strong_poison": 20
+    "arrow:harming": 14
+    "arrow:strong_harming": 24
+    "arrow:slowness": 10
+    "arrow:weakness": 10
+    "arrow:healing": 10
+    "arrow:swiftness": 10
+    "arrow:slow_falling": 10
+    "arrow:fire_resistance": 10
+    "arrow:regeneration": 12
+    "arrow:strength": 12
+    "arrow:night_vision": 8
+    "arrow:invisibility": 10
+  # Buyu kitaplari: tum buyuler, en yuksek seviyede
+  buyu:
+    aktif: true
+    baz-fiyat: 150          # fiyat = baz x en yuksek seviye
+    hazine-carpani: 6       # mending, frost walker vb. icin
+    hazine-buyuler: [mending, frost_walker, soul_speed, swift_sneak, wind_burst, density, breach]
+    lanet-fiyat: 40         # lanetler (binding/vanishing)
+
+bloklar:
+  varsayilan: 3
+  # Isimde gecen kelimeye gore taban fiyat (ilk eslesen). Altta "ozel" her seyi ezer.
+  kurallar:
+    GLASS: 4
+    CONCRETE: 3
+    WOOL: 3
+    TERRACOTTA: 3
+    CARPET: 2
+    PLANKS: 2
+    LOG: 3
+    STONE: 2
+    COBBLE: 1
+    DEEPSLATE: 2
+    BRICK: 3
+    SAND: 1
+    GRAVEL: 1
+    DIRT: 1
+    LEAVES: 1
+    SAPLING: 3
+    FLOWER: 3
+    BED: 25
+    BANNER: 15
+    CANDLE: 6
+    LANTERN: 12
+    SHULKER_BOX: 600
+    COPPER: 15
+    QUARTZ: 12
+    PURPUR: 12
+    PRISMARINE: 12
+    AMETHYST: 25
+    _ORE: 40
+    GLAZED: 6
+    SPAWN: 99999
+  ozel:
+    NETHERITE_BLOCK: 6000
+    DIAMOND_BLOCK: 1200
+    EMERALD_BLOCK: 1000
+    GOLD_BLOCK: 800
+    IRON_BLOCK: 300
+    LAPIS_BLOCK: 200
+    REDSTONE_BLOCK: 100
+    COAL_BLOCK: 80
+    RAW_IRON_BLOCK: 250
+    RAW_GOLD_BLOCK: 600
+    RAW_COPPER_BLOCK: 120
+    BEACON: 6000
+    CONDUIT: 3000
+    ANCIENT_DEBRIS: 2000
+    DRAGON_EGG: 50000
+    ENCHANTING_TABLE: 400
+    ANVIL: 300
+    TNT: 40
+    OBSIDIAN: 15
+    CRYING_OBSIDIAN: 40
+    ENDER_CHEST: 300
+    END_PORTAL_FRAME: 99999
+    SPONGE: 100
+    WET_SPONGE: 100
+    SEA_LANTERN: 20
+    GLOWSTONE: 20
+    SHROOMLIGHT: 20
+    HEAVY_CORE: 4000
+    SCULK_CATALYST: 300
+    SCULK_SHRIEKER: 300
+    SCULK_SENSOR: 100
+    PISTON: 25
+    STICKY_PISTON: 40
+    OBSERVER: 30
+    HOPPER: 30
+    DISPENSER: 25
+    DROPPER: 20
+    LEVER: 3
+    SLIME_BLOCK: 60
+    HONEY_BLOCK: 60
+    TARGET: 15
+    NOTE_BLOCK: 15
+    JUKEBOX: 80
+    LODESTONE: 500
+  # Magazada hic gorunmeyecek bloklar (isimde gecen kelime)
+  yasakli: [BEDROCK, BARRIER, LIGHT, STRUCTURE, JIGSAW, COMMAND_BLOCK, SPAWNER, VAULT, REINFORCED_DEEPSLATE, END_PORTAL, NETHER_PORTAL, END_GATEWAY, BUDDING_AMETHYST, PETRIFIED, INFESTED, TEST_, DEBUG, SPAWN_EGG, FROGSPAWN, TRIAL_SPAWNER]
+  # Blok olmayan ama dekorasyon sayilan esyalar
+  ek-esyalar:
+    ITEM_FRAME: 12
+    GLOW_ITEM_FRAME: 20
+    PAINTING: 15
+    ARMOR_STAND: 25
+    FLOWER_POT: 6
+    LEAD: 10
+    SPYGLASS: 40
+    MAP: 10
+    COMPASS: 20
+    CLOCK: 20
+    LADDER: 2

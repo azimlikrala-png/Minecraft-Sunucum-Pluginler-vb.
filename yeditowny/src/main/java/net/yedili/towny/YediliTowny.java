@@ -19,6 +19,9 @@ public final class YediliTowny extends JavaPlugin {
     JobAndShopManager jobs;
     MapHookManager map;
     TownGUI gui;
+    ShopManager shop;
+    ShopGUI shopGui;
+    RtpManager rtp;
     ProtectionListener prot;
 
     private int mapCounter;
@@ -41,6 +44,10 @@ public final class YediliTowny extends JavaPlugin {
         map = new MapHookManager(this);
         gui = new TownGUI(this);
         prot = new ProtectionListener(this);
+        shop = new ShopManager(this);
+        shopGui = new ShopGUI(this);
+        rtp = new RtpManager(this);
+        shop.load();
         towns.load();
         wars.load();
         map.init();
@@ -48,6 +55,9 @@ public final class YediliTowny extends JavaPlugin {
         getServer().getPluginManager().registerEvents(jobs, this);
         getServer().getPluginManager().registerEvents(gui, this);
         getServer().getPluginManager().registerEvents(prot, this);
+        getServer().getPluginManager().registerEvents(wars, this);
+        getServer().getPluginManager().registerEvents(shopGui, this);
+        getServer().getPluginManager().registerEvents(rtp, this);
 
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
             try { new TownyPapi(this).register(); getLogger().info("PlaceholderAPI: %yeditowny_...% hazir."); }
@@ -60,6 +70,9 @@ public final class YediliTowny extends JavaPlugin {
         bind("town", tc, tc);
         bind("yeditilowny", tc, tc);
         bind("nation", nc, nc);
+        MiscCommands mc = new MiscCommands(this);
+        bind("shop", mc, null);
+        bind("rtp", mc, null);
         for (String c : new String[]{"bakiye", "paragonder", "ekonomi", "enflasyon", "altinbozdur", "meslek", "sat", "harita"}) bind(c, ec, ec);
 
         var sch = getServer().getScheduler();
@@ -105,6 +118,7 @@ public final class YediliTowny extends JavaPlugin {
         reloadConfig();
         msg.reload();
         jobs.reload();
+        shop.load();
         map.markDirty();
     }
 

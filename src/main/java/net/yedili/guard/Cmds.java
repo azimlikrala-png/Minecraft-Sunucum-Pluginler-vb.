@@ -41,6 +41,7 @@ final class Cmds {
         reg(cm, plugin, "history", new History(), "ceza", "gecmis");
         reg(cm, plugin, "yediliguard", new Main(), "yg", "ymg", "yedilimasaguard", "sohbet");
         reg(cm, plugin, "ymgtest", new TestCmd());
+        reg(cm, plugin, "discord", inv -> inv.source().sendMessage(pl.discordInvite()), "dc");
     }
 
     private static String actorOf(CommandSource s) {

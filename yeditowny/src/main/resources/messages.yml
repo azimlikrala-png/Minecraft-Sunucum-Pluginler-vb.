@@ -637,3 +637,14 @@ spawn:
   isinlandi: '&aKasabana ışınlandın!'
   ayarlandi: '&aKasaba spawn noktası ayarlandı. &8({x}, {y}, {z})'
   dunya-yok: '&cKasabanın dünyası bulunamadı.'
+combat:
+  bar: '&c&l⚔ SAVAŞ &f{sn}'
+  bitti-bar: '&a&lSavaş bitti'
+  bitti: '&aSavaş bitti, artık güvendesin.'
+  basladi: '&c&lSavaşa girdin! &7{sn} saniye boyunca komut kullanamazsın. Oyundan çıkarsan ölürsün ve eşyaların düşer!'
+  komut: '&cSavaştayken komut kullanamazsın! &7({sn} sn kaldı)'
+  cikis: '&c{oyuncu} &7savaş sırasında oyundan çıktı ve öldü!'
+lobi:
+  basliyor: '&7Lobiye ışınlanıyorsun, &e{saniye} saniye &7kıpırdama!'
+  isinlandi: '&aLobiye ışınlandın!'
+  dunya-yok: '&c''{dunya}'' dünyası bulunamadı.'

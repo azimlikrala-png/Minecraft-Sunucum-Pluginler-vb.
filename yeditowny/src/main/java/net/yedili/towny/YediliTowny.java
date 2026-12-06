@@ -22,6 +22,7 @@ public final class YediliTowny extends JavaPlugin {
     ShopManager shop;
     ShopGUI shopGui;
     RtpManager rtp;
+    CombatManager combat;
     ProtectionListener prot;
 
     private int mapCounter;
@@ -47,6 +48,7 @@ public final class YediliTowny extends JavaPlugin {
         shop = new ShopManager(this);
         shopGui = new ShopGUI(this);
         rtp = new RtpManager(this);
+        combat = new CombatManager(this);
         shop.load();
         towns.load();
         wars.load();
@@ -58,6 +60,8 @@ public final class YediliTowny extends JavaPlugin {
         getServer().getPluginManager().registerEvents(wars, this);
         getServer().getPluginManager().registerEvents(shopGui, this);
         getServer().getPluginManager().registerEvents(rtp, this);
+        getServer().getPluginManager().registerEvents(combat, this);
+        combat.start();
 
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
             try { new TownyPapi(this).register(); getLogger().info("PlaceholderAPI: %yeditowny_...% hazir."); }
@@ -73,6 +77,7 @@ public final class YediliTowny extends JavaPlugin {
         MiscCommands mc = new MiscCommands(this);
         bind("shop", mc, null);
         bind("rtp", mc, null);
+        bind("spawn", mc, null);
         for (String c : new String[]{"bakiye", "paragonder", "ekonomi", "enflasyon", "altinbozdur", "meslek", "sat", "harita"}) bind(c, ec, ec);
 
         var sch = getServer().getScheduler();

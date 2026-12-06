@@ -35,6 +35,9 @@ commands:
   rtp:
     description: Earth dunyasinda rastgele isinlan
     aliases: [rastgele, randomtp]
+  spawn:
+    description: Lobby dunyasina isinlan
+    aliases: [lobby, lobi, hub]
   harita:
     description: Canli web haritasi linki
   yeditilowny:

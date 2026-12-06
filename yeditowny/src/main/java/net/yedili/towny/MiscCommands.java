@@ -15,6 +15,12 @@ final class MiscCommands implements CommandExecutor {
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         if (!(s instanceof Player p)) { pl.msg.send(s, "genel.sadece-oyuncu"); return true; }
         pl.towns.res(p);
+        if (cmd.getName().equalsIgnoreCase("spawn")) {
+            org.bukkit.World w = org.bukkit.Bukkit.getWorld(pl.getConfig().getString("spawn.dunya", "lobby"));
+            if (w == null) { pl.msg.send(p, "lobi.dunya-yok", "dunya", pl.getConfig().getString("spawn.dunya", "lobby")); return true; }
+            pl.rtp.lobbyTeleport(p, w.getSpawnLocation().add(0.5, 0, 0.5));
+            return true;
+        }
         if (cmd.getName().equalsIgnoreCase("rtp")) { pl.rtp.start(p); return true; }
         if (a.length > 0) {
             String k = TownCommand.norm(a[0]);

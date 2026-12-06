@@ -34,6 +34,7 @@ final class RtpManager implements Listener {
     private final Map<UUID, BukkitTask> running = new HashMap<>();
     private final Map<UUID, Long> lastUse = new HashMap<>();
     private final Map<UUID, Long> lastHome = new HashMap<>();
+    private final Map<UUID, Long> lastLobby = new HashMap<>();
 
     RtpManager(YediliTowny pl) { this.pl = pl; }
 
@@ -112,16 +113,26 @@ final class RtpManager implements Listener {
 
     /** Kasaba spawn'ina isinlanma: geri sayim, hareket edersen iptal. */
     void homeTeleport(Player p, Location dest) {
+        timedTeleport(p, dest, "spawn.basliyor", "spawn.isinlandi", Math.max(1, pl.getConfig().getInt("kasaba.isinlanma-saniye", 5)),
+                pl.getConfig().getLong("kasaba.isinlanma-bekleme-saniye", 30), lastHome);
+    }
+
+    /** /spawn: lobby dunyasina isinlanma. */
+    void lobbyTeleport(Player p, Location dest) {
+        timedTeleport(p, dest, "lobi.basliyor", "lobi.isinlandi", Math.max(1, pl.getConfig().getInt("spawn.geri-sayim", 5)), 0, lastLobby);
+    }
+
+    private void timedTeleport(Player p, Location dest, String startKey, String doneKey, int total, long cdSec, Map<UUID, Long> cdMap) {
         if (running.containsKey(p.getUniqueId())) { pl.msg.send(p, "rtp.zaten"); return; }
-        long cd = pl.getConfig().getLong("kasaba.isinlanma-bekleme-saniye", 30) * 1000L;
-        Long last = lastHome.get(p.getUniqueId());
-        if (last != null && !p.hasPermission("yeditilowny.bypass") && System.currentTimeMillis() - last < cd) {
+        long cd = cdSec * 1000L;
+        Long last = cdMap.get(p.getUniqueId());
+        if (cd > 0 && last != null && !p.hasPermission("yeditilowny.bypass") && System.currentTimeMillis() - last < cd) {
             pl.msg.send(p, "rtp.bekleme", "saniye", String.valueOf((cd - (System.currentTimeMillis() - last) + 999) / 1000));
             return;
         }
         final Location from = p.getLocation().clone();
-        final int total = Math.max(1, pl.getConfig().getInt("kasaba.isinlanma-saniye", 5));
-        pl.msg.send(p, "spawn.basliyor", "saniye", String.valueOf(total));
+        final boolean moveCancel = pl.getConfig().getBoolean("spawn.hareket-iptal", true);
+        pl.msg.send(p, startKey, "saniye", String.valueOf(total));
         final int[] left = {total};
         final int[] tick = {0};
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(pl, () -> {
@@ -129,7 +140,7 @@ final class RtpManager implements Listener {
             Location c = p.getLocation();
             boolean moved = !c.getWorld().equals(from.getWorld())
                     || Math.abs(c.getX() - from.getX()) > 0.35 || Math.abs(c.getZ() - from.getZ()) > 0.35 || Math.abs(c.getY() - from.getY()) > 0.8;
-            if (moved) {
+            if (moved && moveCancel) {
                 cancel(p.getUniqueId());
                 p.sendActionBar(Messages.c(pl.msg.raw("rtp.iptal-aksiyon")));
                 pl.msg.send(p, "rtp.iptal");
@@ -147,13 +158,15 @@ final class RtpManager implements Listener {
             p.playSound(c, Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 0.8f + 0.1f * (total - left[0]));
             if (--left[0] > 0) return;
             cancel(p.getUniqueId());
-            lastHome.put(p.getUniqueId(), System.currentTimeMillis());
+            cdMap.put(p.getUniqueId(), System.currentTimeMillis());
+            c.getWorld().spawnParticle(Particle.PORTAL, c.clone().add(0, 1, 0), 60, 0.5, 1, 0.5, 0.6);
             p.playSound(c, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
             p.teleportAsync(dest).thenAccept(ok -> Bukkit.getScheduler().runTask(pl, () -> {
                 if (!ok || !p.isOnline()) return;
                 dest.getWorld().spawnParticle(Particle.REVERSE_PORTAL, dest.clone().add(0, 1, 0), 60, 0.5, 1, 0.5, 0.5);
                 p.playSound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.2f);
-                pl.msg.send(p, "spawn.isinlandi");
+                dest.getWorld().spawnParticle(Particle.END_ROD, dest.clone().add(0, 1, 0), 25, 0.5, 1, 0.5, 0.1);
+                pl.msg.send(p, doneKey);
             }));
         }, 5L, 5L);
         running.put(p.getUniqueId(), task);

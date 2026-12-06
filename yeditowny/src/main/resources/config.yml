@@ -70,6 +70,18 @@ seviyeler:
   ulke:  {ad: "Ülke", chunk: 150}
   kita:  {ad: "Kıta", chunk: 400}
 
+# ---------------- COMBAT (SAVAS SAYACI) ----------------
+combat:
+  aktif: true
+  sure: 20                   # saniye; her vurusta yenilenir
+  izinli-komutlar: []        # savasta kullanilabilecek komutlar (varsayilan: hicbiri). yeditilowny.bypass yetkisi olanlar muaf
+
+# ---------------- /spawn ----------------
+spawn:
+  dunya: lobby
+  geri-sayim: 5
+  hareket-iptal: true        # false yapilirsa sadece cikinca iptal olur, hareket etmek serbest
+
 # ---------------- RTP ----------------
 rtp:
   dunya: earth

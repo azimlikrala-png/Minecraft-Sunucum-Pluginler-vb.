@@ -8,7 +8,7 @@ softdepend: [squaremap, PlaceholderAPI]
 commands:
   town:
     description: Kasaba komutlari ve kontrol paneli
-    aliases: [t, kasaba]
+    aliases: [t, towny, kasaba]
   nation:
     description: Ulus komutlari
     aliases: [ulus]

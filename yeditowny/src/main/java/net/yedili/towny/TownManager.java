@@ -238,6 +238,8 @@ final class TownManager {
     /** Chunk alinabilir mi? Degilse messages.yml anahtarini dondurur. */
     String claimBlock(World w, int cx, int cz) {
         if (pl.getConfig().getStringList("arazi.yasakli-dunyalar").contains(w.getName())) return "arazi.yasakli-dunya";
+        java.util.List<String> ok = pl.getConfig().getStringList("arazi.izinli-dunyalar");
+        if (!ok.isEmpty() && ok.stream().noneMatch(n -> n.equalsIgnoreCase(w.getName()))) return "arazi.yasakli-dunya";
         if (claims.containsKey(new ChunkKey(w.getName(), cx, cz))) return "arazi.dolu";
         if (!pl.getConfig().getBoolean("arazi.okyanus-claim", false) && isOcean(w, cx, cz)) return "arazi.okyanus";
         return null;

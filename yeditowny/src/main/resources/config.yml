@@ -52,7 +52,8 @@ arazi:
   uye-basina-claim: 5        # her uye icin ek chunk
   bitisik-zorunlu: true      # yeni chunk mevcut arazilere bitisik olmali
   okyanus-claim: false       # false: tamamen su (okyanus/deniz) olan chunk'lara arazi alinamaz
-  yasakli-dunyalar: []       # ornek: [world_nether, world_the_end]
+  izinli-dunyalar: [earth]   # SADECE bu dunyalarda arazi alinabilir (lobby vb. otomatik kapali). Bos birakirsan her dunya serbest
+  yasakli-dunyalar: []       # ek olarak kesin yasak dunyalar (ornek: [earth_nether])
 
 # ---------------- VERGI VE HARABE ----------------
 vergi:

@@ -49,6 +49,11 @@ public final class YediliTowny extends JavaPlugin {
         getServer().getPluginManager().registerEvents(gui, this);
         getServer().getPluginManager().registerEvents(prot, this);
 
+        if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
+            try { new TownyPapi(this).register(); getLogger().info("PlaceholderAPI: %yeditowny_...% hazir."); }
+            catch (Throwable t) { getLogger().warning("PlaceholderAPI baglanamadi: " + t); }
+        }
+
         TownCommand tc = new TownCommand(this);
         NationCommand nc = new NationCommand(this);
         EconomyCommands ec = new EconomyCommands(this);

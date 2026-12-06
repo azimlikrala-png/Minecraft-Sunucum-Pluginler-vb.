@@ -75,7 +75,7 @@ arazi:
   birakildi: '&7Chunk bırakıldı &8({x}, {z})'
   dolu: '&cBu chunk zaten sahiplenilmiş.'
   okyanus: '&cOkyanus/deniz chunk''larına arazi alınamaz.'
-  yasakli-dunya: '&cBu dünyada arazi alınamaz.'
+  yasakli-dunya: '&cBu dünyada arazi alınamaz! Kasaba ve arazi sadece ana dünyada (earth) alınabilir.'
   limit: '&cKasabanın arazi sınırına ulaştın ({limit}). Daha fazla üye alarak sınırı artırabilirsin.'
   bitisik-degil: '&cYeni arazi, kasabanın mevcut arazisine bitişik olmalı.'
   senin-degil: '&cBu chunk kasabana ait değil.'

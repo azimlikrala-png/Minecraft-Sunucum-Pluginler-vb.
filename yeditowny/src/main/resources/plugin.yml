@@ -4,7 +4,7 @@ version: 1.0.0
 api-version: '1.21'
 author: YediliNETWORK
 description: Gercek dunya haritasi icin Towny - kasaba, ulus, savas, ekonomi, canli harita
-softdepend: [squaremap]
+softdepend: [squaremap, PlaceholderAPI]
 commands:
   town:
     description: Kasaba komutlari ve kontrol paneli

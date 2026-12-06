@@ -23,7 +23,6 @@ final class Config {
     String prefix, guardPrefix, guardActor, defaultReason;
     ZoneId zone = ZoneId.of("Europe/Istanbul");
     String siteUrl, siteText, discordUrl, discordText;
-    String dcCmdUrl, dcCmdText, dcCmdMessage, dcCmdHover;
 
     boolean guardEnabled, fAds, fBad, fSrv, pmCheck, notifyStaffGuard, broadcastGuardMute, showMatched;
     int maxWarnings, ipmuteFromLevel, ipwarnFromLevel;
@@ -71,12 +70,6 @@ final class Config {
         d.add("site.text=yedili-network.vercel.app");
         d.add("discord.url=https://discord.gg/yrwER5uSF");
         d.add("discord.text=discord.gg/yrwER5uSF");
-        d.add("");
-        d.add("# --- /discord ve /dc komutu (tiklanabilir davet mesaji) ---");
-        d.add("discord-command.url=https://discord.gg/62pk8tcHK");
-        d.add("discord-command.text=discord.gg/62pk8tcHK");
-        d.add("discord-command.message=&7discord sunucumuza katılmak için tıkla: ");
-        d.add("discord-command.hover=&aTıkla ve discord'a katıl!");
         d.add("");
         d.add("# --- Guard (otomatik sohbet korumasi) ---");
         d.add("guard.enabled=true");
@@ -239,10 +232,6 @@ final class Config {
         c.siteText = get(user, def, "site.text");
         c.discordUrl = get(user, def, "discord.url");
         c.discordText = get(user, def, "discord.text");
-        c.dcCmdUrl = get(user, def, "discord-command.url");
-        c.dcCmdText = get(user, def, "discord-command.text");
-        c.dcCmdMessage = get(user, def, "discord-command.message");
-        c.dcCmdHover = get(user, def, "discord-command.hover");
 
         c.guardEnabled = bool(user, def, "guard.enabled");
         c.fAds = bool(user, def, "guard.ads");

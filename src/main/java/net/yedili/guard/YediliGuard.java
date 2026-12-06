@@ -137,15 +137,6 @@ public final class YediliGuard {
                 .hoverEvent(HoverEvent.showText(Msg.c(sc("&7tıkla ve aç"))));
     }
 
-    /** /discord, /dc: prefix + tiklanabilir davet baglantisi. */
-    Component discordInvite() {
-        Config c = cfg;
-        return Msg.c(c.prefix + c.dcCmdMessage)
-                .append(Component.text(c.dcCmdText, NamedTextColor.AQUA, TextDecoration.UNDERLINED)
-                        .clickEvent(ClickEvent.openUrl(c.dcCmdUrl))
-                        .hoverEvent(HoverEvent.showText(Msg.c(c.dcCmdHover))));
-    }
-
     /** Itiraz icin: web » ... | discord » ... (tiklanabilir) */
     Component appeal() {
         Config c = cfg;

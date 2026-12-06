@@ -20,7 +20,7 @@ import java.util.UUID;
 /** /town (/t, /kasaba) ve yonetici komutu /yeditilowny. */
 final class TownCommand implements CommandExecutor, TabCompleter {
     private static final List<String> SUBS = List.of("kur", "sil", "isim", "davet", "katil", "ayril", "at", "banka", "claim", "unclaim",
-            "rutbe", "savas", "savaskabul", "savasred", "settax", "plotsell", "plotbuy", "plotunsell", "alarm", "sinir", "bilgi", "liste", "yardim");
+            "rutbe", "savas", "savaskabul", "savasred", "izinler", "settax", "plotsell", "plotbuy", "plotunsell", "alarm", "sinir", "bilgi", "liste", "yardim");
 
     private final YediliTowny pl;
 
@@ -65,6 +65,7 @@ final class TownCommand implements CommandExecutor, TabCompleter {
                 tm.setRank(p, a[1], r);
             }
             case "savas", "war" -> { if (a.length < 2) pl.msg.send(p, "kullanim.savas"); else pl.wars.declare(p, a[1]); }
+            case "izinler", "izin", "perms" -> pl.gui.openPerms(p);
             case "savaskabul", "savaskabulet" -> pl.wars.accept(p);
             case "savasred", "savasreddet" -> pl.wars.decline(p);
             case "settax", "vergi" -> {

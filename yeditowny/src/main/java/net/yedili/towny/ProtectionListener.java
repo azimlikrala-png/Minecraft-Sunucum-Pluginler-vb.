@@ -57,7 +57,8 @@ final class ProtectionListener implements Listener {
     ProtectionListener(YediliTowny pl) { this.pl = pl; }
 
     // ------------------------------------------------------------------ kurallar
-    boolean canBuild(Player p, Location l) {
+    /** Oyuncu bu konumda verilen izinle (Model.P_*) islem yapabilir mi? */
+    boolean canDo(Player p, Location l, int bit) {
         if (p.hasPermission("yeditilowny.bypass")) return true;
         Claim c = pl.towns.claimAt(l);
         if (c == null) return true;
@@ -65,18 +66,24 @@ final class ProtectionListener implements Listener {
         if (t == null || t.ruined) return true;
         Resident r = pl.towns.residents.get(p.getUniqueId());
         if (r != null && t.key.equals(r.town)) {
-            return c.owner == null || c.owner.equals(r.id) || pl.towns.isStaff(r);
+            if (c.owner == null) return pl.towns.hasPerm(t, r, bit);
+            if (c.owner.equals(r.id)) return true;                       // kendi arsasi
+            return pl.towns.isStaff(r) && pl.towns.hasPerm(t, r, bit);   // baskasinin arsasi: sadece yetkililer
         }
         return r != null && r.town != null && pl.getConfig().getBoolean("savas.blok-etkilesimi", true) && pl.wars.areAtWar(r.town, t.key);
     }
 
+    boolean canBuild(Player p, Location l) { return canDo(p, l, Model.P_KIR | Model.P_KOY); }
+
     private void deny(Player p, Location l) {
         Town t = pl.towns.townAt(l);
-        p.sendActionBar(Messages.c(pl.msg.raw("koruma.yasak", "kasaba", t == null ? "" : t.name)));
+        Resident r = pl.towns.residents.get(p.getUniqueId());
+        boolean own = t != null && r != null && t.key.equals(r.town);
+        p.sendActionBar(Messages.c(pl.msg.raw(own ? "koruma.izin-yok" : "koruma.yasak", "kasaba", t == null ? "" : t.name)));
     }
 
-    private boolean guard(Player p, Location l) {
-        if (canBuild(p, l)) return false;
+    private boolean guard(Player p, Location l, int bit) {
+        if (canDo(p, l, bit)) return false;
         deny(p, l);
         return true;
     }
@@ -108,16 +115,25 @@ final class ProtectionListener implements Listener {
 
     // ------------------------------------------------------------------ olaylar
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent e) { if (guard(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true); }
+    public void onBreak(BlockBreakEvent e) { if (guard(e.getPlayer(), e.getBlock().getLocation(), Model.P_KIR)) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onPlace(BlockPlaceEvent e) { if (guard(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true); }
+    public void onPlace(BlockPlaceEvent e) { if (guard(e.getPlayer(), e.getBlock().getLocation(), Model.P_KOY)) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBucket(PlayerBucketEmptyEvent e) { if (guard(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true); }
+    public void onBucket(PlayerBucketEmptyEvent e) { if (guard(e.getPlayer(), e.getBlock().getLocation(), Model.P_KOY)) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBucketFill(PlayerBucketFillEvent e) { if (guard(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true); }
+    public void onBucketFill(PlayerBucketFillEvent e) { if (guard(e.getPlayer(), e.getBlock().getLocation(), Model.P_KIR)) e.setCancelled(true); }
+
+    /** Sandik, varil, shulker, ocak, huni vb. (Ender sandigi kisiseldir, serbest). */
+    static boolean isContainer(Material m) {
+        String n = m.name();
+        if (n.equals("ENDER_CHEST") || n.contains("CHESTPLATE")) return false;
+        return n.contains("CHEST") || n.contains("BARREL") || n.contains("SHULKER_BOX") || n.contains("FURNACE") || n.equals("SMOKER")
+                || n.equals("HOPPER") || n.equals("DROPPER") || n.equals("DISPENSER") || n.equals("BREWING_STAND") || n.equals("LECTERN")
+                || n.equals("CRAFTER") || n.equals("DECORATED_POT") || n.equals("CHISELED_BOOKSHELF") || n.equals("JUKEBOX");
+    }
 
     private boolean isUseBlock(Material m) {
         return USE_BLOCKS.contains(m.name()) || Tag.DOORS.isTagged(m) || Tag.TRAPDOORS.isTagged(m) || Tag.FENCE_GATES.isTagged(m)
@@ -129,27 +145,31 @@ final class ProtectionListener implements Listener {
         Block b = e.getClickedBlock();
         if (b == null) return;
         if (e.getAction() == Action.PHYSICAL) {
-            if (b.getType() == Material.FARMLAND && !canBuild(e.getPlayer(), b.getLocation())) e.setCancelled(true);
+            if (b.getType() == Material.FARMLAND && !canDo(e.getPlayer(), b.getLocation(), Model.P_KIR)) e.setCancelled(true);
             return;
         }
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || !pl.getConfig().getBoolean("koruma.kullanim-engelle", true)) return;
-        if (!isUseBlock(b.getType())) return;
-        if (guard(e.getPlayer(), b.getLocation())) {
+        boolean container = isContainer(b.getType());
+        if (!container && !isUseBlock(b.getType())) return;
+        if (guard(e.getPlayer(), b.getLocation(), container ? Model.P_SANDIK : Model.P_KULLAN)) {
             e.setUseInteractedBlock(Event.Result.DENY);
             e.setCancelled(true);
         }
     }
 
-    private boolean protectedEntity(Entity en) { return en instanceof Hanging || en instanceof ArmorStand || en instanceof Vehicle; }
+    private boolean protectedEntity(Entity en) {
+        return en instanceof Hanging || en instanceof ArmorStand || en instanceof Vehicle
+                || en instanceof org.bukkit.entity.Animals || en instanceof org.bukkit.entity.AbstractVillager;
+    }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInteractEntity(PlayerInteractEntityEvent e) {
-        if (protectedEntity(e.getRightClicked()) && guard(e.getPlayer(), e.getRightClicked().getLocation())) e.setCancelled(true);
+        if (protectedEntity(e.getRightClicked()) && guard(e.getPlayer(), e.getRightClicked().getLocation(), Model.P_VARLIK)) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onArmorStand(PlayerArmorStandManipulateEvent e) {
-        if (guard(e.getPlayer(), e.getRightClicked().getLocation())) e.setCancelled(true);
+        if (guard(e.getPlayer(), e.getRightClicked().getLocation(), Model.P_VARLIK)) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -162,7 +182,7 @@ final class ProtectionListener implements Listener {
                 e.setCancelled(true);
                 a.sendActionBar(Messages.c(pl.msg.raw("koruma.pvp-kapali")));
             }
-        } else if (protectedEntity(e.getEntity()) && guard(a, e.getEntity().getLocation())) {
+        } else if (protectedEntity(e.getEntity()) && guard(a, e.getEntity().getLocation(), Model.P_VARLIK)) {
             e.setCancelled(true);
         }
     }
@@ -188,7 +208,7 @@ final class ProtectionListener implements Listener {
     public void onIgnite(BlockIgniteEvent e) {
         if (!pl.getConfig().getBoolean("koruma.ates-koru", true)) return;
         if (e.getPlayer() != null) {
-            if (guard(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true);
+            if (guard(e.getPlayer(), e.getBlock().getLocation(), Model.P_KOY)) e.setCancelled(true);
         } else if (explosionProtected(e.getBlock().getLocation())) {
             e.setCancelled(true);
         }

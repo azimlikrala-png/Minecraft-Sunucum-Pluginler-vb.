@@ -52,29 +52,44 @@ final class RtpManager implements Listener {
 
         final Location from = p.getLocation().clone();
         final int total = Math.max(1, cfg.getInt("rtp.geri-sayim", 5));
+        final int timeoutRuns = Math.max(1, cfg.getInt("rtp.arama-zaman-asimi", 40)) * 4;   // gorev 5 tickte bir calisir: 4 calisma = 1 sn
         final Location[] spot = {null};
         final boolean[] searchDone = {false};
-        findSpot(w, 0, loc -> { spot[0] = loc; searchDone[0] = true; });
+        startSearch(w, loc -> { spot[0] = loc; searchDone[0] = true; });
         pl.msg.send(p, "rtp.basliyor", "saniye", String.valueOf(total));
 
         final int[] left = {total};
         final int[] tick = {0};
+        final int[] waited = {0};
+        final boolean[] finishing = {false};
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(pl, () -> {
             if (!p.isOnline()) { cancel(p.getUniqueId()); return; }
-            Location now = p.getLocation();
-            boolean moved = !now.getWorld().equals(from.getWorld())
-                    || Math.abs(now.getX() - from.getX()) > 0.35 || Math.abs(now.getZ() - from.getZ()) > 0.35 || Math.abs(now.getY() - from.getY()) > 0.8;
+            Location c = p.getLocation();
+            if (finishing[0]) {
+                // geri sayim bitti, yer araniyor: bulunur bulunmaz isinla
+                if (searchDone[0]) {
+                    cancel(p.getUniqueId());
+                    if (spot[0] == null) { pl.msg.send(p, "rtp.yer-yok"); return; }
+                    teleport(p, c, spot[0], cost);
+                } else if (++waited[0] > timeoutRuns) {
+                    cancel(p.getUniqueId());
+                    pl.msg.send(p, "rtp.yer-yok");
+                } else if (waited[0] % 4 == 0) {
+                    p.sendActionBar(Messages.c(pl.msg.raw("rtp.araniyor")));
+                }
+                return;
+            }
+            boolean moved = !c.getWorld().equals(from.getWorld())
+                    || Math.abs(c.getX() - from.getX()) > 0.35 || Math.abs(c.getZ() - from.getZ()) > 0.35 || Math.abs(c.getY() - from.getY()) > 0.8;
             if (moved) {
                 cancel(p.getUniqueId());
                 p.sendActionBar(Messages.c(pl.msg.raw("rtp.iptal-aksiyon")));
                 pl.msg.send(p, "rtp.iptal");
-                p.playSound(now, Sound.BLOCK_ANVIL_LAND, 0.6f, 1.4f);
+                p.playSound(c, Sound.BLOCK_ANVIL_LAND, 0.6f, 1.4f);
                 return;
             }
             tick[0]++;
-            // her 5 tickte partikul halkasi (4 tick = 1 sn degil; 20 tick = 1 sn icin tick sayaci 4'te bir)
             double t = tick[0] / 4.0;
-            Location c = p.getLocation();
             for (int i = 0; i < 12; i++) {
                 double a = t * 0.9 + i * Math.PI / 6.0;
                 double y = (tick[0] % 20) / 20.0 * 2.0;
@@ -83,35 +98,49 @@ final class RtpManager implements Listener {
                 if (i % 3 == 0) c.getWorld().spawnParticle(Particle.END_ROD, pt, 1, 0, 0, 0, 0);
             }
             c.getWorld().spawnParticle(Particle.PORTAL, c.clone().add(0, 1, 0), 10, 0.4, 0.8, 0.4, 0.3);
-            if (tick[0] % 4 != 0) return;           // gorevler 5 tickte bir calisir; 4 calisma = 1 sn
+            if (tick[0] % 4 != 0) return;
             int sec = left[0];
             p.showTitle(Title.title(Messages.c("&6&l" + sec), Messages.c(pl.msg.raw("rtp.baslik-alt")),
                     Title.Times.times(Duration.ZERO, Duration.ofMillis(1100), Duration.ZERO)));
             p.playSound(c, Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 0.7f + 0.15f * (total - sec));
             left[0]--;
-            if (left[0] > 0) return;
-            // sure doldu
-            cancel(p.getUniqueId());
-            if (!searchDone[0] || spot[0] == null) {
-                pl.msg.send(p, "rtp.yer-yok");
-                return;
-            }
-            if (cost > 0 && !pl.eco.take(pl.towns.res(p), cost)) { pl.msg.send(p, "ekonomi.yetersiz", "miktar", pl.eco.fmt(cost)); return; }
-            lastUse.put(p.getUniqueId(), System.currentTimeMillis());
-            Location dest = spot[0];
-            c.getWorld().spawnParticle(Particle.PORTAL, c.clone().add(0, 1, 0), 80, 0.5, 1, 0.5, 0.8);
-            p.playSound(c, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
-            p.teleportAsync(dest).thenAccept(ok -> Bukkit.getScheduler().runTask(pl, () -> {
-                if (!ok || !p.isOnline()) return;
-                dest.getWorld().spawnParticle(Particle.REVERSE_PORTAL, dest.clone().add(0, 1, 0), 80, 0.5, 1, 0.5, 0.6);
-                dest.getWorld().spawnParticle(Particle.END_ROD, dest.clone().add(0, 1, 0), 30, 0.5, 1, 0.5, 0.1);
-                p.playSound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.2f);
-                p.playSound(dest, Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.3f);
-                p.showTitle(Title.title(Messages.c(pl.msg.raw("rtp.baslik-ok")), Component.empty()));
-                pl.msg.send(p, "rtp.isinlandi", "x", String.valueOf(dest.getBlockX()), "y", String.valueOf(dest.getBlockY()), "z", String.valueOf(dest.getBlockZ()));
-            }));
+            if (left[0] <= 0) finishing[0] = true;
         }, 5L, 5L);
         running.put(p.getUniqueId(), task);
+    }
+
+    private void teleport(Player p, Location c, Location dest, long cost) {
+        if (cost > 0 && !pl.eco.take(pl.towns.res(p), cost)) { pl.msg.send(p, "ekonomi.yetersiz", "miktar", pl.eco.fmt(cost)); return; }
+        lastUse.put(p.getUniqueId(), System.currentTimeMillis());
+        c.getWorld().spawnParticle(Particle.PORTAL, c.clone().add(0, 1, 0), 80, 0.5, 1, 0.5, 0.8);
+        p.playSound(c, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
+        p.teleportAsync(dest).thenAccept(ok -> Bukkit.getScheduler().runTask(pl, () -> {
+            if (!ok || !p.isOnline()) return;
+            dest.getWorld().spawnParticle(Particle.REVERSE_PORTAL, dest.clone().add(0, 1, 0), 80, 0.5, 1, 0.5, 0.6);
+            dest.getWorld().spawnParticle(Particle.END_ROD, dest.clone().add(0, 1, 0), 30, 0.5, 1, 0.5, 0.1);
+            p.playSound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.2f);
+            p.playSound(dest, Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.3f);
+            p.showTitle(Title.title(Messages.c(pl.msg.raw("rtp.baslik-ok")), Component.empty()));
+            pl.msg.send(p, "rtp.isinlandi", "x", String.valueOf(dest.getBlockX()), "y", String.valueOf(dest.getBlockY()), "z", String.valueOf(dest.getBlockZ()));
+        }));
+    }
+
+    /** 4 arama zinciri paralel calisir; ilk guvenli yer kazanir, hepsi basarisiz olursa null doner. */
+    private void startSearch(World w, Consumer<Location> done) {
+        final int n = 4;
+        final int[] failed = {0};
+        final boolean[] fin = {false};
+        for (int i = 0; i < n; i++) {
+            findSpot(w, 0, loc -> {
+                if (fin[0]) return;
+                if (loc != null) { fin[0] = true; done.accept(loc); }
+                else if (++failed[0] >= n) {
+                    fin[0] = true;
+                    pl.getLogger().warning("RTP: " + w.getName() + " dunyasinda guvenli yer bulunamadi (80 deneme).");
+                    done.accept(null);
+                }
+            });
+        }
     }
 
     private void cancel(UUID id) {
@@ -123,15 +152,15 @@ final class RtpManager implements Listener {
     private void findSpot(World w, int attempt, Consumer<Location> done) {
         var cfg = pl.getConfig();
         if (attempt >= 20) { done.accept(null); return; }
-        int min = Math.max(0, cfg.getInt("rtp.min-yaricap", 500));
-        int max = Math.max(min + 1, cfg.getInt("rtp.max-yaricap", 5000));
+        // rtp.yaricap: 10000 = 20.000 x 20.000 blokluk kare alan (merkez etrafinda)
+        int half = Math.max(100, cfg.getInt("rtp.yaricap", 10000));
+        int minD = Math.max(0, cfg.getInt("rtp.min-uzaklik", 200));
         double wb = w.getWorldBorder().getSize() / 2.0 - 16;
-        if (wb > 0 && max > wb) max = (int) wb;
+        if (wb > 0 && half > wb) half = (int) wb;
         int cx0 = cfg.getInt("rtp.merkez-x", 0), cz0 = cfg.getInt("rtp.merkez-z", 0);
         ThreadLocalRandom r = ThreadLocalRandom.current();
-        double ang = r.nextDouble(Math.PI * 2);
-        double dist = min + r.nextDouble() * Math.max(1, max - min);
-        int x = cx0 + (int) (Math.cos(ang) * dist), z = cz0 + (int) (Math.sin(ang) * dist);
+        int x = cx0 + r.nextInt(-half, half + 1), z = cz0 + r.nextInt(-half, half + 1);
+        if (Math.abs(x - cx0) < minD && Math.abs(z - cz0) < minD) { findSpot(w, attempt + 1, done); return; }
         w.getChunkAtAsync(x >> 4, z >> 4).thenAccept(ch -> Bukkit.getScheduler().runTask(pl, () -> {
             try {
                 if (!safeToLand(w, x, z)) { findSpot(w, attempt + 1, done); return; }

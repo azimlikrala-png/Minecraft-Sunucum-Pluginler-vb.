@@ -107,6 +107,13 @@ final class Database {
         try (Connection cn = ds.getConnection(); Statement st = cn.createStatement()) {
             for (String s : ddl) st.execute(s);
         }
+        // sonradan eklenen sutunlar (varsa hata yok sayilir)
+        for (String alter : new String[]{
+                "ALTER TABLE residents ADD COLUMN perms INTEGER DEFAULT -1",
+                "ALTER TABLE towns ADD COLUMN perm_sakin INTEGER DEFAULT 31",
+                "ALTER TABLE towns ADD COLUMN perm_yardimci INTEGER DEFAULT 31"}) {
+            try (Connection cn = ds.getConnection(); Statement st = cn.createStatement()) { st.execute(alter); } catch (SQLException ignored) { }
+        }
     }
 
     /** Senkron okuma (sadece acilista kullanilir). */

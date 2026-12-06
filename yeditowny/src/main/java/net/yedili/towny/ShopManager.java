@@ -24,7 +24,7 @@ import java.util.Map;
 
 /** /shop magazasi: esyalar shop.yml'den, bloklar ve buyu kitaplari otomatik uretilir. */
 final class ShopManager {
-    enum Cat { YEMEK, SAVAS, YAPI, DOGA, CAM, SUS, REDSTONE }
+    enum Cat { YEMEK, SAVAS, DEPOLAMA, YAPI, DOGA, CAM, SUS, REDSTONE }
 
     record Entry(String id, ItemStack item, long price, Cat cat) { }
 
@@ -67,6 +67,25 @@ final class ShopManager {
             if (bk != null && bk.getBoolean("aktif", true)) books(bk);
         }
 
+        // ---- depolama (sandik, varil, ender sandigi, shulker kutulari, bundle)
+        ConfigurationSection dep = y.getConfigurationSection("depolama");
+        long shulker = dep == null ? 600 : dep.getLong("shulker-kutusu", 600);
+        long bundle = dep == null ? 40 : dep.getLong("bundle", 40);
+        long copper = dep == null ? 80 : dep.getLong("bakir-sandik", 80);
+        if (dep != null) for (String k : dep.getKeys(false)) {
+            if (k.equals("shulker-kutusu") || k.equals("bundle") || k.equals("bakir-sandik")) continue;
+            plain(k, dep.getLong(k), Cat.DEPOLAMA);
+        }
+        for (Material m : Material.values()) {
+            try {
+                if (m.isLegacy() || m.isAir() || !m.isItem()) continue;
+                String n = m.name();
+                if (n.endsWith("SHULKER_BOX")) add(n, new ItemStack(m), shulker, Cat.DEPOLAMA);
+                else if (n.endsWith("BUNDLE")) add(n, new ItemStack(m), bundle, Cat.DEPOLAMA);
+                else if (n.contains("COPPER_CHEST")) add(n, new ItemStack(m), copper, Cat.DEPOLAMA);
+            } catch (Throwable ignored) { }
+        }
+
         // ---- bloklar
         ConfigurationSection b = y.getConfigurationSection("bloklar");
         long def = b == null ? 3 : b.getLong("varsayilan", 3);
@@ -93,7 +112,7 @@ final class ShopManager {
 
         int total = byId.size();
         pl.getLogger().info("Magaza yuklendi: " + total + " urun (yemek " + byCat.get(Cat.YEMEK).size() + ", savas " + byCat.get(Cat.SAVAS).size()
-                + ", bloklar " + (total - byCat.get(Cat.YEMEK).size() - byCat.get(Cat.SAVAS).size()) + ").");
+                + ", depolama " + byCat.get(Cat.DEPOLAMA).size() + ").");
     }
 
     private void add(String id, ItemStack it, long price, Cat cat) {

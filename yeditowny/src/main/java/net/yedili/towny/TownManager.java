@@ -24,10 +24,10 @@ import java.util.UUID;
 final class TownManager {
     record Invite(String target, long expires) { }
 
-    static final String SQL_RES = "INSERT INTO residents(rid,name,town,town_rank,nation_rank,job,balance,job_changed) VALUES(?,?,?,?,?,?,?,?) "
-            + "ON CONFLICT(rid) DO UPDATE SET name=excluded.name, town=excluded.town, town_rank=excluded.town_rank, nation_rank=excluded.nation_rank, job=excluded.job, balance=excluded.balance, job_changed=excluded.job_changed";
-    static final String SQL_TOWN = "INSERT INTO towns(tkey,name,mayor,nation,bank,debt,tax,ruined,alarm,created,home_world,home_x,home_z) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) "
-            + "ON CONFLICT(tkey) DO UPDATE SET name=excluded.name, mayor=excluded.mayor, nation=excluded.nation, bank=excluded.bank, debt=excluded.debt, tax=excluded.tax, ruined=excluded.ruined, alarm=excluded.alarm, created=excluded.created, home_world=excluded.home_world, home_x=excluded.home_x, home_z=excluded.home_z";
+    static final String SQL_RES = "INSERT INTO residents(rid,name,town,town_rank,nation_rank,job,balance,job_changed,perms) VALUES(?,?,?,?,?,?,?,?,?) "
+            + "ON CONFLICT(rid) DO UPDATE SET name=excluded.name, town=excluded.town, town_rank=excluded.town_rank, nation_rank=excluded.nation_rank, job=excluded.job, balance=excluded.balance, job_changed=excluded.job_changed, perms=excluded.perms";
+    static final String SQL_TOWN = "INSERT INTO towns(tkey,name,mayor,nation,bank,debt,tax,ruined,alarm,created,home_world,home_x,home_z,perm_sakin,perm_yardimci) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+            + "ON CONFLICT(tkey) DO UPDATE SET name=excluded.name, mayor=excluded.mayor, nation=excluded.nation, bank=excluded.bank, debt=excluded.debt, tax=excluded.tax, ruined=excluded.ruined, alarm=excluded.alarm, created=excluded.created, home_world=excluded.home_world, home_x=excluded.home_x, home_z=excluded.home_z, perm_sakin=excluded.perm_sakin, perm_yardimci=excluded.perm_yardimci";
     static final String SQL_NATION = "INSERT INTO nations(nkey,name,king,capital) VALUES(?,?,?,?) "
             + "ON CONFLICT(nkey) DO UPDATE SET name=excluded.name, king=excluded.king, capital=excluded.capital";
     static final String SQL_CLAIM = "INSERT INTO claims(world,cx,cz,town,owner,price) VALUES(?,?,?,?,?,?) "
@@ -51,7 +51,7 @@ final class TownManager {
     // ------------------------------------------------------------------ yukleme / kaydetme
     void load() {
         Database db = pl.db;
-        db.query("SELECT rid,name,town,town_rank,nation_rank,job,balance,job_changed FROM residents", rs -> {
+        db.query("SELECT rid,name,town,town_rank,nation_rank,job,balance,job_changed,perms FROM residents", rs -> {
             Resident r = new Resident(UUID.fromString(rs.getString(1)), rs.getString(2));
             r.town = rs.getString(3);
             try { r.rank = Rank.valueOf(rs.getString(4)); } catch (Exception ignored) { r.rank = Rank.SAKIN; }
@@ -59,9 +59,10 @@ final class TownManager {
             r.job = rs.getString(6);
             r.balance = rs.getLong(7);
             r.jobChanged = rs.getLong(8);
+            r.perms = rs.getObject(9) == null ? -1 : rs.getInt(9);
             residents.put(r.id, r);
         });
-        db.query("SELECT tkey,name,mayor,nation,bank,debt,tax,ruined,alarm,created,home_world,home_x,home_z FROM towns", rs -> {
+        db.query("SELECT tkey,name,mayor,nation,bank,debt,tax,ruined,alarm,created,home_world,home_x,home_z,perm_sakin,perm_yardimci FROM towns", rs -> {
             Town t = new Town(rs.getString(1), rs.getString(2));
             t.mayor = UUID.fromString(rs.getString(3));
             t.nation = rs.getString(4);
@@ -74,6 +75,8 @@ final class TownManager {
             t.homeWorld = rs.getString(11);
             t.homeX = rs.getInt(12);
             t.homeZ = rs.getInt(13);
+            t.permSakin = rs.getObject(14) == null ? Model.P_HEPSI : rs.getInt(14);
+            t.permYardimci = rs.getObject(15) == null ? Model.P_HEPSI : rs.getInt(15);
             towns.put(t.key, t);
         });
         db.query("SELECT nkey,name,king,capital FROM nations", rs -> {
@@ -122,12 +125,12 @@ final class TownManager {
         Database db = pl.db;
         for (UUID id : dirtyRes) {
             Resident r = residents.get(id);
-            if (r != null) db.update(SQL_RES, r.id.toString(), r.name, r.town, r.rank.name(), r.nationRank, r.job, r.balance, r.jobChanged);
+            if (r != null) db.update(SQL_RES, r.id.toString(), r.name, r.town, r.rank.name(), r.nationRank, r.job, r.balance, r.jobChanged, r.perms);
         }
         dirtyRes.clear();
         for (String k : dirtyTowns) {
             Town t = towns.get(k);
-            if (t != null) db.update(SQL_TOWN, t.key, t.name, t.mayor.toString(), t.nation, t.bank, t.debt, t.tax, t.ruined, t.alarm, t.created, t.homeWorld, t.homeX, t.homeZ);
+            if (t != null) db.update(SQL_TOWN, t.key, t.name, t.mayor.toString(), t.nation, t.bank, t.debt, t.tax, t.ruined, t.alarm, t.created, t.homeWorld, t.homeX, t.homeZ, t.permSakin, t.permYardimci);
         }
         dirtyTowns.clear();
         for (String k : dirtyNations) {
@@ -182,6 +185,13 @@ final class TownManager {
     Nation nationOf(Town t) { return t == null || t.nation == null ? null : nations.get(t.nation); }
 
     boolean isMayor(Town t, UUID id) { return t.mayor.equals(id); }
+
+    /** Uye bu kasabada verilen islemi (blok kir/koy, sandik, kullanim, varlik) yapabilir mi? Baskan her zaman yapar. */
+    boolean hasPerm(Town t, Resident r, int bit) {
+        if (t.mayor.equals(r.id)) return true;
+        int mask = r.perms >= 0 ? r.perms : (r.rank == Rank.YARDIMCI ? t.permYardimci : t.permSakin);
+        return (mask & bit) != 0;
+    }
 
     boolean isStaff(Resident r) { return r.rank == Rank.BASKAN || r.rank == Rank.YARDIMCI; }
 
@@ -326,6 +336,7 @@ final class TownManager {
             m.rank = Rank.SAKIN;
             m.nationRank = null;
             if (takeMembers) { m.town = win.key; win.members.add(id); } else m.town = null;
+            m.perms = -1;
             dirty(m);
         }
         win.bank += lose.bank;
@@ -424,6 +435,7 @@ final class TownManager {
         String old = t.key;
         Town nt = new Town(nk, name);
         nt.mayor = t.mayor; nt.nation = t.nation; nt.bank = t.bank; nt.debt = t.debt; nt.tax = t.tax; nt.ruined = t.ruined;
+        nt.permSakin = t.permSakin; nt.permYardimci = t.permYardimci;
         nt.alarm = t.alarm; nt.created = t.created; nt.homeWorld = t.homeWorld; nt.homeX = t.homeX; nt.homeZ = t.homeZ;
         nt.members.addAll(t.members);
         towns.remove(old);

@@ -94,7 +94,8 @@ final class ShopGUI implements Listener {
         int blocks = 0;
         for (Cat c : new Cat[]{Cat.YAPI, Cat.DOGA, Cat.CAM, Cat.SUS, Cat.REDSTONE}) blocks += pl.shop.byCat.get(c).size();
         set(h, 14, Material.BRICKS, pl.msg.raw("magaza.kategori.blok.ad"), List.of(pl.msg.raw("magaza.kategori.blok.lore", "adet", String.valueOf(blocks))), "blocks", 1);
-        balance(h, 16, p);
+        set(h, 16, Material.ENDER_CHEST, catName(Cat.DEPOLAMA), catLore(Cat.DEPOLAMA, "adet", String.valueOf(pl.shop.byCat.get(Cat.DEPOLAMA).size())), "c:DEPOLAMA", 1);
+        balance(h, 4, p);
         set(h, 22, Material.RED_DYE, pl.msg.raw("magaza.btn.kapat.ad"), List.of(), "close", 1);
         p.openInventory(h.inv);
     }
@@ -222,7 +223,7 @@ final class ShopGUI implements Listener {
             }
             case LIST -> {
                 switch (id) {
-                    case "back" -> { if (h.cat == Cat.YEMEK || h.cat == Cat.SAVAS) openMain(p); else openBlocks(p); }
+                    case "back" -> { if (h.cat == Cat.YEMEK || h.cat == Cat.SAVAS || h.cat == Cat.DEPOLAMA) openMain(p); else openBlocks(p); }
                     case "prev" -> openList(p, h.cat, h.page - 1);
                     case "next" -> openList(p, h.cat, h.page + 1);
                     default -> {

@@ -11,6 +11,10 @@ final class Model {
 
     enum Rank { BASKAN, YARDIMCI, SAKIN }
 
+    /** Kasaba izinleri (bit maskesi). */
+    static final int P_KIR = 1, P_KOY = 2, P_SANDIK = 4, P_KULLAN = 8, P_VARLIK = 16, P_HEPSI = 31;
+    static final String[] PERM_IDS = {"kir", "koy", "sandik", "kullan", "varlik"};
+
     static final class Resident {
         final UUID id;
         String name;
@@ -20,6 +24,7 @@ final class Model {
         String job;               // MADENCI, CIFTCI, ODUNCU, AVCI ya da null
         long balance;
         long jobChanged;
+        int perms = -1;           // -1: rutbe varsayilani; aksi halde bu uyeye ozel izin maskesi
         // calisma zamani (kaydedilmez)
         boolean border;
         Resident(UUID id, String name) { this.id = id; this.name = name; }
@@ -32,6 +37,7 @@ final class Model {
         String nation;            // ulus anahtari ya da null
         long bank, debt, tax;
         boolean ruined, alarm = true;
+        int permSakin = P_HEPSI, permYardimci = P_HEPSI;
         long created;
         String homeWorld;
         int homeX, homeZ;         // merkez chunk

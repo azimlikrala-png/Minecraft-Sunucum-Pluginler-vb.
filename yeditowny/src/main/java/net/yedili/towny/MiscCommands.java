@@ -21,6 +21,7 @@ final class MiscCommands implements CommandExecutor {
             ShopManager.Cat c = switch (k) {
                 case "yemek", "food" -> ShopManager.Cat.YEMEK;
                 case "savas", "war" -> ShopManager.Cat.SAVAS;
+                case "depolama", "sandik", "shulker" -> ShopManager.Cat.DEPOLAMA;
                 case "yapi" -> ShopManager.Cat.YAPI;
                 case "doga" -> ShopManager.Cat.DOGA;
                 case "cam" -> ShopManager.Cat.CAM;

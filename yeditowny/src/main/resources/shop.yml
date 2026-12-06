@@ -197,6 +197,18 @@ savas:
     hazine-buyuler: [mending, frost_walker, soul_speed, swift_sneak, wind_burst, density, breach]
     lanet-fiyat: 40         # lanetler (binding/vanishing)
 
+depolama:
+  shulker-kutusu: 600     # 16 renk + sade shulker kutusu
+  bundle: 40
+  bakir-sandik: 80        # varsa
+  CHEST: 20
+  TRAPPED_CHEST: 30
+  BARREL: 25
+  ENDER_CHEST: 300
+  HOPPER: 30
+  DECORATED_POT: 15
+  CHISELED_BOOKSHELF: 40
+
 bloklar:
   varsayilan: 3
   # Isimde gecen kelimeye gore taban fiyat (ilk eslesen). Altta "ozel" her seyi ezer.

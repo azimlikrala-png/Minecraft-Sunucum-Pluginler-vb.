@@ -74,8 +74,9 @@ rtp:
   geri-sayim: 5              # saniye
   bekleme-saniye: 60
   ucret: 0                   # Dinar (0 = ucretsiz)
-  min-yaricap: 500
-  max-yaricap: 5000
+  yaricap: 10000             # 10000 = 20.000 x 20.000 blokluk alan (world border'dan buyukse border kullanilir)
+  min-uzaklik: 200           # merkeze en az bu kadar uzak
+  arama-zaman-asimi: 40      # geri sayimdan sonra yer aranirken en fazla beklenecek saniye
   merkez-x: 0
   merkez-z: 0
   claim-disinda: true        # baskalarinin kasaba arazisine inme

@@ -142,6 +142,7 @@ sinir:
 koruma:
   yasak: '&c{kasaba} &7kasabasının arazisinde bunu yapamazsın!'
   pvp-kapali: '&cBu bölgede PvP kapalı.'
+  izin-yok: '&cBu kasabada bunun için iznin yok! &7(Başkan izinleri /town izinler ile ayarlar)'
 ulus:
   yok: '&7Yok'
   zaten-ulusta: '&cKasabanın zaten bir ulusu var.'
@@ -230,6 +231,9 @@ gui:
     banka: '&8Kasaba Bankası'
     meslek: '&8Meslek Seçimi'
     pazar: '&8Tüccar Pazarı'
+    izin: '&8Kasaba İzinleri'
+    uyeler: '&8Üyeler » İzinler'
+    uyeizin: '&8Üye İzinleri'
   acik: '&aAÇIK'
   kapali: '&cKAPALI'
   secili: '&a✔ Seçili'
@@ -401,6 +405,14 @@ gui:
       - '&7Earth dünyasında rastgele bir yere ışınlan.'
       - ''
       - '&eTıkla'
+    izinler:
+      ad: '&c&lİzinler'
+      lore:
+      - '&7Üyelerin blok kırma, koyma, sandık'
+      - '&7açma gibi izinlerini ayarla.'
+      - '&7(Sadece Başkan)'
+      - ''
+      - '&eTıkla'
 yardim:
   kasaba:
   - '&8&m------&r &6&lKasaba Komutları &8&m------'
@@ -417,6 +429,7 @@ yardim:
   - '&e/town bilgi [kasaba] &7| &e/town liste &7| &e/town sil onayla'
   - '&e/town savaskabul &7| &e/town savasred &7- Gelen savaş teklifine cevap'
   - '&e/shop &7| &e/rtp'
+  - '&e/town izinler &7- Üye izinleri menüsü (Başkan)'
   ulus:
   - '&8&m------&r &6&lUlus Komutları &8&m------'
   - '&e/nation kur <isim> &7- Ulus kur (kasaba başkanı)'
@@ -449,6 +462,7 @@ rtp:
   basliyor: '&7Işınlanma başlıyor, &e{saniye} saniye &7boyunca kıpırdama!'
   iptal: '&cHareket ettin, ışınlanma iptal edildi.'
   iptal-aksiyon: '&c&lIşınlanma iptal edildi'
+  araniyor: '&eUygun yer aranıyor...'
   yer-yok: '&cUygun bir yer bulunamadı, tekrar dene.'
   isinlandi: '&aIşınlandın! &8({x}, {y}, {z})'
   baslik-alt: '&7Kıpırdama!'
@@ -517,6 +531,14 @@ magaza:
       - '&7Ürün sayısı: &f{adet}'
       - ''
       - '&eTıkla'
+    depolama:
+      ad: '&5&lDepolama'
+      lore:
+      - '&7Sandık, varil, ender sandığı,'
+      - '&7shulker kutuları ve bundle.'
+      - '&7Ürün sayısı: &f{adet}'
+      - ''
+      - '&eTıkla'
   urun:
     lore:
     - ''
@@ -559,3 +581,47 @@ magaza:
   envanter-dolu: '&cEnvanterinde yeterli yer yok! Sığacak adet: &e{yer}'
   satin-alindi-bas: '&7Satın aldın: &f{adet}x '
   satin-alindi-son: ' &8- &e{toplam}'
+izin:
+  sadece-baskan: '&cİzinleri sadece kasaba Başkanı değiştirebilir.'
+  kir:
+    ad: Blok Kır
+    lore:
+    - '&7Kasaba arazisinde blok kırabilir.'
+  koy:
+    ad: Blok Koy
+    lore:
+    - '&7Blok koyabilir, kova ve ateş kullanabilir.'
+  sandik:
+    ad: Sandık / Konteyner Aç
+    lore:
+    - '&7Sandık, varil, shulker, ocak, huni açabilir.'
+  kullan:
+    ad: Kapı / Buton / Kaldıraç
+    lore:
+    - '&7Kapı, buton, kaldıraç, örs gibi şeyleri kullanabilir.'
+  varlik:
+    ad: Hayvan / Varlık
+    lore:
+    - '&7Hayvan, köylü, zırh askısı ve tabloya dokunabilir.'
+  durum: '&7Durum: {durum}'
+  tikla: '&eTıkla: aç / kapat'
+  etiket:
+    sakin: '&a&lSakinler'
+    yardimci: '&e&lYardımcılar'
+    lore: '&7Bu rütbedeki herkes için varsayılan izinler'
+  btn:
+    uyeler:
+      ad: '&b&lÜye Bazlı İzinler'
+      lore:
+      - '&7Tek bir üye için özel izin ayarla.'
+      - ''
+      - '&eTıkla'
+    sifirla:
+      ad: '&c&lVarsayılana Dön'
+      lore:
+      - '&7Üyenin özel izinlerini sil,'
+      - '&7rütbe varsayılanı geçerli olsun.'
+  uye:
+    rutbe: '&7Rütbe: &f{rutbe}'
+    ozel: '&dÖzel izin ayarlı'
+    varsayilan: '&7Rütbe varsayılanı kullanılıyor'

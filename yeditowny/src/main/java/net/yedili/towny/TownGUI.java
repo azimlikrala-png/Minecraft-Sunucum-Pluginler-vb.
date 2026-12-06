@@ -18,6 +18,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.SkullMeta;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -28,11 +29,12 @@ import java.util.UUID;
 
 /** Turkce sandik menuleri: kasaba paneli, banka, meslek, tuccar pazari. Bedrock (dokunmatik) uyumlu. */
 final class TownGUI implements Listener {
-    enum Type { MAIN, NOTOWN, JOBS, SHOP, BANK }
+    enum Type { MAIN, NOTOWN, JOBS, SHOP, BANK, PERMS, MEMBERS, MEMBERPERMS }
 
     static final class Holder implements InventoryHolder {
         final Type type;
         final String[] ids = new String[54];
+        UUID target;
         private Inventory inv;
         Holder(Type type) { this.type = type; }
         @Override public @NotNull Inventory getInventory() { return inv; }
@@ -108,6 +110,7 @@ final class TownGUI implements Listener {
         btn(h, 24, Material.WHITE_BANNER, "nation");
         btn(h, 25, Material.CHEST, "magaza");
         btn(h, 26, Material.ENDER_PEARL, "rtp");
+        btn(h, 28, Material.COMMAND_BLOCK, "izinler");
         btn(h, 31, Material.RED_DYE, "close");
         p.openInventory(h.inv);
     }
@@ -188,6 +191,114 @@ final class TownGUI implements Listener {
         p.openInventory(h.inv);
     }
 
+
+    // ------------------------------------------------------------------ izin menuleri
+    private ItemStack permIcon(int i, boolean on) {
+        Material[] mats = {Material.IRON_PICKAXE, Material.GRASS_BLOCK, Material.CHEST, Material.OAK_DOOR, Material.LEAD};
+        String id = Model.PERM_IDS[i];
+        String name = (on ? "&a✔ " : "&c✘ ") + pl.msg.raw("izin." + id + ".ad");
+        List<String> lore = new ArrayList<>(pl.msg.list("izin." + id + ".lore"));
+        lore.add("");
+        lore.add(pl.msg.raw("izin.durum", "durum", pl.msg.raw(on ? "gui.acik" : "gui.kapali")));
+        lore.add(pl.msg.raw("izin.tikla"));
+        return item(mats[i], name, lore);
+    }
+
+    void openPerms(Player p) {
+        Town t = pl.towns.townOf(p);
+        if (t == null) { pl.msg.send(p, "kasaba.kasabada-degil"); return; }
+        if (!pl.towns.isMayor(t, p.getUniqueId())) { pl.msg.send(p, "izin.sadece-baskan"); return; }
+        Holder h = create(Type.PERMS, 36, "gui.baslik.izin");
+        background(h);
+        h.inv.setItem(9, item(Material.LEATHER_CHESTPLATE, pl.msg.raw("izin.etiket.sakin"), List.of(pl.msg.raw("izin.etiket.lore"))));
+        h.inv.setItem(18, item(Material.IRON_CHESTPLATE, pl.msg.raw("izin.etiket.yardimci"), List.of(pl.msg.raw("izin.etiket.lore"))));
+        for (int i = 0; i < 5; i++) {
+            int bit = 1 << i;
+            h.inv.setItem(10 + i, permIcon(i, (t.permSakin & bit) != 0));
+            h.ids[10 + i] = "s:" + bit;
+            h.inv.setItem(19 + i, permIcon(i, (t.permYardimci & bit) != 0));
+            h.ids[19 + i] = "y:" + bit;
+        }
+        h.inv.setItem(31, item(Material.PLAYER_HEAD, pl.msg.raw("izin.btn.uyeler.ad"), pl.msg.list("izin.btn.uyeler.lore")));
+        h.ids[31] = "members";
+        btn(h, 27, Material.ARROW, "back");
+        p.openInventory(h.inv);
+    }
+
+    private void permsClick(Player p, String id) {
+        Town t = pl.towns.townOf(p);
+        if (t == null || !pl.towns.isMayor(t, p.getUniqueId())) { p.closeInventory(); return; }
+        if (id.equals("back")) { open(p); return; }
+        if (id.equals("members")) { later(() -> openMembers(p)); return; }
+        int bit = Integer.parseInt(id.substring(2));
+        if (id.startsWith("s:")) t.permSakin ^= bit; else t.permYardimci ^= bit;
+        pl.towns.dirty(t);
+        later(() -> openPerms(p));
+    }
+
+    void openMembers(Player p) {
+        Town t = pl.towns.townOf(p);
+        if (t == null || !pl.towns.isMayor(t, p.getUniqueId())) return;
+        Holder h = create(Type.MEMBERS, 54, "gui.baslik.uyeler");
+        ItemStack g = item(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
+        for (int i = 45; i < 54; i++) h.inv.setItem(i, g);
+        int slot = 0;
+        for (UUID id : t.members) {
+            if (slot >= 45) break;
+            if (id.equals(t.mayor)) continue;
+            Resident m = pl.towns.residents.get(id);
+            if (m == null) continue;
+            ItemStack it = new ItemStack(Material.PLAYER_HEAD);
+            SkullMeta meta = (SkullMeta) it.getItemMeta();
+            meta.setOwningPlayer(Bukkit.getOfflinePlayer(id));
+            meta.displayName(Messages.c("&f" + m.name).decoration(TextDecoration.ITALIC, false));
+            List<Component> lore = new ArrayList<>();
+            lore.add(Messages.c(pl.msg.raw("izin.uye.rutbe", "rutbe", pl.towns.rankLabel(t, m))).decoration(TextDecoration.ITALIC, false));
+            lore.add(Messages.c(pl.msg.raw(m.perms >= 0 ? "izin.uye.ozel" : "izin.uye.varsayilan")).decoration(TextDecoration.ITALIC, false));
+            lore.add(Messages.c(pl.msg.raw("izin.tikla")).decoration(TextDecoration.ITALIC, false));
+            meta.lore(lore);
+            it.setItemMeta(meta);
+            h.inv.setItem(slot, it);
+            h.ids[slot] = "m:" + id;
+            slot++;
+        }
+        btn(h, 49, Material.ARROW, "back");
+        p.openInventory(h.inv);
+    }
+
+    void openMemberPerms(Player p, UUID target) {
+        Town t = pl.towns.townOf(p);
+        Resident m = pl.towns.residents.get(target);
+        if (t == null || m == null || !pl.towns.isMayor(t, p.getUniqueId()) || !t.key.equals(m.town)) return;
+        Holder h = create(Type.MEMBERPERMS, 27, "gui.baslik.uyeizin");
+        h.target = target;
+        background(h);
+        int mask = m.perms >= 0 ? m.perms : (m.rank == Model.Rank.YARDIMCI ? t.permYardimci : t.permSakin);
+        h.inv.setItem(4, item(Material.NAME_TAG, "&f" + m.name, List.of(pl.msg.raw(m.perms >= 0 ? "izin.uye.ozel" : "izin.uye.varsayilan"))));
+        for (int i = 0; i < 5; i++) {
+            h.inv.setItem(10 + i, permIcon(i, (mask & (1 << i)) != 0));
+            h.ids[10 + i] = "p:" + (1 << i);
+        }
+        h.inv.setItem(16, item(Material.BARRIER, pl.msg.raw("izin.btn.sifirla.ad"), pl.msg.list("izin.btn.sifirla.lore")));
+        h.ids[16] = "reset";
+        btn(h, 18, Material.ARROW, "back");
+        p.openInventory(h.inv);
+    }
+
+    private void memberPermsClick(Player p, Holder h, String id) {
+        Town t = pl.towns.townOf(p);
+        Resident m = h.target == null ? null : pl.towns.residents.get(h.target);
+        if (t == null || m == null || !pl.towns.isMayor(t, p.getUniqueId())) { p.closeInventory(); return; }
+        UUID target = h.target;
+        if (id.equals("back")) { later(() -> openMembers(p)); return; }
+        if (id.equals("reset")) { m.perms = -1; pl.towns.dirty(m); later(() -> openMemberPerms(p, target)); return; }
+        int bit = Integer.parseInt(id.substring(2));
+        int base = m.perms >= 0 ? m.perms : (m.rank == Model.Rank.YARDIMCI ? t.permYardimci : t.permSakin);
+        m.perms = base ^ bit;
+        pl.towns.dirty(m);
+        later(() -> openMemberPerms(p, target));
+    }
+
     // ------------------------------------------------------------------ tiklama
     private void later(Runnable r) { Bukkit.getScheduler().runTask(pl, r); }
 
@@ -218,6 +329,12 @@ final class TownGUI implements Listener {
         String id = h.ids[s];
         switch (h.type) {
             case MAIN, NOTOWN -> main(p, id);
+            case PERMS -> permsClick(p, id);
+            case MEMBERS -> {
+                if (id.equals("back")) later(() -> openPerms(p));
+                else if (id.startsWith("m:")) { UUID u = UUID.fromString(id.substring(2)); later(() -> openMemberPerms(p, u)); }
+            }
+            case MEMBERPERMS -> memberPermsClick(p, h, id);
             case JOBS -> {
                 if (id.equals("back")) open(p);
                 else if (id.equals("job_leave")) { pl.jobs.setJob(p, null); later(() -> openJobs(p)); }
@@ -253,6 +370,7 @@ final class TownGUI implements Listener {
             case "info" -> run(p, "town bilgi");
             case "shop" -> later(() -> openShop(p));
             case "map" -> run(p, "harita");
+            case "izinler" -> later(() -> openPerms(p));
             case "magaza" -> run(p, "shop");
             case "rtp" -> run(p, "rtp");
             case "balance" -> run(p, "bakiye");

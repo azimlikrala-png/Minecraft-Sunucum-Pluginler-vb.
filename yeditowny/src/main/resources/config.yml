@@ -44,6 +44,8 @@ kasaba:
   min-isim: 3
   max-isim: 20
   davet-suresi-saniye: 120
+  isinlanma-saniye: 5        # /town spawn geri sayimi
+  isinlanma-bekleme-saniye: 30
   savas-ilan-yetki: BASKAN   # sadece baskan savas ilan edebilir
 
 arazi:

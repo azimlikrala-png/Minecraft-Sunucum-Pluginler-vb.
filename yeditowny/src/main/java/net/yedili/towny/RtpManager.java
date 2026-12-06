@@ -33,6 +33,7 @@ final class RtpManager implements Listener {
     private final YediliTowny pl;
     private final Map<UUID, BukkitTask> running = new HashMap<>();
     private final Map<UUID, Long> lastUse = new HashMap<>();
+    private final Map<UUID, Long> lastHome = new HashMap<>();
 
     RtpManager(YediliTowny pl) { this.pl = pl; }
 
@@ -105,6 +106,55 @@ final class RtpManager implements Listener {
             p.playSound(c, Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 0.7f + 0.15f * (total - sec));
             left[0]--;
             if (left[0] <= 0) finishing[0] = true;
+        }, 5L, 5L);
+        running.put(p.getUniqueId(), task);
+    }
+
+    /** Kasaba spawn'ina isinlanma: geri sayim, hareket edersen iptal. */
+    void homeTeleport(Player p, Location dest) {
+        if (running.containsKey(p.getUniqueId())) { pl.msg.send(p, "rtp.zaten"); return; }
+        long cd = pl.getConfig().getLong("kasaba.isinlanma-bekleme-saniye", 30) * 1000L;
+        Long last = lastHome.get(p.getUniqueId());
+        if (last != null && !p.hasPermission("yeditilowny.bypass") && System.currentTimeMillis() - last < cd) {
+            pl.msg.send(p, "rtp.bekleme", "saniye", String.valueOf((cd - (System.currentTimeMillis() - last) + 999) / 1000));
+            return;
+        }
+        final Location from = p.getLocation().clone();
+        final int total = Math.max(1, pl.getConfig().getInt("kasaba.isinlanma-saniye", 5));
+        pl.msg.send(p, "spawn.basliyor", "saniye", String.valueOf(total));
+        final int[] left = {total};
+        final int[] tick = {0};
+        BukkitTask task = Bukkit.getScheduler().runTaskTimer(pl, () -> {
+            if (!p.isOnline()) { cancel(p.getUniqueId()); return; }
+            Location c = p.getLocation();
+            boolean moved = !c.getWorld().equals(from.getWorld())
+                    || Math.abs(c.getX() - from.getX()) > 0.35 || Math.abs(c.getZ() - from.getZ()) > 0.35 || Math.abs(c.getY() - from.getY()) > 0.8;
+            if (moved) {
+                cancel(p.getUniqueId());
+                p.sendActionBar(Messages.c(pl.msg.raw("rtp.iptal-aksiyon")));
+                pl.msg.send(p, "rtp.iptal");
+                p.playSound(c, Sound.BLOCK_ANVIL_LAND, 0.6f, 1.4f);
+                return;
+            }
+            tick[0]++;
+            double t = tick[0] / 4.0;
+            for (int i = 0; i < 8; i++) {
+                double a = t * 0.9 + i * Math.PI / 4.0;
+                c.getWorld().spawnParticle(Particle.END_ROD, c.clone().add(Math.cos(a) * 1.0, (tick[0] % 20) / 10.0, Math.sin(a) * 1.0), 1, 0, 0, 0, 0);
+            }
+            if (tick[0] % 4 != 0) return;
+            p.sendActionBar(Messages.c("&6&l" + left[0]));
+            p.playSound(c, Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 0.8f + 0.1f * (total - left[0]));
+            if (--left[0] > 0) return;
+            cancel(p.getUniqueId());
+            lastHome.put(p.getUniqueId(), System.currentTimeMillis());
+            p.playSound(c, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
+            p.teleportAsync(dest).thenAccept(ok -> Bukkit.getScheduler().runTask(pl, () -> {
+                if (!ok || !p.isOnline()) return;
+                dest.getWorld().spawnParticle(Particle.REVERSE_PORTAL, dest.clone().add(0, 1, 0), 60, 0.5, 1, 0.5, 0.5);
+                p.playSound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.2f);
+                pl.msg.send(p, "spawn.isinlandi");
+            }));
         }, 5L, 5L);
         running.put(p.getUniqueId(), task);
     }

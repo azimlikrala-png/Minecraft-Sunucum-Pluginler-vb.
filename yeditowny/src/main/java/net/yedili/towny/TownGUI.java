@@ -111,6 +111,7 @@ final class TownGUI implements Listener {
         btn(h, 25, Material.CHEST, "magaza");
         btn(h, 26, Material.ENDER_PEARL, "rtp");
         btn(h, 28, Material.COMMAND_BLOCK, "izinler");
+        btn(h, 29, Material.RED_BED, "spawn");
         btn(h, 31, Material.RED_DYE, "close");
         p.openInventory(h.inv);
     }
@@ -370,6 +371,7 @@ final class TownGUI implements Listener {
             case "info" -> run(p, "town bilgi");
             case "shop" -> later(() -> openShop(p));
             case "map" -> run(p, "harita");
+            case "spawn" -> run(p, "town spawn");
             case "izinler" -> later(() -> openPerms(p));
             case "magaza" -> run(p, "shop");
             case "rtp" -> run(p, "rtp");

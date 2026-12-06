@@ -38,6 +38,7 @@ final class Model {
         long bank, debt, tax;
         boolean ruined, alarm = true;
         int permSakin = P_HEPSI, permYardimci = P_HEPSI;
+        Integer spawnX, spawnY, spawnZ;   // /town setspawn (null = merkez chunk)
         long created;
         String homeWorld;
         int homeX, homeZ;         // merkez chunk

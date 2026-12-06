@@ -111,7 +111,8 @@ final class Database {
         for (String alter : new String[]{
                 "ALTER TABLE residents ADD COLUMN perms INTEGER DEFAULT -1",
                 "ALTER TABLE towns ADD COLUMN perm_sakin INTEGER DEFAULT 31",
-                "ALTER TABLE towns ADD COLUMN perm_yardimci INTEGER DEFAULT 31"}) {
+                "ALTER TABLE towns ADD COLUMN perm_yardimci INTEGER DEFAULT 31",
+                "ALTER TABLE towns ADD COLUMN spawn_x INTEGER", "ALTER TABLE towns ADD COLUMN spawn_y INTEGER", "ALTER TABLE towns ADD COLUMN spawn_z INTEGER"}) {
             try (Connection cn = ds.getConnection(); Statement st = cn.createStatement()) { st.execute(alter); } catch (SQLException ignored) { }
         }
     }

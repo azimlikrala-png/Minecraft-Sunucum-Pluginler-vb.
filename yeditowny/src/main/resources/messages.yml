@@ -413,6 +413,12 @@ gui:
       - '&7(Sadece Başkan)'
       - ''
       - '&eTıkla'
+    spawn:
+      ad: '&d&lKasabaya Işınlan'
+      lore:
+      - '&7Kasaba spawn noktasına ışınlan.'
+      - ''
+      - '&eTıkla'
 yardim:
   kasaba:
   - '&8&m------&r &6&lKasaba Komutları &8&m------'
@@ -430,6 +436,7 @@ yardim:
   - '&e/town savaskabul &7| &e/town savasred &7- Gelen savaş teklifine cevap'
   - '&e/shop &7| &e/rtp'
   - '&e/town izinler &7- Üye izinleri menüsü (Başkan)'
+  - '&e/town spawn &7- Kasabana ışınlan  &8| &e/town setspawn &7- Spawn noktasını ayarla'
   ulus:
   - '&8&m------&r &6&lUlus Komutları &8&m------'
   - '&e/nation kur <isim> &7- Ulus kur (kasaba başkanı)'
@@ -625,3 +632,8 @@ izin:
     rutbe: '&7Rütbe: &f{rutbe}'
     ozel: '&dÖzel izin ayarlı'
     varsayilan: '&7Rütbe varsayılanı kullanılıyor'
+spawn:
+  basliyor: '&7Kasabana ışınlanıyorsun, &e{saniye} saniye &7kıpırdama!'
+  isinlandi: '&aKasabana ışınlandın!'
+  ayarlandi: '&aKasaba spawn noktası ayarlandı. &8({x}, {y}, {z})'
+  dunya-yok: '&cKasabanın dünyası bulunamadı.'

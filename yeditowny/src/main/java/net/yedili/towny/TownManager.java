@@ -26,8 +26,8 @@ final class TownManager {
 
     static final String SQL_RES = "INSERT INTO residents(rid,name,town,town_rank,nation_rank,job,balance,job_changed,perms) VALUES(?,?,?,?,?,?,?,?,?) "
             + "ON CONFLICT(rid) DO UPDATE SET name=excluded.name, town=excluded.town, town_rank=excluded.town_rank, nation_rank=excluded.nation_rank, job=excluded.job, balance=excluded.balance, job_changed=excluded.job_changed, perms=excluded.perms";
-    static final String SQL_TOWN = "INSERT INTO towns(tkey,name,mayor,nation,bank,debt,tax,ruined,alarm,created,home_world,home_x,home_z,perm_sakin,perm_yardimci) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
-            + "ON CONFLICT(tkey) DO UPDATE SET name=excluded.name, mayor=excluded.mayor, nation=excluded.nation, bank=excluded.bank, debt=excluded.debt, tax=excluded.tax, ruined=excluded.ruined, alarm=excluded.alarm, created=excluded.created, home_world=excluded.home_world, home_x=excluded.home_x, home_z=excluded.home_z, perm_sakin=excluded.perm_sakin, perm_yardimci=excluded.perm_yardimci";
+    static final String SQL_TOWN = "INSERT INTO towns(tkey,name,mayor,nation,bank,debt,tax,ruined,alarm,created,home_world,home_x,home_z,perm_sakin,perm_yardimci,spawn_x,spawn_y,spawn_z) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+            + "ON CONFLICT(tkey) DO UPDATE SET name=excluded.name, mayor=excluded.mayor, nation=excluded.nation, bank=excluded.bank, debt=excluded.debt, tax=excluded.tax, ruined=excluded.ruined, alarm=excluded.alarm, created=excluded.created, home_world=excluded.home_world, home_x=excluded.home_x, home_z=excluded.home_z, perm_sakin=excluded.perm_sakin, perm_yardimci=excluded.perm_yardimci, spawn_x=excluded.spawn_x, spawn_y=excluded.spawn_y, spawn_z=excluded.spawn_z";
     static final String SQL_NATION = "INSERT INTO nations(nkey,name,king,capital) VALUES(?,?,?,?) "
             + "ON CONFLICT(nkey) DO UPDATE SET name=excluded.name, king=excluded.king, capital=excluded.capital";
     static final String SQL_CLAIM = "INSERT INTO claims(world,cx,cz,town,owner,price) VALUES(?,?,?,?,?,?) "
@@ -62,7 +62,7 @@ final class TownManager {
             r.perms = rs.getObject(9) == null ? -1 : rs.getInt(9);
             residents.put(r.id, r);
         });
-        db.query("SELECT tkey,name,mayor,nation,bank,debt,tax,ruined,alarm,created,home_world,home_x,home_z,perm_sakin,perm_yardimci FROM towns", rs -> {
+        db.query("SELECT tkey,name,mayor,nation,bank,debt,tax,ruined,alarm,created,home_world,home_x,home_z,perm_sakin,perm_yardimci,spawn_x,spawn_y,spawn_z FROM towns", rs -> {
             Town t = new Town(rs.getString(1), rs.getString(2));
             t.mayor = UUID.fromString(rs.getString(3));
             t.nation = rs.getString(4);
@@ -77,6 +77,7 @@ final class TownManager {
             t.homeZ = rs.getInt(13);
             t.permSakin = rs.getObject(14) == null ? Model.P_HEPSI : rs.getInt(14);
             t.permYardimci = rs.getObject(15) == null ? Model.P_HEPSI : rs.getInt(15);
+            if (rs.getObject(16) != null) { t.spawnX = rs.getInt(16); t.spawnY = rs.getInt(17); t.spawnZ = rs.getInt(18); }
             towns.put(t.key, t);
         });
         db.query("SELECT nkey,name,king,capital FROM nations", rs -> {
@@ -130,7 +131,7 @@ final class TownManager {
         dirtyRes.clear();
         for (String k : dirtyTowns) {
             Town t = towns.get(k);
-            if (t != null) db.update(SQL_TOWN, t.key, t.name, t.mayor.toString(), t.nation, t.bank, t.debt, t.tax, t.ruined, t.alarm, t.created, t.homeWorld, t.homeX, t.homeZ, t.permSakin, t.permYardimci);
+            if (t != null) db.update(SQL_TOWN, t.key, t.name, t.mayor.toString(), t.nation, t.bank, t.debt, t.tax, t.ruined, t.alarm, t.created, t.homeWorld, t.homeX, t.homeZ, t.permSakin, t.permYardimci, t.spawnX, t.spawnY, t.spawnZ);
         }
         dirtyTowns.clear();
         for (String k : dirtyNations) {
@@ -435,7 +436,7 @@ final class TownManager {
         String old = t.key;
         Town nt = new Town(nk, name);
         nt.mayor = t.mayor; nt.nation = t.nation; nt.bank = t.bank; nt.debt = t.debt; nt.tax = t.tax; nt.ruined = t.ruined;
-        nt.permSakin = t.permSakin; nt.permYardimci = t.permYardimci;
+        nt.permSakin = t.permSakin; nt.permYardimci = t.permYardimci; nt.spawnX = t.spawnX; nt.spawnY = t.spawnY; nt.spawnZ = t.spawnZ;
         nt.alarm = t.alarm; nt.created = t.created; nt.homeWorld = t.homeWorld; nt.homeX = t.homeX; nt.homeZ = t.homeZ;
         nt.members.addAll(t.members);
         towns.remove(old);
@@ -653,6 +654,30 @@ final class TownManager {
         if (!lvAfter.equals(lvBefore)) broadcast("seviye.yukseldi", "kasaba", t.name, "seviye", lvAfter);
         pl.map.markDirty();
         return true;
+    }
+
+    boolean setSpawn(Player p) {
+        Resident r = res(p);
+        Town t = townOf(r);
+        if (t == null) { pl.msg.send(p, "kasaba.kasabada-degil"); return false; }
+        if (!isStaff(r)) { pl.msg.send(p, "kasaba.yetki-yok"); return false; }
+        Location l = p.getLocation();
+        Claim c = claimAt(l);
+        if (c == null || !c.town.equals(t.key)) { pl.msg.send(p, "arazi.senin-degil"); return false; }
+        t.spawnX = l.getBlockX(); t.spawnY = l.getBlockY(); t.spawnZ = l.getBlockZ();
+        t.homeWorld = l.getWorld().getName();
+        dirty(t);
+        pl.msg.send(p, "spawn.ayarlandi", "x", String.valueOf(t.spawnX), "y", String.valueOf(t.spawnY), "z", String.valueOf(t.spawnZ));
+        return true;
+    }
+
+    /** Kasaba spawn noktasi (ayarlanmadiysa merkez chunk'in en yuksek blogu). */
+    Location spawnOf(Town t) {
+        World w = Bukkit.getWorld(t.homeWorld);
+        if (w == null) return null;
+        if (t.spawnX != null) return new Location(w, t.spawnX + 0.5, t.spawnY, t.spawnZ + 0.5);
+        int x = t.homeX * 16 + 8, z = t.homeZ * 16 + 8;
+        return new Location(w, x + 0.5, w.getHighestBlockYAt(x, z) + 1.0, z + 0.5);
     }
 
     boolean unclaim(Player p) {

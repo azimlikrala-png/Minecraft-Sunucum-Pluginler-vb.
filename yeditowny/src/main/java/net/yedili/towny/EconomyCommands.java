@@ -52,7 +52,7 @@ final class EconomyCommands implements CommandExecutor, TabCompleter {
                 pl.gui.openShop(p);
             }
             case "harita" -> {
-                String url = pl.getConfig().getString("harita.url", "");
+                String url = pl.mapUrl();
                 Component link = Component.text(url).color(NamedTextColor.AQUA).decorate(TextDecoration.UNDERLINED)
                         .clickEvent(ClickEvent.openUrl(url))
                         .hoverEvent(HoverEvent.showText(Messages.c(pl.msg.raw("harita.ipucu"))));

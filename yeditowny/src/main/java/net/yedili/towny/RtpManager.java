@@ -38,6 +38,32 @@ final class RtpManager implements Listener {
 
     RtpManager(YediliTowny pl) { this.pl = pl; }
 
+    // ------------------------------------------------------------------ onceden bulunmus guvenli yerler (havuz): /rtp aninda isinlar
+    private final java.util.ArrayDeque<Location> pool = new java.util.ArrayDeque<>();
+    private int inFlight = 0;
+
+    /** Arka planda guvenli yerleri hazirlar; boylece oyuncu beklemez. */
+    void startFiller() {
+        Bukkit.getScheduler().runTaskTimer(pl, () -> {
+            var cfg = pl.getConfig();
+            int target = cfg.getInt("rtp.havuz", 30);
+            World w = Bukkit.getWorld(cfg.getString("rtp.dunya", "earth"));
+            if (w == null || target <= 0) return;
+            pool.removeIf(l -> l.getWorld() == null || !l.getWorld().equals(w));
+            while (pool.size() + inFlight < target && inFlight < 3) {
+                inFlight++;
+                findSpot(w, 0, loc -> {
+                    inFlight--;
+                    if (loc != null && pool.size() < target) pool.add(loc);
+                });
+            }
+        }, 100L, 10L);
+    }
+
+    private Location poll() {
+        return pool.pollFirst();
+    }
+
     void start(Player p) {
         var cfg = pl.getConfig();
         World w = Bukkit.getWorld(cfg.getString("rtp.dunya", "earth"));
@@ -57,7 +83,9 @@ final class RtpManager implements Listener {
         final int timeoutRuns = Math.max(1, cfg.getInt("rtp.arama-zaman-asimi", 40)) * 4;   // gorev 5 tickte bir calisir: 4 calisma = 1 sn
         final Location[] spot = {null};
         final boolean[] searchDone = {false};
-        startSearch(w, loc -> { spot[0] = loc; searchDone[0] = true; });
+        Location pooled = poll();
+        if (pooled != null) { spot[0] = pooled; searchDone[0] = true; }
+        else startSearch(w, loc -> { spot[0] = loc; searchDone[0] = true; });
         pl.msg.send(p, "rtp.basliyor", "saniye", String.valueOf(total));
 
         final int[] left = {total};
@@ -235,18 +263,47 @@ final class RtpManager implements Listener {
         }));
     }
 
+    /** config: rtp.yasakli-bloklar (Material adlari). */
+    private Set<Material> bannedBlocks() {
+        Set<Material> out = new java.util.HashSet<>(BAD);
+        for (String n : pl.getConfig().getStringList("rtp.yasakli-bloklar")) {
+            Material m = Material.getMaterial(n.toUpperCase(java.util.Locale.ROOT));
+            if (m != null) out.add(m);
+        }
+        return out;
+    }
+
+    @EventHandler
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        if (p.hasPlayedBefore() || !pl.getConfig().getBoolean("spawn.ilk-giris-lobi", true)) return;
+        World w = Bukkit.getWorld(pl.getConfig().getString("spawn.dunya", "lobby"));
+        if (w == null) return;
+        Bukkit.getScheduler().runTask(pl, () -> { if (p.isOnline()) p.teleportAsync(w.getSpawnLocation().add(0.5, 0, 0.5)); });
+    }
+
     private boolean safeToLand(World w, int x, int z) {
         int y = w.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
         if (y <= w.getMinHeight() + 1) return false;
         Block ground = w.getBlockAt(x, y, z);
         Material gm = ground.getType();
-        if (!gm.isSolid() || BAD.contains(gm) || ground.isLiquid()) return false;
-        if (!w.getBlockAt(x, y + 1, z).isPassable() || !w.getBlockAt(x, y + 2, z).isPassable()) return false;
-        if (w.getBlockAt(x, y + 1, z).isLiquid()) return false;
+        Set<Material> banned = bannedBlocks();
+        if (!gm.isSolid() || banned.contains(gm) || ground.isLiquid()) return false;
+        Block feet = w.getBlockAt(x, y + 1, z), head = w.getBlockAt(x, y + 2, z);
+        if (!feet.isPassable() || !head.isPassable() || feet.isLiquid() || head.isLiquid()) return false;
+        if (banned.contains(feet.getType()) || banned.contains(head.getType())) return false;
+        // etrafta lav / su / ates var mi (1 blok yaricap, ayak seviyesi ve bir alti)
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            Material side = w.getBlockAt(x + dx, y + 1, z + dz).getType(), below = w.getBlockAt(x + dx, y, z + dz).getType();
+            if (banned.contains(side) || banned.contains(below)) return false;
+        }
         String biome = String.valueOf(w.getBiome(x, y, z)).toLowerCase();
         if (biome.contains("ocean") || biome.contains("river") && gm == Material.WATER) return false;
         // baskalarinin arazisine inme
-        if (pl.getConfig().getBoolean("rtp.claim-disinda", true) && pl.towns.claims.containsKey(new Model.ChunkKey(w.getName(), x >> 4, z >> 4))) return false;
+        if (pl.getConfig().getBoolean("rtp.claim-disinda", true)) {
+            int buf = pl.getConfig().getInt("rtp.claim-mesafe-chunk", 3);
+            if (pl.towns.nearestForeign(null, w.getName(), x >> 4, z >> 4) <= buf) return false;
+        }
         return true;
     }
 

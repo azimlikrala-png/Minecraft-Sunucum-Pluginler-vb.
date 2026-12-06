@@ -80,6 +80,7 @@ combat:
 spawn:
   dunya: lobby
   geri-sayim: 5
+  ilk-giris-lobi: true       # sunucuya ilk kez girenler lobby dunyasinda baslar
   hareket-iptal: true        # false yapilirsa sadece cikinca iptal olur, hareket etmek serbest
 
 # ---------------- RTP ----------------
@@ -93,7 +94,11 @@ rtp:
   arama-zaman-asimi: 40      # geri sayimdan sonra yer aranirken en fazla beklenecek saniye
   merkez-x: 0
   merkez-z: 0
-  claim-disinda: true        # baskalarinin kasaba arazisine inme
+  claim-disinda: true        # kasaba arazilerine ve yakinlarina inme
+  claim-mesafe-chunk: 3      # kasaba arazisine bu kadar chunk'tan yakin yerlere inme
+  havuz: 30                  # arka planda onceden bulunan guvenli yer sayisi (0 = kapali). /rtp bu sayede aninda isinlar
+  # Uzerine/yanina inilmeyecek bloklar (Material adlari). Su, lav, kaktus, ates vb. her zaman yasaktir; buraya ekleme yapabilirsin
+  yasakli-bloklar: [WATER, LAVA, CACTUS, MAGMA_BLOCK, FIRE, SOUL_FIRE, POWDER_SNOW, SWEET_BERRY_BUSH, WITHER_ROSE, CAMPFIRE, SOUL_CAMPFIRE, BUBBLE_COLUMN, KELP, SEAGRASS, TALL_SEAGRASS, ICE, BLUE_ICE, PACKED_ICE, COBWEB, TNT, POINTED_DRIPSTONE, CAULDRON, LAVA_CAULDRON, BEDROCK, END_PORTAL, NETHER_PORTAL]
 
 # ---------------- VERGI VE HARABE ----------------
 vergi:
@@ -203,7 +208,7 @@ sat:
 
 # ---------------- CANLI WEB HARITASI (Squaremap) ----------------
 harita:
-  url: "https://harita.yedilitowny.esteonai.com"
+  url: "http://yedilitowny.esteonai.com:25589"   # /harita komutunun verdigi link (Squaremap web-address ile ayni olmali)
   squaremap: true
   yenileme-saniye: 60
   katman-adi: "Kasabalar"

@@ -18,6 +18,22 @@ public final class YediliTowny extends JavaPlugin {
     WarManager wars;
     JobAndShopManager jobs;
     MapHookManager map;
+    static final String DEFAULT_MAP_URL = "http://yedilitowny.esteonai.com:25589";
+
+    /** Gecerli harita linki (bozuksa varsayilan). */
+    String mapUrl() {
+        String u = getConfig().getString("harita.url", "");
+        return validUrl(u) ? u.trim() : DEFAULT_MAP_URL;
+    }
+
+    static boolean validUrl(String u) {
+        if (u == null) return false;
+        try {
+            java.net.URI uri = java.net.URI.create(u.trim());
+            return uri.getHost() != null && uri.getScheme() != null && (uri.getScheme().equals("http") || uri.getScheme().equals("https"));
+        } catch (Exception e) { return false; }
+    }
+
     TownGUI gui;
     ShopManager shop;
     ShopGUI shopGui;
@@ -31,6 +47,13 @@ public final class YediliTowny extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         mergeConfigDefaults();
+        {   // bozuk / eski harita linkini duzelt
+            String cur = getConfig().getString("harita.url", "");
+            if (!validUrl(cur) || cur.contains("harita.yedilitowny.esteonai.com")) {
+                getConfig().set("harita.url", DEFAULT_MAP_URL);
+                saveConfig();
+            }
+        }
         msg = new Messages(this);
         db = new Database(this);
         if (!db.connect()) {
@@ -62,6 +85,7 @@ public final class YediliTowny extends JavaPlugin {
         getServer().getPluginManager().registerEvents(rtp, this);
         getServer().getPluginManager().registerEvents(combat, this);
         combat.start();
+        rtp.startFiller();
 
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
             try { new TownyPapi(this).register(); getLogger().info("PlaceholderAPI: %yeditowny_...% hazir."); }

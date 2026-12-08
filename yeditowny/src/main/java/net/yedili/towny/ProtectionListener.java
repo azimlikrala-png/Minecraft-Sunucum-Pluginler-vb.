@@ -113,6 +113,14 @@ final class ProtectionListener implements Listener {
         return !(pl.getConfig().getBoolean("savas.savasta-patlama", true) && pl.wars.inWar(t.key));
     }
 
+    /** Patlama blok kirabilir mi? Sadece savastaki veya harabe kasabalarin arazisinde. Vahsi dogada ve normal kasabalarda hayir. */
+    private boolean explosionMayBreak(Location l) {
+        Town t = pl.towns.townAt(l);
+        if (t == null) return false;
+        if (t.ruined) return pl.getConfig().getBoolean("patlama.harabe-kasaba", true);
+        return pl.getConfig().getBoolean("savas.savasta-patlama", true) && pl.wars.inWar(t.key);
+    }
+
     // ------------------------------------------------------------------ olaylar
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) { if (guard(e.getPlayer(), e.getBlock().getLocation(), Model.P_KIR)) e.setCancelled(true); }
@@ -189,14 +197,14 @@ final class ProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onExplode(EntityExplodeEvent e) {
-        if (!pl.getConfig().getBoolean("koruma.patlama-koru", true)) return;
-        e.blockList().removeIf(b -> explosionProtected(b.getLocation()));
+        if (!pl.getConfig().getBoolean("patlama.blok-hasari-engelle", true)) return;
+        e.blockList().removeIf(b -> !explosionMayBreak(b.getLocation()));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent e) {
-        if (!pl.getConfig().getBoolean("koruma.patlama-koru", true)) return;
-        e.blockList().removeIf(b -> explosionProtected(b.getLocation()));
+        if (!pl.getConfig().getBoolean("patlama.blok-hasari-engelle", true)) return;
+        e.blockList().removeIf(b -> !explosionMayBreak(b.getLocation()));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

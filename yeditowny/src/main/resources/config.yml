@@ -220,3 +220,12 @@ koruma:
   kullanim-engelle: true     # sandik, kapi, tus, kaldirac vb. kullanimi
   patlama-koru: true
   ates-koru: true
+
+# Patlamalar (TNT, creeper, kristal...) oyuncuya zarar verir ama blok kirmaz.
+# Istisna: savastaki kasabalarin ve harabe kasabalarin arazisi.
+patlama:
+  blok-hasari-engelle: true
+  harabe-kasaba: true
+
+magaza:
+  yasakli-esyalar: [TNT, TNT_MINECART, END_CRYSTAL, RESPAWN_ANCHOR]

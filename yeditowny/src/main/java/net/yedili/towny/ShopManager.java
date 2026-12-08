@@ -115,8 +115,11 @@ final class ShopManager {
                 + ", depolama " + byCat.get(Cat.DEPOLAMA).size() + ").");
     }
 
+    private static final java.util.Set<String> BANNED = java.util.Set.of("TNT", "TNT_MINECART", "END_CRYSTAL", "RESPAWN_ANCHOR");
+
     private void add(String id, ItemStack it, long price, Cat cat) {
         if (price <= 0 || byId.containsKey(id)) return;
+        if (BANNED.contains(id.toUpperCase(Locale.ROOT)) || pl.getConfig().getStringList("magaza.yasakli-esyalar").stream().anyMatch(x -> x.equalsIgnoreCase(id))) return;
         Entry e = new Entry(id, it, price, cat);
         byId.put(id, e);
         byCat.get(cat).add(e);

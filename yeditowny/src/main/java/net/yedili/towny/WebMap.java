@@ -61,15 +61,18 @@ final class WebMap {
     private final List<String> queueWorlds = new ArrayList<>();
     private final Set<Long> dirty = new HashSet<>();                     // seviye-0 karo anahtarlari (dunya|tx|ty)
     private final Map<Long, String> dirtyWorld = new HashMap<>();
-    private final AtomicBoolean busy = new AtomicBoolean(false);
+    private final java.util.concurrent.atomic.AtomicInteger inFlight = new java.util.concurrent.atomic.AtomicInteger();
+    private volatile String lastError = "-";
+    private volatile long startedAt, lastPyramid;
+    private volatile int saved;
     private final List<BukkitTask> tasks = new ArrayList<>();
     private volatile String status = "kapali";
-    private int total, done;
+    private volatile int total, done;
 
     WebMap(YediliTowny pl) { this.pl = pl; }
 
     boolean enabled() { return on; }
-    String status() { return status + (total > 0 ? " (" + done + "/" + total + ")" : ""); }
+    String status() { return status + (total > 0 ? " (" + done + "/" + total + ")" : "") + " | kaydedilen karo: " + saved + " | aktif: " + inFlight.get() + " | son hata: " + lastError; }
 
     void init() {
         if (!pl.getConfig().getBoolean("canli-harita.aktif", false)) {
@@ -272,8 +275,10 @@ final class WebMap {
                 added++;
             }
         }
+        if (total == 0 || done >= total) { total = 0; done = 0; saved = 0; startedAt = System.currentTimeMillis(); }
         total += added;
-        if (status.equals("bosta")) status = "ciziyor";
+        status = "ciziyor";
+        pl.getLogger().info("Harita: " + added + " karo siraya alindi (" + worldName + ").");
         return added;
     }
 
@@ -296,61 +301,97 @@ final class WebMap {
             }
         }
         total += seen.size();
-        if (!seen.isEmpty() && status.equals("bosta")) status = "ciziyor";
+        if (!seen.isEmpty() && !status.equals("ciziyor")) { status = "ciziyor"; total = 0; done = 0; total += seen.size(); startedAt = System.currentTimeMillis(); } else total += 0;
     }
 
-    /** Kuyruktan bir karo isler (ayni anda en fazla bir). */
+    /** Kuyruktan karolari isler (ayni anda en fazla "es-zamanli" tane). */
     private void pump() {
-        if (!on || busy.get()) return;
-        int[] job = queue.poll();
-        if (job == null) {
-            if (status.equals("ciziyor")) {
+        if (!on) return;
+        int max = Math.max(1, pl.getConfig().getInt("canli-harita.es-zamanli", 3));
+        while (inFlight.get() < max) {
+            int[] job = queue.poll();
+            if (job == null) break;
+            String wn = queueWorlds.get(job[0]);
+            World w = Bukkit.getWorld(wn);
+            if (w == null) { finished(); continue; }
+            inFlight.incrementAndGet();
+            try {
+                renderTile(w, job[1], job[2]);
+            } catch (Throwable t) {
+                lastError = "karo baslatilamadi: " + t;
+                pl.getLogger().warning("Harita " + lastError);
+                inFlight.decrementAndGet();
+                finished();
+            }
+        }
+        long now = System.currentTimeMillis();
+        if (queue.isEmpty() && inFlight.get() == 0) {
+            if (status.startsWith("ciziyor")) {
+                pl.getLogger().info("Harita: karolar bitti (" + saved + " kaydedildi). Yakinlastirma seviyeleri olusturuluyor...");
                 status = "piramit";
-                total = 0; done = 0;
                 buildPyramid();
             }
-            return;
+        } else if (now - lastPyramid > 120_000L && !dirty.isEmpty()) {
+            lastPyramid = now;
+            buildPyramid();
         }
-        String wn = queueWorlds.get(job[0]);
-        World w = Bukkit.getWorld(wn);
-        if (w == null) { done++; return; }
-        busy.set(true);
-        renderTile(w, job[1], job[2]);
+    }
+
+    private void finished() {
+        done++;
+        if (done % 50 == 0) {
+            pl.getLogger().info("Harita: " + done + "/" + total + " karo islendi, " + saved + " kaydedildi, bekleyen " + queue.size()
+                    + ((System.currentTimeMillis() - startedAt) > 0 ? " (" + ((System.currentTimeMillis() - startedAt) / 1000) + " sn)" : ""));
+        }
     }
 
     @SuppressWarnings("unchecked")
     private void renderTile(World w, int tx, int ty) {
         int cx0 = tx * 16, cz0 = ty * 16;
+        final String wn = w.getName();
+        final int minY = w.getMinHeight();
         CompletableFuture<ChunkSnapshot>[] fs = new CompletableFuture[256];
         for (int i = 0; i < 256; i++) {
             int cx = cx0 + (i & 15), cz = cz0 + (i >> 4);
             fs[i] = w.getChunkAtAsync(cx, cz, false).thenApply(ch -> ch == null ? null : ch.getChunkSnapshot(true, false, false))
                     .exceptionally(e -> null);
         }
-        CompletableFuture.allOf(fs).whenComplete((v, ex) -> {
-            ChunkSnapshot[] snaps = new ChunkSnapshot[256];
-            boolean any = false;
-            for (int i = 0; i < 256; i++) { snaps[i] = fs[i].getNow(null); if (snaps[i] != null) any = true; }
-            if (!any) { done++; busy.set(false); return; }
-            final int minY = w.getMinHeight();
-            final String wn = w.getName();
-            io.execute(() -> {
-                try {
-                    BufferedImage img = new BufferedImage(TILE, TILE, BufferedImage.TYPE_INT_ARGB);
-                    for (int i = 0; i < 256; i++) if (snaps[i] != null) paintChunk(img, snaps[i], (i & 15) * 16, (i >> 4) * 16, minY);
-                    saveTile(wn, 0, tx, ty, img);
-                    synchronized (dirty) {
-                        long key = ((long) tx << 32) ^ (ty & 0xffffffffL);
-                        dirty.add(key);
-                        dirtyWorld.put(key, wn);
-                    }
-                } catch (Throwable t) {
-                    pl.getLogger().warning("Karo cizilemedi " + tx + "," + ty + ": " + t);
-                } finally {
-                    done++;
-                    busy.set(false);
+        CompletableFuture.allOf(fs).orTimeout(60, java.util.concurrent.TimeUnit.SECONDS).whenComplete((v, ex) -> {
+            try {
+                ChunkSnapshot[] snaps = new ChunkSnapshot[256];
+                boolean any = false;
+                for (int i = 0; i < 256; i++) {
+                    snaps[i] = fs[i].isDone() ? fs[i].getNow(null) : null;
+                    if (snaps[i] != null) any = true;
                 }
-            });
+                if (ex != null) { lastError = "chunk yukleme zaman asimi (" + tx + "," + ty + ")"; }
+                if (!any) { inFlight.decrementAndGet(); finished(); return; }
+                io.execute(() -> {
+                    try {
+                        BufferedImage img = new BufferedImage(TILE, TILE, BufferedImage.TYPE_INT_ARGB);
+                        for (int i = 0; i < 256; i++) if (snaps[i] != null) paintChunk(img, snaps[i], (i & 15) * 16, (i >> 4) * 16, minY);
+                        if (saveTile(wn, 0, tx, ty, img)) {
+                            saved++;
+                            synchronized (dirty) {
+                                long key = ((long) tx << 32) ^ (ty & 0xffffffffL);
+                                dirty.add(key);
+                                dirtyWorld.put(key, wn);
+                            }
+                        }
+                    } catch (Throwable t) {
+                        lastError = "karo cizilemedi " + tx + "," + ty + ": " + t;
+                        pl.getLogger().warning("Harita " + lastError);
+                    } finally {
+                        inFlight.decrementAndGet();
+                        finished();
+                    }
+                });
+            } catch (Throwable t) {
+                lastError = "karo hatasi " + tx + "," + ty + ": " + t;
+                pl.getLogger().warning("Harita " + lastError);
+                inFlight.decrementAndGet();
+                finished();
+            }
         });
     }
 
@@ -402,14 +443,14 @@ final class WebMap {
         }
     }
 
-    private void saveTile(String world, int z, int x, int y, BufferedImage img) throws Exception {
+    private boolean saveTile(String world, int z, int x, int y, BufferedImage img) throws Exception {
         boolean empty = true;
         outer:
         for (int i = 0; i < TILE; i += 2) for (int j = 0; j < TILE; j += 2) if ((img.getRGB(i, j) >>> 24) != 0) { empty = false; break outer; }
-        if (empty) return;
+        if (empty) return false;
         ByteArrayOutputStream bo = new ByteArrayOutputStream(32768);
         ImageIO.write(img, "png", bo);
-        if (ds == null) return;
+        if (ds == null) return false;
         try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement(
                 "INSERT INTO tiles(world,z,x,y,png,updated) VALUES(?,?,?,?,?,?) ON CONFLICT (world,z,x,y) DO UPDATE SET png=EXCLUDED.png, updated=EXCLUDED.updated")) {
             ps.setString(1, world);
@@ -420,6 +461,7 @@ final class WebMap {
             ps.setLong(6, System.currentTimeMillis());
             ps.executeUpdate();
         }
+        return true;
     }
 
     // ------------------------------------------------------------------ yakinlastirma piramidi (seviye 1..4)
@@ -451,7 +493,7 @@ final class WebMap {
             } catch (Throwable t) {
                 pl.getLogger().warning("Harita piramidi hatasi: " + t);
             } finally {
-                status = "bosta";
+                if (status.equals("piramit")) { status = "bosta"; pl.getLogger().info("Harita: yakinlastirma seviyeleri hazir."); }
             }
         });
     }

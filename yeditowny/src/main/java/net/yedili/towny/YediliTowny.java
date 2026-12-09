@@ -18,10 +18,13 @@ public final class YediliTowny extends JavaPlugin {
     WarManager wars;
     JobAndShopManager jobs;
     MapHookManager map;
+    WebMap webMap;
     static final String DEFAULT_MAP_URL = "http://yedilitowny.esteonai.com:25589";
 
     /** Gecerli harita linki (bozuksa varsayilan). */
     String mapUrl() {
+        String site = getConfig().getString("canli-harita.site-url", "");
+        if (validUrl(site)) return site.trim();
         String u = getConfig().getString("harita.url", "");
         return validUrl(u) ? u.trim() : DEFAULT_MAP_URL;
     }
@@ -76,6 +79,8 @@ public final class YediliTowny extends JavaPlugin {
         towns.load();
         wars.load();
         map.init();
+        webMap = new WebMap(this);
+        webMap.init();
 
         getServer().getPluginManager().registerEvents(jobs, this);
         getServer().getPluginManager().registerEvents(gui, this);
@@ -155,6 +160,7 @@ public final class YediliTowny extends JavaPlugin {
     public void onDisable() {
         if (towns != null) towns.flush();
         if (map != null) map.shutdown();
+        if (webMap != null) webMap.shutdown();
         if (db != null) db.close(true);
     }
 }

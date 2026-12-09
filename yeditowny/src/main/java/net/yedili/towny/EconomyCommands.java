@@ -52,6 +52,16 @@ final class EconomyCommands implements CommandExecutor, TabCompleter {
                 pl.gui.openShop(p);
             }
             case "harita" -> {
+                if (a.length >= 1 && s.hasPermission("yeditilowny.admin") && pl.webMap != null) {
+                    if (!pl.webMap.enabled()) { s.sendMessage("§cCanli harita kapali (config: canli-harita.aktif / jdbc-url)."); break; }
+                    if (a[0].equalsIgnoreCase("render")) {
+                        String w = a.length >= 2 ? a[1] : "earth";
+                        int r = a.length >= 3 ? Math.max(256, (int) Math.min(100000, EconomyManager.parseAmount(a[2]))) : pl.getConfig().getInt("canli-harita.yaricap", 10000);
+                        int n = pl.webMap.enqueueAll(w, r);
+                        s.sendMessage(n < 0 ? "§cDunya bulunamadi: " + w : "§a" + n + " karo siraya alindi (" + w + "). Durum: /harita durum");
+                    } else s.sendMessage("§7Harita durumu: §f" + pl.webMap.status());
+                    break;
+                }
                 String url = pl.mapUrl();
                 Component link = Component.text(url).color(NamedTextColor.AQUA).decorate(TextDecoration.UNDERLINED)
                         .clickEvent(ClickEvent.openUrl(url))

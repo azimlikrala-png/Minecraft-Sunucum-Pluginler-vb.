@@ -229,3 +229,17 @@ patlama:
 
 magaza:
   yasakli-esyalar: [TNT, TNT_MINECART, END_CRYSTAL, RESPAWN_ANCHOR]
+
+# Kendi canli haritamiz (Vercel sitesi + Neon). Karolari ve oyuncu/kasaba verisini Neon'a yazar.
+canli-harita:
+  aktif: false
+  site-url: ""                 # /harita komutunun verdigi site linki (ornek: https://yedili-harita.vercel.app)
+  jdbc-url: ""                 # jdbc:postgresql://HOST/neondb?sslmode=require
+  kullanici: ""
+  sifre: ""
+  yaricap: 10000               # /harita render icin varsayilan yaricap (blok)
+  oyuncu-aralik-saniye: 3
+  kasaba-aralik-saniye: 30
+  yenileme-dakika: 5           # oyuncularin cevresindeki karolar bu sikligla yeniden cizilir
+  dunyalar:                    # dunya adi: sekme etiketi
+    earth: "Dünya"

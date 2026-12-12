@@ -1,0 +1,17 @@
+name: YediliPlugin
+main: net.yedili.plugin.YediliPlugin
+version: 1.0.0
+api-version: '26.1'
+authors: [YediliNETWORK]
+description: Op'lara ozel komut engelleme - engellenen komutlar normal oyuncuya bilinmeyen komut olur
+commands:
+  komutengelle:
+    description: Bir komutu op olmayan oyunculara kapat (bilinmeyen komut gibi gorunur)
+    usage: /komutengelle <komut>
+  komutengelleme:
+    description: Engellenen bir komutu tekrar ac
+    usage: /komutengelleme <komut>
+permissions:
+  yediliplugin.gorunur:
+    description: Engellenen komutlari yardim listesinde gorur
+    default: op

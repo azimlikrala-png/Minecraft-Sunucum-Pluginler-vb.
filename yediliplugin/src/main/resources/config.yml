@@ -1,0 +1,17 @@
+# YediliPlugin ayarlari. Degistirdikten sonra sunucuyu yeniden baslat.
+# Engellenen komutlar plugins/YediliPlugin/engellenen.yml dosyasinda tutulur.
+
+# Engelli komutu yazan op olmayan oyuncuya gonderilen mesaj (vanilla "bilinmeyen komut" gibi).
+mesaj:
+  bilinmeyen: "&cUnknown command. Type \"/help\" for help."
+  on-ek: "&8[&dYediliPlugin&8] &7"
+  engellendi: "&a/{komut} &7artık op olmayan oyuncular için engellendi."
+  zaten-engelli: "&e/{komut} &7zaten engelli."
+  engel-kaldirildi: "&a/{komut} &7artık herkes tarafından kullanılabilir."
+  engelli-degil: "&e/{komut} &7zaten engelli değil."
+  bulunamadi-uyari: "&7(Uyarı: şu an böyle bir komut kayıtlı değil, yine de listeye eklendi.)"
+  kendini-engelleme: "&cBu komut engellenemez."
+  liste: "&7Engelli komutlar: &f{liste}"
+  liste-bos: "&7Şu an engelli komut yok."
+  kullanim-engelle: "&7Kullanım: &f/komutengelle <komut>"
+  kullanim-engelleme: "&7Kullanım: &f/komutengelleme <komut>"

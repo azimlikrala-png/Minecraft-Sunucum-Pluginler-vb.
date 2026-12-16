@@ -320,6 +320,13 @@ final class TownGUI implements Listener {
     }
 
     @EventHandler
+    public void onOpenSound(org.bukkit.event.inventory.InventoryOpenEvent oe) {
+        if (!(oe.getInventory().getHolder() instanceof Holder) || !(oe.getPlayer() instanceof Player pp)) return;
+        pp.playSound(pp.getLocation(), org.bukkit.Sound.BLOCK_ENDER_CHEST_OPEN, 0.4f, 1.5f);
+        pp.playSound(pp.getLocation(), org.bukkit.Sound.ITEM_BOOK_PAGE_TURN, 0.7f, 1f);
+    }
+
+    @EventHandler
     public void onClick(InventoryClickEvent e) {
         if (!(e.getInventory().getHolder() instanceof Holder h)) return;
         e.setCancelled(true);
@@ -328,6 +335,7 @@ final class TownGUI implements Listener {
         int s = e.getRawSlot();
         if (s < 0 || s >= 54 || h.ids[s] == null) return;
         String id = h.ids[s];
+        p.playSound(p.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, id.equals("back") ? 0.8f : 1.2f);
         switch (h.type) {
             case MAIN, NOTOWN -> main(p, id);
             case PERMS -> permsClick(p, id);

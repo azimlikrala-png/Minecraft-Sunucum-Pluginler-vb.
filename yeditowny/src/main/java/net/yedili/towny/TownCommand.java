@@ -48,7 +48,9 @@ final class TownCommand implements CommandExecutor, TabCompleter {
                 if (!tm.isMayor(t, p.getUniqueId())) { pl.msg.send(p, "kasaba.sadece-baskan"); break; }
                 if (a.length < 2 || !norm(a[1]).equals("onayla")) { pl.msg.send(p, "kasaba.sil-onay"); break; }
                 String name = t.name;
+                UUID mayorId = t.mayor;
                 tm.deleteTown(t);
+                tm.setStat("founded:" + mayorId, Math.max(0, tm.stat("founded:" + mayorId, 0) - 1));
                 tm.broadcast("kasaba.silindi", "kasaba", name);
             }
             case "isim", "rename" -> { if (a.length < 2) pl.msg.send(p, "kullanim.isim"); else tm.rename(p, a[1]); }
@@ -76,6 +78,7 @@ final class TownCommand implements CommandExecutor, TabCompleter {
             case "setspawn", "spawnayarla", "sethome" -> tm.setSpawn(p);
             case "izinler", "izin", "perms" -> pl.gui.openPerms(p);
             case "savaskabul", "savaskabulet" -> pl.wars.accept(p);
+            case "savasisinlan" -> pl.wars.frontTeleport(p);
             case "savasred", "savasreddet" -> pl.wars.decline(p);
             case "settax", "vergi" -> {
                 long v = a.length < 2 ? -1 : EconomyManager.parseAmount(a[1]);

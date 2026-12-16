@@ -358,6 +358,15 @@ final class TownManager {
     boolean createTown(Player p, String name) {
         Resident r = res(p);
         if (r.town != null) { pl.msg.send(p, "kasaba.zaten-kasabada"); return false; }
+        int maxKur = pl.getConfig().getInt("kasaba.max-kurma", 1);
+        if (maxKur > 0 && !p.hasPermission("yeditilowny.bypass")) {
+            long owned = 0;
+            for (Town ot : towns.values()) if (ot.mayor.equals(p.getUniqueId())) owned++;
+            if (Math.max(owned, stat("founded:" + p.getUniqueId(), 0)) >= maxKur) {
+                pl.msg.send(p, "kasaba.kurma-limiti", "limit", String.valueOf(maxKur));
+                return false;
+            }
+        }
         int min = pl.getConfig().getInt("kasaba.min-isim", 3), max = pl.getConfig().getInt("kasaba.max-isim", 20);
         if (!name.matches("[\\p{L}0-9_]{" + min + "," + max + "}")) {
             pl.msg.send(p, "kasaba.gecersiz-isim", "min", String.valueOf(min), "max", String.valueOf(max));
@@ -386,6 +395,7 @@ final class TownManager {
         t.homeZ = cz;
         t.members.add(r.id);
         towns.put(k, t);
+        setStat("founded:" + p.getUniqueId(), stat("founded:" + p.getUniqueId(), 0) + 1);
         r.town = k;
         r.rank = Rank.BASKAN;
         Claim c = new Claim(new ChunkKey(t.homeWorld, cx, cz), k);

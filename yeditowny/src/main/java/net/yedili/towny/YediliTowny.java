@@ -16,6 +16,7 @@ public final class YediliTowny extends JavaPlugin {
     TownManager towns;
     EconomyManager eco;
     WarManager wars;
+    FlyManager fly;
     JobAndShopManager jobs;
     MapHookManager map;
     WebMap webMap;
@@ -112,7 +113,11 @@ public final class YediliTowny extends JavaPlugin {
         var sch = getServer().getScheduler();
         sch.runTaskTimer(this, () -> towns.flush(), 200L, 200L);
         sch.runTaskTimer(this, () -> towns.dailyCheck(), 1200L, 1200L);
-        sch.runTaskTimer(this, () -> wars.tick(), 400L, 400L);
+        sch.runTaskTimer(this, () -> wars.tick(), 20L, 20L);
+        fly = new FlyManager(this);
+        getServer().getPluginManager().registerEvents(fly, this);
+        bind("fly", fly, null);
+        sch.runTaskTimer(this, () -> fly.tick(), 10L, 10L);
         sch.runTaskTimer(this, () -> {
             mapCounter += 5;
             boolean force = mapCounter >= Math.max(10, getConfig().getInt("harita.yenileme-saniye", 60));

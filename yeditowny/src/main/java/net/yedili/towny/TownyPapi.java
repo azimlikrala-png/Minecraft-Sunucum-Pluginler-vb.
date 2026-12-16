@@ -44,6 +44,47 @@ final class TownyPapi extends PlaceholderExpansion {
                 case "kasaba_banka_ham": return t == null ? "0" : String.valueOf(t.bank);
                 case "kasaba_borc": return t == null ? "0" : pl.eco.fmt(t.debt);
                 case "kasaba_uye": return t == null ? "0" : String.valueOf(t.members.size());
+                case "kasaba_aktif": return t == null ? "0" : String.valueOf(pl.towns.online(t).size());
+                case "kasaba_cevrimdisi": return t == null ? "0" : String.valueOf(t.members.size() - pl.towns.online(t).size());
+                case "kasaba_aktif_uye": return t == null ? "0" : pl.towns.online(t).size() + "/" + t.members.size();
+                case "savas_kazanilan": return t == null ? "0" : String.valueOf(pl.towns.stat("win:" + t.key, 0));
+                case "savas_kaybedilen": return t == null ? "0" : String.valueOf(pl.towns.stat("loss:" + t.key, 0));
+                case "savas_toplam": return t == null ? "0" : String.valueOf(pl.towns.stat("win:" + t.key, 0) + pl.towns.stat("loss:" + t.key, 0));
+                case "savas_kazandigim": return String.valueOf(pl.towns.stat("pwin:" + p.getUniqueId(), 0));
+                case "savas_oldurme": return String.valueOf(pl.towns.stat("pk:" + p.getUniqueId(), 0));
+                case "savas_kalan": {
+                    Model.War w = t == null ? null : pl.wars.warOf(t.key);
+                    return w == null ? "-" : WarManager.fmtTime(w.end - System.currentTimeMillis());
+                }
+                case "savas_rakip": {
+                    Model.War w = t == null ? null : pl.wars.warOf(t.key);
+                    if (w == null) return "-";
+                    Town o = pl.towns.towns.get(w.attacker.equals(t.key) ? w.defender : w.attacker);
+                    return o == null ? "-" : o.name;
+                }
+                case "savas_skor": {
+                    Model.War w = t == null ? null : pl.wars.warOf(t.key);
+                    if (w == null) return "-";
+                    return w.attacker.equals(t.key) ? w.atkKills + "-" + w.defKills : w.defKills + "-" + w.atkKills;
+                }
+                case "ulus_kasaba": {
+                    Nation n = pl.towns.nationOf(t);
+                    return n == null ? "0" : String.valueOf(n.towns.size());
+                }
+                case "ulus_uye": {
+                    Nation n = pl.towns.nationOf(t);
+                    if (n == null) return "0";
+                    int c = 0;
+                    for (String tk : n.towns) { Town x = pl.towns.towns.get(tk); if (x != null) c += x.members.size(); }
+                    return String.valueOf(c);
+                }
+                case "ulus_aktif": {
+                    Nation n = pl.towns.nationOf(t);
+                    if (n == null) return "0";
+                    int c = 0;
+                    for (String tk : n.towns) { Town x = pl.towns.towns.get(tk); if (x != null) c += pl.towns.online(x).size(); }
+                    return String.valueOf(c);
+                }
                 case "kasaba_arazi": return t == null ? "0" : String.valueOf(pl.towns.countClaims(t.key));
                 case "kasaba_limit": return t == null ? "0" : pl.towns.limitText(t);
                 case "kasaba_seviye": return t == null ? yok : pl.towns.levelName(t);

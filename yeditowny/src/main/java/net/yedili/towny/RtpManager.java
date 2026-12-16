@@ -145,6 +145,13 @@ final class RtpManager implements Listener {
                 pl.getConfig().getLong("kasaba.isinlanma-bekleme-saniye", 30), lastHome);
     }
 
+    private final Map<UUID, Long> lastWar = new HashMap<>();
+
+    /** Savas cephesine isinlanma (geri sayim, hareket edersen iptal). */
+    void warTeleport(Player p, Location dest) {
+        timedTeleport(p, dest, "savas.isinlan-basliyor", "savas.isinlandi", Math.max(1, pl.getConfig().getInt("savas.isinlanma-saniye", 5)), 0, lastWar);
+    }
+
     /** /spawn: lobby dunyasina isinlanma. */
     void lobbyTeleport(Player p, Location dest) {
         timedTeleport(p, dest, "lobi.basliyor", "lobi.isinlandi", Math.max(1, pl.getConfig().getInt("spawn.geri-sayim", 5)), 0, lastLobby);

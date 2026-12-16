@@ -198,6 +198,13 @@ final class ShopGUI implements Listener {
     }
 
     @EventHandler
+    public void onOpenSound(org.bukkit.event.inventory.InventoryOpenEvent oe) {
+        if (!(oe.getInventory().getHolder() instanceof Holder) || !(oe.getPlayer() instanceof Player pp)) return;
+        pp.playSound(pp.getLocation(), org.bukkit.Sound.BLOCK_ENDER_CHEST_OPEN, 0.4f, 1.5f);
+        pp.playSound(pp.getLocation(), org.bukkit.Sound.ITEM_BOOK_PAGE_TURN, 0.7f, 1f);
+    }
+
+    @EventHandler
     public void onClick(InventoryClickEvent ev) {
         if (!(ev.getInventory().getHolder() instanceof Holder h)) return;
         ev.setCancelled(true);
@@ -207,6 +214,7 @@ final class ShopGUI implements Listener {
         if (s < 0 || s >= 54 || h.ids[s] == null) return;
         String id = h.ids[s];
         if (id.equals("x")) return;
+        p.playSound(p.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, id.equals("back") || id.equals("main") || id.equals("close") ? 0.8f : 1.2f);
         Bukkit.getScheduler().runTask(pl, () -> handle(p, h, id));
     }
 

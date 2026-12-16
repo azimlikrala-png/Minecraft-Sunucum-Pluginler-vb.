@@ -40,6 +40,9 @@ commands:
     aliases: [lobby, lobi, hub]
   harita:
     description: Canli web haritasi linki
+  fly:
+    description: Kasaba sinirlarinda ucus
+    aliases: [uc]
   yeditilowny:
     description: Yonetim komutlari
     aliases: [ytowny]
@@ -49,4 +52,10 @@ permissions:
     default: op
   yeditilowny.bypass:
     description: Koruma bypass
+    default: op
+  yeditilowny.fly:
+    description: Kasabasi olmadan da kendi kasabasinda ucabilir (uye)
+    default: op
+  yeditilowny.fly.her-yerde:
+    description: Sinirsiz ucus
     default: op

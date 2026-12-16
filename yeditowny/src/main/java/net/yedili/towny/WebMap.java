@@ -72,7 +72,7 @@ final class WebMap {
     WebMap(YediliTowny pl) { this.pl = pl; }
 
     boolean enabled() { return on; }
-    String status() { return status + (total > 0 ? " (" + done + "/" + total + ")" : "") + " | kaydedilen karo: " + saved + " | aktif: " + inFlight.get() + " | son hata: " + lastError; }
+    String status() { return status + (total > 0 ? " (" + done + "/" + total + ")" : "") + " | kaydedilen karo: " + saved + " | aktif: " + inFlight.get() + " | chunksiz karo: " + cNoChunk + " | bos karo: " + cBlank + " | chunk hatasi: " + cSnapErr + " (" + firstSnapErr + ") | son hata: " + lastError; }
 
     void init() {
         if (!pl.getConfig().getBoolean("canli-harita.aktif", false)) {
@@ -346,15 +346,36 @@ final class WebMap {
     }
 
     @SuppressWarnings("unchecked")
-    private void renderTile(World w, int tx, int ty) {
+    private void renderTile(World w, int tx, int ty) { renderTile(w, tx, ty, null); }
+
+    private final java.util.concurrent.atomic.AtomicInteger cNoChunk = new java.util.concurrent.atomic.AtomicInteger(),
+            cBlank = new java.util.concurrent.atomic.AtomicInteger(), cSnapErr = new java.util.concurrent.atomic.AtomicInteger();
+    private volatile String firstSnapErr = "-";
+
+    /** /harita test: bulundugun karoyu cizer ve sonucu bildirir. */
+    void testTile(org.bukkit.entity.Player p) {
+        World w = p.getWorld();
+        int tx = Math.floorDiv(p.getLocation().getBlockX(), TILE), ty = Math.floorDiv(p.getLocation().getBlockZ(), TILE);
+        if (!on) { p.sendMessage("§cCanli harita kapali (config: canli-harita.aktif)."); return; }
+        p.sendMessage("§7Test karosu cizilecek: " + w.getName() + " " + tx + "," + ty + " ...");
+        inFlight.incrementAndGet();
+        renderTile(w, tx, ty, msg -> Bukkit.getScheduler().runTask(pl, () -> p.sendMessage("§e[Harita testi] §f" + msg)));
+    }
+
+    private void renderTile(World w, int tx, int ty, java.util.function.Consumer<String> report) {
         int cx0 = tx * 16, cz0 = ty * 16;
         final String wn = w.getName();
         final int minY = w.getMinHeight();
         CompletableFuture<ChunkSnapshot>[] fs = new CompletableFuture[256];
         for (int i = 0; i < 256; i++) {
             int cx = cx0 + (i & 15), cz = cz0 + (i >> 4);
-            fs[i] = w.getChunkAtAsync(cx, cz, false).thenApply(ch -> ch == null ? null : ch.getChunkSnapshot(true, false, false))
-                    .exceptionally(e -> null);
+            fs[i] = w.getChunkAtAsync(cx, cz, false).thenApplyAsync(ch -> ch == null ? null : ch.getChunkSnapshot(true, false, false),
+                            r -> Bukkit.getScheduler().runTask(pl, r))
+                    .exceptionally(e -> {
+                        cSnapErr.incrementAndGet();
+                        if (firstSnapErr.equals("-")) { firstSnapErr = String.valueOf(e); pl.getLogger().warning("Harita: chunk okunamadi: " + e); }
+                        return null;
+                    });
         }
         CompletableFuture.allOf(fs).orTimeout(60, java.util.concurrent.TimeUnit.SECONDS).whenComplete((v, ex) -> {
             try {
@@ -365,12 +386,25 @@ final class WebMap {
                     if (snaps[i] != null) any = true;
                 }
                 if (ex != null) { lastError = "chunk yukleme zaman asimi (" + tx + "," + ty + ")"; }
-                if (!any) { inFlight.decrementAndGet(); finished(); return; }
+                if (!any) {
+                    cNoChunk.incrementAndGet();
+                    if (report != null) report.accept("Bu karoda yuklenebilen/uretilmis chunk yok (chunk dosyalari bulunamadi). Hata: " + firstSnapErr);
+                    inFlight.decrementAndGet(); finished(); return;
+                }
                 io.execute(() -> {
                     try {
                         BufferedImage img = new BufferedImage(TILE, TILE, BufferedImage.TYPE_INT_ARGB);
                         for (int i = 0; i < 256; i++) if (snaps[i] != null) paintChunk(img, snaps[i], (i & 15) * 16, (i >> 4) * 16, minY);
-                        if (saveTile(wn, 0, tx, ty, img)) {
+                        int px = 0;
+                        for (int i = 0; i < TILE; i += 4) for (int j = 0; j < TILE; j += 4) if ((img.getRGB(i, j) >>> 24) != 0) px++;
+                        boolean ok = saveTile(wn, 0, tx, ty, img);
+                        if (report != null) {
+                            int chunks = 0; for (ChunkSnapshot sn : snaps) if (sn != null) chunks++;
+                            report.accept("chunk: " + chunks + "/256, dolu piksel (ornek): " + px + "/4096, veritabanina yazildi: " + ok
+                                    + (ok ? "" : " (karo bos ya da DB kapali)") + " | son hata: " + lastError);
+                        }
+                        if (!ok) cBlank.incrementAndGet();
+                        if (ok) {
                             saved++;
                             synchronized (dirty) {
                                 long key = ((long) tx << 32) ^ (ty & 0xffffffffL);

@@ -39,6 +39,8 @@ altin:
 
 # ---------------- KASABA ----------------
 kasaba:
+  max-kurma: 1                # bir oyuncu hayatinda en fazla kac kasaba kurabilir (0 = sinirsiz)
+  fly-aktif: true            # /fly: baskan kendi kasaba sinirlarinda ucabilir
   kurma-maliyeti: 500        # oyuncunun bakiyesinden
   ulus-kurma-maliyeti: 2000  # kasaba bankasindan
   min-isim: 3
@@ -109,7 +111,12 @@ vergi:
 
 # ---------------- SAVAS ----------------
 savas:
-  sure-dakika: 60            # savas bu sure sonra otomatik biter
+  sure-dakika: 30            # savas bu sure sonra otomatik biter (karsi taraf yikilirsa hemen biter)
+  isinlanma-mesafe: 40       # savas baslayinca cepheye isinlanma: rakip merkezinden kac blok uzaga
+  isinlanma-saniye: 5        # isinlanma geri sayimi (hareket edersen iptal)
+  uyari-saniyeler: [300, 60] # bu kalan surelerde uyari ver
+  ses: true                  # savas sesleri
+  bar: true                  # ustte kirmizi savas cubugu
   bekleme-dakika: 30         # savas bitince ayni kasabanin yeniden savas ilan edebilmesi icin bekleme
   kabul-suresi-saniye: 120   # savas teklifine cevap suresi. Kabul edilmezse savas baslamaz
   serbest-mesafe-chunk: 4    # iki kasabanin arazileri arasinda bu kadar chunk'tan az varsa savas KABUL GEREKTIRMEZ (biri digerini sikistirmis)

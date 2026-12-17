@@ -127,7 +127,8 @@ final class AfkManager implements CommandExecutor, TabCompleter, Listener {
                 zones.remove(z.name.toLowerCase(Locale.ROOT));
                 pl.db.update("DELETE FROM afk_zones WHERE name=?", z.name);
                 sel.remove(p.getUniqueId());
-                st.values().removeIf(x -> z.name.equals(x.zone));
+                final String zn = z.name;
+                st.values().removeIf(x -> zn.equals(x.zone));
                 say(p, "&dAFK bölgesi kaldırıldı: &f" + z.name + " &7(yeniden seçmen gerekir)");
                 p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1f, 1f);
             }

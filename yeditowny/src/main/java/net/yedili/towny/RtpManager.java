@@ -146,6 +146,12 @@ final class RtpManager implements Listener {
     }
 
     private final Map<UUID, Long> lastWar = new HashMap<>();
+    private final Map<UUID, Long> lastTpa = new HashMap<>();
+
+    /** /tpa ve /tpahere: efektli geri sayim, hareket edersen iptal. */
+    void tpaTeleport(Player p, Location dest) {
+        timedTeleport(p, dest, "tpa.basliyor", "tpa.isinlandi", Math.max(1, pl.getConfig().getInt("tpa.bekleme-saniye", 5)), 0, lastTpa);
+    }
 
     /** Savas cephesine isinlanma (geri sayim, hareket edersen iptal). */
     void warTeleport(Player p, Location dest) {

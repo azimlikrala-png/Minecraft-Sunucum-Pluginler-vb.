@@ -17,6 +17,10 @@ public final class YediliTowny extends JavaPlugin {
     EconomyManager eco;
     WarManager wars;
     FlyManager fly;
+    Ayarlar settings;
+    TpaManager tpa;
+    AfkManager afk;
+    ChatPrompt prompt;
     JobAndShopManager jobs;
     MapHookManager map;
     WebMap webMap;
@@ -118,6 +122,21 @@ public final class YediliTowny extends JavaPlugin {
         getServer().getPluginManager().registerEvents(fly, this);
         bind("fly", fly, null);
         sch.runTaskTimer(this, () -> fly.tick(), 10L, 10L);
+        prompt = new ChatPrompt(this);
+        settings = new Ayarlar(this);
+        tpa = new TpaManager(this);
+        afk = new AfkManager(this);
+        var pm = getServer().getPluginManager();
+        pm.registerEvents(prompt, this);
+        pm.registerEvents(settings, this);
+        pm.registerEvents(tpa, this);
+        pm.registerEvents(afk, this);
+        bind("ayarlar", settings, null);
+        for (String c : new String[]{"tpa", "tpahere", "tpaccept", "tpahereaccept", "tpadeny", "tpaheredeny"}) bind(c, tpa, tpa);
+        bind("afk", afk, afk);
+        sch.runTaskTimer(this, () -> afk.tick(), 20L, 20L);
+        sch.runTaskTimer(this, () -> settings.tick(), 100L, 100L);
+        sch.runTaskTimer(this, () -> tpa.purge(), 600L, 600L);
         sch.runTaskTimer(this, () -> {
             mapCounter += 5;
             boolean force = mapCounter >= Math.max(10, getConfig().getInt("harita.yenileme-saniye", 60));

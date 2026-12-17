@@ -149,20 +149,30 @@ final class TownGUI implements Listener {
         p.openInventory(h.inv);
     }
 
+    private static final long[] BANK_AMTS = {10, 50, 100, 500, 1000, 5000, 10000};
+
     void openBank(Player p) {
         Town t = pl.towns.townOf(p);
         if (t == null) { pl.msg.send(p, "kasaba.kasabada-degil"); return; }
-        Holder h = create(Type.BANK, 27, "gui.baslik.banka");
+        Holder h = create(Type.BANK, 36, "gui.baslik.banka");
         background(h);
-        long[] amts = {100, 1000, 10000};
-        for (int i = 0; i < 3; i++) {
-            btn(h, 10 + i, Material.LIME_DYE, "deposit", "miktar", pl.eco.fmt(amts[i]));
-            h.ids[10 + i] = "d:" + amts[i];
-            btn(h, 14 + i, Material.RED_DYE, "withdraw", "miktar", pl.eco.fmt(amts[i]));
-            h.ids[14 + i] = "w:" + amts[i];
+        for (int i = 0; i < BANK_AMTS.length; i++) {
+            btn(h, 10 + i, Material.LIME_DYE, "deposit", "miktar", pl.eco.fmt(BANK_AMTS[i]));
+            h.ids[10 + i] = "d:" + BANK_AMTS[i];
+            btn(h, 19 + i, Material.RED_DYE, "withdraw", "miktar", pl.eco.fmt(BANK_AMTS[i]));
+            h.ids[19 + i] = "w:" + BANK_AMTS[i];
         }
-        btn(h, 22, Material.GOLD_BLOCK, "bankinfo", "banka", pl.eco.fmt(t.bank), "borc", pl.eco.fmt(t.debt), "vergi", pl.eco.fmt(t.tax));
-        btn(h, 18, Material.ARROW, "back");
+        long bal = pl.eco.bal(p.getUniqueId());
+        h.inv.setItem(29, item(Material.OAK_SIGN, "&a&lİstediğin kadar YATIR", List.of("&7Tıkla, sohbete miktarı yaz.", "&8Örnek: 68, 1.5k, 2m")));
+        h.ids[29] = "dcustom";
+        h.inv.setItem(30, item(Material.HOPPER, "&a&lHepsini yatır", List.of("&7Cüzdanındaki tüm parayı yatırır.", "&7Cüzdan: &e" + pl.eco.fmt(bal))));
+        h.ids[30] = "dall";
+        btn(h, 31, Material.GOLD_BLOCK, "bankinfo", "banka", pl.eco.fmt(t.bank), "borc", pl.eco.fmt(t.debt), "vergi", pl.eco.fmt(t.tax));
+        h.inv.setItem(32, item(Material.DISPENSER, "&c&lHepsini çek", List.of("&7Bankadaki tüm parayı çeker.", "&7Banka: &e" + pl.eco.fmt(t.bank))));
+        h.ids[32] = "wall";
+        h.inv.setItem(33, item(Material.SPRUCE_SIGN, "&c&lİstediğin kadar ÇEK", List.of("&7Tıkla, sohbete miktarı yaz.", "&8Örnek: 68, 1.5k, 2m")));
+        h.ids[33] = "wcustom";
+        btn(h, 27, Material.ARROW, "back");
         p.openInventory(h.inv);
     }
 
@@ -353,6 +363,18 @@ final class TownGUI implements Listener {
                 if (id.equals("back")) open(p);
                 else if (id.startsWith("d:")) { p.performCommand("town banka yatir " + id.substring(2)); later(() -> openBank(p)); }
                 else if (id.startsWith("w:")) { p.performCommand("town banka cek " + id.substring(2)); later(() -> openBank(p)); }
+                else if (id.equals("dall")) { pl.towns.deposit(p, pl.eco.bal(p.getUniqueId())); later(() -> openBank(p)); }
+                else if (id.equals("wall")) { Town bt = pl.towns.townOf(p); if (bt != null) pl.towns.withdraw(p, bt.bank); later(() -> openBank(p)); }
+                else if (id.equals("dcustom") || id.equals("wcustom")) {
+                    boolean dep = id.equals("dcustom");
+                    pl.prompt.ask(p, dep ? "&aBankaya kaç " + pl.eco.unit() + " yatıracaksın? &7(örn: 68, 1.5k, 2m)"
+                            : "&cBankadan kaç " + pl.eco.unit() + " çekeceksin? &7(örn: 68, 1.5k, 2m)", txt -> {
+                        long v = EconomyManager.parseAmount(txt.replace(pl.eco.unit(), "").trim());
+                        if (v <= 0) { pl.msg.send(p, "ekonomi.gecersiz-miktar"); }
+                        else if (dep) pl.towns.deposit(p, v); else pl.towns.withdraw(p, v);
+                        openBank(p);
+                    });
+                }
             }
             case SHOP -> {
                 if (id.equals("back")) open(p);

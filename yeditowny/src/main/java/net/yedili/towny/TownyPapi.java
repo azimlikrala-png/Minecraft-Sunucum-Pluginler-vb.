@@ -44,6 +44,8 @@ final class TownyPapi extends PlaceholderExpansion {
                 case "kasaba_banka_ham": return t == null ? "0" : String.valueOf(t.bank);
                 case "kasaba_borc": return t == null ? "0" : pl.eco.fmt(t.debt);
                 case "kasaba_uye": return t == null ? "0" : String.valueOf(t.members.size());
+                case "bakiye_kisa": case "bakiye_format": return pl.eco.fmtShortGreen(r == null ? 0 : r.balance);
+                case "kasaba_banka_kisa": case "kasaba_banka_format": return t == null ? "\u00a7a0 " + pl.eco.unit() : pl.eco.fmtShortGreen(t.bank);
                 case "kasaba_aktif": return t == null ? "0" : String.valueOf(pl.towns.online(t).size());
                 case "kasaba_cevrimdisi": return t == null ? "0" : String.valueOf(t.members.size() - pl.towns.online(t).size());
                 case "kasaba_aktif_uye": return t == null ? "0" : pl.towns.online(t).size() + "/" + t.members.size();

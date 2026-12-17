@@ -23,6 +23,7 @@ ekonomi:
   yetersiz: '&cYetersiz bakiye! Gereken: &e{miktar}'
   gecersiz-miktar: '&cGeçersiz miktar.'
   kendine: '&cKendine para gönderemezsin.'
+  alma-kapali: '&e{oyuncu} &cpara almayı kapatmış.'
   gonderildi: '&e{miktar} &7tutarı &e{oyuncu} &7oyuncusuna gönderdin.'
   alindi: '&e{oyuncu} &7sana &e{miktar} &7gönderdi.'
   yonetici-tamam: '&a{oyuncu} &7yeni bakiye: &e{miktar}'
@@ -356,22 +357,22 @@ gui:
     job_madenci:
       ad: '&7&lMadenci'
       lore:
-      - '&7Maden çıkardıkça Dinar kazan.'
+      - '&7Maden çıkardıkça Para kazan.'
       - '{durum}'
     job_ciftci:
       ad: '&a&lÇiftçi'
       lore:
-      - '&7Olgun ürün topladıkça Dinar kazan.'
+      - '&7Olgun ürün topladıkça Para kazan.'
       - '{durum}'
     job_oduncu:
       ad: '&6&lOduncu'
       lore:
-      - '&7Kütük kestikçe Dinar kazan.'
+      - '&7Kütük kestikçe Para kazan.'
       - '{durum}'
     job_avci:
       ad: '&c&lAvcı'
       lore:
-      - '&7Canlı avladıkça Dinar kazan.'
+      - '&7Canlı avladıkça Para kazan.'
       - '{durum}'
     job_leave:
       ad: '&c&lMesleği Bırak'
@@ -417,7 +418,7 @@ gui:
       ad: '&a&lMağaza'
       lore:
       - '&7Yemek, savaş ve blok mağazası.'
-      - '&7Dinar ile satın al.'
+      - '&7Para ile satın al.'
       - ''
       - '&eTıkla'
     rtp:
@@ -678,3 +679,6 @@ fly:
   savasta: '&cSavaş sırasında uçamazsın!'
   savas-basladi: '&c&lSavaş başladı, uçuş kapatıldı!'
   savasta-kapandi: '&c&lPvP sırasında uçuş kapatıldı!'
+tpa:
+  basliyor: '&7Işınlanıyorsun, &e{saniye} saniye &7kıpırdama!'
+  isinlandi: '&aIşınlandın!'

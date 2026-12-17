@@ -15,6 +15,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.time.Duration;
@@ -39,7 +41,7 @@ final class FlyManager implements CommandExecutor, Listener {
         if (p.hasPermission("yeditilowny.fly.her-yerde")) return null;
         Town t = pl.towns.townOf(p);
         if (t == null || t.ruined) return "fly.yetki-yok";
-        if (!pl.towns.isMayor(t, p.getUniqueId()) && !p.hasPermission("yeditilowny.fly")) return "fly.yetki-yok";
+        if (!pl.towns.isStaff(pl.towns.res(p)) && !p.hasPermission("yeditilowny.fly")) return "fly.yetki-yok";
         Claim c = pl.towns.claimAt(p.getLocation());
         if (c == null || !c.town.equals(t.key)) return "fly.kasaba-disi";
         if (pl.wars.inWar(t.key)) return "fly.savasta";
@@ -68,6 +70,7 @@ final class FlyManager implements CommandExecutor, Listener {
     }
 
     void tick() {
+        enforceOthers();
         long now = System.currentTimeMillis();
         noFall.values().removeIf(t -> t < now);
         for (UUID id : new ArrayList<>(flying)) {
@@ -79,6 +82,34 @@ final class FlyManager implements CommandExecutor, Listener {
             boolean border = why.equals("fly.kasaba-disi");
             disable(p, border ? "fly.sinir-disi" : why.equals("fly.savasta") ? "fly.savas-basladi" : why, border);
         }
+    }
+
+    /** Baska eklentilerin (Essentials vb.) actigi ucusu da kasaba sinirina zorlar. */
+    private void enforceOthers() {
+        if (!pl.getConfig().getBoolean("kasaba.fly-zorla", true)) return;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (flying.contains(p.getUniqueId())) continue;
+            if (!p.getAllowFlight() && !p.isFlying()) continue;
+            if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) continue;
+            if (p.hasPermission("yeditilowny.fly.her-yerde")) continue;
+            if (denyReason(p) == null) continue;
+            p.setFlying(false);
+            p.setAllowFlight(false);
+            noFall.put(p.getUniqueId(), System.currentTimeMillis() + 15_000L);
+            pl.msg.send(p, "fly.sinir-disi");
+            p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.6f, 1.3f);
+        }
+    }
+
+    /** /fly baska eklentiye gitmesin: her zaman bizim kontrolumuz calissin. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onFlyCmd(PlayerCommandPreprocessEvent e) {
+        String m = e.getMessage();
+        int sp = m.indexOf(' ');
+        String lab = m.substring(1, sp < 0 ? m.length() : sp).toLowerCase(java.util.Locale.ROOT);
+        if (!lab.equals("fly") && !lab.equals("essentials:fly") && !lab.equals("efly") && !lab.equals("uc")) return;
+        e.setCancelled(true);
+        onCommand(e.getPlayer(), null, "fly", new String[0]);
     }
 
     private void disable(Player p, String msgKey, boolean alarm) {

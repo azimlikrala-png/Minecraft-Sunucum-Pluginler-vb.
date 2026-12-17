@@ -43,6 +43,27 @@ commands:
   fly:
     description: Kasaba sinirlarinda ucus
     aliases: [uc]
+  ayarlar:
+    description: Kisisel ayarlar
+    aliases: [settings, ayar]
+  tpa:
+    description: Oyuncuya isinlanma istegi gonder
+  tpahere:
+    description: Oyuncuyu yanina cekme istegi gonder
+  tpaccept:
+    description: Gelen /tpa istegini kabul et
+    aliases: [tpakabul]
+  tpahereaccept:
+    description: Gelen /tpahere istegini kabul et
+    aliases: [tpaherekabul]
+  tpadeny:
+    description: Gelen /tpa istegini reddet
+    aliases: [tparet]
+  tpaheredeny:
+    description: Gelen /tpahere istegini reddet
+    aliases: [tpaherret]
+  afk:
+    description: AFK bolgesi yonetimi (yetkili)
   yeditilowny:
     description: Yonetim komutlari
     aliases: [ytowny]
@@ -57,5 +78,23 @@ permissions:
     description: Kasabasi olmadan da kendi kasabasinda ucabilir (uye)
     default: op
   yeditilowny.fly.her-yerde:
-    description: Sinirsiz ucus
-    default: op
+    description: Sinirsiz ucus (varsayilan HERKESE KAPALI, op'a da)
+    default: false
+  yeditilowny.afk.vip:
+    description: AFK bolgesinde vip kazanc carpani
+    default: false
+  yeditilowny.afk.vipplus:
+    description: AFK bolgesinde vipplus kazanc carpani
+    default: false
+  yeditilowny.afk.mvip:
+    description: AFK bolgesinde mvip kazanc carpani
+    default: false
+  yeditilowny.afk.mvipplus:
+    description: AFK bolgesinde mvipplus kazanc carpani
+    default: false
+  yeditilowny.afk.yedilivip:
+    description: AFK bolgesinde yedilivip kazanc carpani
+    default: false
+  yeditilowny.afk.yedilivipplus:
+    description: AFK bolgesinde yedilivipplus kazanc carpani
+    default: false

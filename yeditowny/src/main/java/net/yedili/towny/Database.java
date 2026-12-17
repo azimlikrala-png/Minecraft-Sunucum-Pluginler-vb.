@@ -101,6 +101,7 @@ final class Database {
             "CREATE TABLE IF NOT EXISTS nations (nkey TEXT PRIMARY KEY, name TEXT, king TEXT, capital TEXT)",
             "CREATE TABLE IF NOT EXISTS claims (world TEXT, cx INTEGER, cz INTEGER, town TEXT, owner TEXT, price BIGINT, PRIMARY KEY (world, cx, cz))",
             "CREATE TABLE IF NOT EXISTS stats (k TEXT PRIMARY KEY, v BIGINT)",
+            "CREATE TABLE IF NOT EXISTS afk_zones (name TEXT PRIMARY KEY, world TEXT, x1 INTEGER, y1 INTEGER, z1 INTEGER, x2 INTEGER, y2 INTEGER, z2 INTEGER)",
             // Web sitesi bu tabloyu dogrudan okuyabilir: durum = 'DEVAM_EDIYOR' veya 'BITTI'
             "CREATE TABLE IF NOT EXISTS active_wars (id TEXT PRIMARY KEY, saldiran_kasaba TEXT, savunan_kasaba TEXT, baslangic_zamani BIGINT, bitis_zamani BIGINT, durum TEXT)"
         };

@@ -23,13 +23,13 @@ database:
 
 # ---------------- EKONOMI ----------------
 ekonomi:
-  para-birimi: Dinar
+  para-birimi: Para
   baslangic-bakiye: 1000     # ilk giren oyuncuya verilen para
 
 # Altin bozdurma (/altinbozdur). Fiyat arz-talebe gore esner:
 #   fiyat = baz-fiyat / (1 + enflasyon) * (1 - gunluk-satis-etkisi)
 altin:
-  baz-fiyat: 10              # 1 Altin Kulcesi = 10 Dinar (enflasyon yokken)
+  baz-fiyat: 10              # 1 Altin Kulcesi = 10 Para (enflasyon yokken)
   referans-arz: 100000       # "normal" kabul edilen toplam para miktari
   enflasyon-katsayisi: 0.5   # toplam para referansi astikca fiyat ne kadar dussun
   gunluk-satis-doygunlugu: 2000   # bir gunde bu kadar altin bozdurulursa gunluk etki en yuksek olur
@@ -40,6 +40,7 @@ altin:
 # ---------------- KASABA ----------------
 kasaba:
   max-kurma: 1                # bir oyuncu hayatinda en fazla kac kasaba kurabilir (0 = sinirsiz)
+  fly-zorla: true            # baska eklentilerin actigi ucusu da kasaba disinda kapat
   fly-aktif: true            # /fly: baskan kendi kasaba sinirlarinda ucabilir
   kurma-maliyeti: 500        # oyuncunun bakiyesinden
   ulus-kurma-maliyeti: 2000  # kasaba bankasindan
@@ -57,7 +58,7 @@ arazi:
   bitisik-zorunlu: true      # yeni chunk mevcut arazilere bitisik olmali
   okyanus-claim: false       # false: tamamen su (okyanus/deniz) olan chunk'lara arazi alinamaz
   izinli-dunyalar: [earth]   # SADECE bu dunyalarda arazi alinabilir (lobby vb. otomatik kapali). Bos birakirsan her dunya serbest
-  limit-aktif: false         # true: baz-claim + uye-basina-claim sinirini uygula. false: sinirsiz, sadece Dinar belirler
+  limit-aktif: false         # true: baz-claim + uye-basina-claim sinirini uygula. false: sinirsiz, sadece Para belirler
   maliyet-artis: 0.05        # her sahip olunan chunk icin maliyet artisi (0.05 = %5). Maliyet = claim-maliyeti x (1 + chunk x artis)
   maliyet-tavan: 0           # tek chunk icin en yuksek fiyat (0 = sinirsiz)
   yabanci-mesafe-chunk: 2    # genisleyen kasaba, baska kasabanin arazisine bu kadar chunk'tan fazla yaklasamaz
@@ -90,7 +91,7 @@ rtp:
   dunya: earth
   geri-sayim: 5              # saniye
   bekleme-saniye: 60
-  ucret: 0                   # Dinar (0 = ucretsiz)
+  ucret: 0                   # Para (0 = ucretsiz)
   yaricap: 10000             # 10000 = 20.000 x 20.000 blokluk alan (world border'dan buyukse border kullanilir)
   min-uzaklik: 200           # merkeze en az bu kadar uzak
   arama-zaman-asimi: 40      # geri sayimdan sonra yer aranirken en fazla beklenecek saniye
@@ -134,7 +135,7 @@ sinir:
   parcacik-aralik-tick: 10   # /town sinir parcacik yenileme
 
 # ---------------- MESLEKLER (/meslek) ----------------
-# Oduller Dinar cinsindendir. Madenci: blok, Ciftci: olgun urun, Oduncu: kutuk, Avci: mob.
+# Oduller Para cinsindendir. Madenci: blok, Ciftci: olgun urun, Oduncu: kutuk, Avci: mob.
 meslek:
   degistirme-bekleme-saat: 1
   madenci:
@@ -178,7 +179,7 @@ meslek:
       WITHER_SKELETON: 6
 
 # ---------------- TUCCAR PAZARI (/sat) ----------------
-# Tek tikla satilan urunler: MALZEME: birim fiyat (Dinar)
+# Tek tikla satilan urunler: MALZEME: birim fiyat (Para)
 sat:
   fiyatlar:
     WHEAT: 2
@@ -250,3 +251,23 @@ canli-harita:
   yenileme-dakika: 5           # oyuncularin cevresindeki karolar bu sikligla yeniden cizilir
   dunyalar:                    # dunya adi: sekme etiketi
     earth: "Dünya"
+
+# /tpa ve /tpahere
+tpa:
+  istek-suresi: 120          # saniye
+  bekleme-saniye: 5          # kabulden sonra isinlanma geri sayimi (hareket edersen iptal)
+
+# AFK bolgeleri (/afk wand, /afk set, /afk unset)
+afk:
+  aktif: true
+  dakika-para: 1             # bolgede her dakika cuzdana
+  dakika-banka: 2            # bolgede her dakika kasaba bankasina
+  gunluk-max-dakika: 600     # oyuncu basina gunluk en fazla odul alinan dakika (0 = sinirsiz)
+  # izinler: yeditilowny.afk.<rutbe>  (en yuksek olan gecerli)
+  rutbeler:
+    vip:          {para: 2,  banka: 4}
+    vipplus:      {para: 3,  banka: 6}
+    mvip:         {para: 4,  banka: 8}
+    mvipplus:     {para: 5,  banka: 10}
+    yedilivip:    {para: 7,  banka: 14}
+    yedilivipplus: {para: 10, banka: 20}

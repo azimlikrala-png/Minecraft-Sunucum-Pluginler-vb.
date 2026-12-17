@@ -15,7 +15,25 @@ final class EconomyManager {
 
     EconomyManager(YediliTowny pl) { this.pl = pl; }
 
-    String unit() { return pl.getConfig().getString("ekonomi.para-birimi", "Dinar"); }
+    String unit() {
+        String u = pl.getConfig().getString("ekonomi.para-birimi", "Para");
+        return u == null || u.isBlank() || u.equalsIgnoreCase("Dinar") ? "Para" : u;
+    }
+
+    /** 1500 -> 1,5K ; 2300000 -> 2,3M ; 4100000000 -> 4,1B */
+    String fmtShort(long n) {
+        double a = Math.abs((double) n);
+        String[] suf = {"", "K", "M", "B", "T"};
+        int i = 0;
+        double v = n;
+        while (a >= 1000 && i < suf.length - 1) { a /= 1000; v /= 1000; i++; }
+        String t = i == 0 ? Long.toString(n) : String.format(Locale.forLanguageTag("tr"), "%.1f", v);
+        if (t.endsWith(",0")) t = t.substring(0, t.length() - 2);
+        return t + suf[i];
+    }
+
+    /** PlaceholderAPI icin yesil kisa format. */
+    String fmtShortGreen(long n) { return "\u00a7a" + fmtShort(n) + " " + unit(); }
 
     String fmt(long n) { return String.format(Locale.GERMANY, "%,d", n) + " " + unit(); }
 
@@ -106,6 +124,7 @@ final class EconomyManager {
         if (b == null) { pl.msg.send(from, "oyuncu.bulunamadi", "oyuncu", toName); return false; }
         if (b.id.equals(a.id)) { pl.msg.send(from, "ekonomi.kendine"); return false; }
         if (amount <= 0) { pl.msg.send(from, "ekonomi.gecersiz-miktar"); return false; }
+        if (pl.settings != null && !pl.settings.get(b.id, "pay")) { pl.msg.sendRaw(from, "ekonomi.alma-kapali", "oyuncu", b.name); return false; }
         if (!take(a, amount)) { pl.msg.send(from, "ekonomi.yetersiz", "miktar", fmt(amount)); return false; }
         add(b, amount);
         pl.msg.send(from, "ekonomi.gonderildi", "miktar", fmt(amount), "oyuncu", b.name);
@@ -120,6 +139,7 @@ final class EconomyManager {
             double mult = 1;
             if (s.endsWith("k")) { mult = 1_000; s = s.substring(0, s.length() - 1); }
             else if (s.endsWith("m")) { mult = 1_000_000; s = s.substring(0, s.length() - 1); }
+            else if (s.endsWith("b")) { mult = 1_000_000_000; s = s.substring(0, s.length() - 1); }
             double v = Double.parseDouble(s) * mult;
             if (Double.isNaN(v) || Double.isInfinite(v) || v > 9e15) return -1;
             return (long) v;

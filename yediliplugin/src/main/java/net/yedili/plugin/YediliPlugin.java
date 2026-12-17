@@ -1,6 +1,8 @@
 package net.yedili.plugin;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -33,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * YediliPlugin: /komutengelle <komut> ile bir komut op olmayan oyunculara kapatilir.
  * Engelli komut: yazilinca "bilinmeyen komut" hatasi verir, tab ve /help listesinde gorunmez.
  * /komutengelleme <komut> engeli kaldirir. Sadece op'lar ve konsol kullanabilir.
- * Paper ve Purpur 26.1.x ile calisir.
+ * Paper/Purpur 1.21.11 ve 26.1.x ile calisir (tek jar).
  */
 public final class YediliPlugin extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
     private static final LegacyComponentSerializer LEG = LegacyComponentSerializer.legacyAmpersand();
@@ -88,8 +90,21 @@ public final class YediliPlugin extends JavaPlugin implements Listener, CommandE
                 + getConfig().getString("mesaj." + key, "").replace("{komut}", komut).replace("{liste}", komut));
     }
 
-    private Component unknown() {
-        return LEG.deserialize(getConfig().getString("mesaj.bilinmeyen", "&cUnknown command. Type \"/help\" for help."));
+    /**
+     * Vanilla "bilinmeyen komut" hatasi. Metinler cevrilebilir bilesen oldugu icin oyuncunun
+     * Minecraft diline gore istemci tarafinda cevrilir (Bedrock/Geyser'da da oyuncu diline gore).
+     * Gorunum: kirmizi baslik, altta altı çizili kirmizi komut + italik kirmizi "<--[BURASI]".
+     */
+    private Component unknown(String typed) {
+        if (!getConfig().getString("mesaj.mod", "vanilla").equalsIgnoreCase("vanilla")) {
+            return LEG.deserialize(getConfig().getString("mesaj.bilinmeyen", "&cUnknown command. Type \"/help\" for help."));
+        }
+        String line = typed == null ? "" : typed;
+        while (line.startsWith("/")) line = line.substring(1);
+        return Component.translatable("command.unknown.command").color(NamedTextColor.RED)
+                .append(Component.newline())
+                .append(Component.text(line, NamedTextColor.RED, TextDecoration.UNDERLINED))
+                .append(Component.translatable("command.context.here").color(NamedTextColor.RED).decorate(TextDecoration.ITALIC));
     }
 
     private static boolean privileged(CommandSender s) {
@@ -147,7 +162,7 @@ public final class YediliPlugin extends JavaPlugin implements Listener, CommandE
         if (label.isEmpty()) return;
         if (hiddenFromPlayers(label)) {
             e.setCancelled(true);
-            p.sendMessage(unknown());
+            p.sendMessage(unknown(m));
         }
     }
 
@@ -178,7 +193,7 @@ public final class YediliPlugin extends JavaPlugin implements Listener, CommandE
     // ------------------------------------------------------------------ komutlar
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
-        if (!privileged(s)) { s.sendMessage(unknown()); return true; }
+        if (!privileged(s)) { s.sendMessage(unknown(label + (a.length > 0 ? " " + String.join(" ", a) : ""))); return true; }
         boolean block = cmd.getName().equalsIgnoreCase("komutengelle");
         if (a.length < 1) {
             s.sendMessage(msg(block ? "kullanim-engelle" : "kullanim-engelleme"));

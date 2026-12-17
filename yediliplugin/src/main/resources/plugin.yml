@@ -1,7 +1,7 @@
 name: YediliPlugin
 main: net.yedili.plugin.YediliPlugin
 version: 1.0.0
-api-version: '26.1'
+api-version: '1.21'
 authors: [YediliNETWORK]
 description: Op'lara ozel komut engelleme - engellenen komutlar normal oyuncuya bilinmeyen komut olur
 commands:

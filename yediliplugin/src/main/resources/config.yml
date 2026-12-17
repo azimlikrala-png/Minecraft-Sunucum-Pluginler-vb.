@@ -3,6 +3,8 @@
 
 # Engelli komutu yazan op olmayan oyuncuya gonderilen mesaj (vanilla "bilinmeyen komut" gibi).
 mesaj:
+  # vanilla = gercek Minecraft hatasi (oyuncunun diline gore, altı çizili komutla). duz = asagidaki 'bilinmeyen' yazisi
+  mod: vanilla
   bilinmeyen: "&cUnknown command. Type \"/help\" for help."
   on-ek: "&8[&dYediliPlugin&8] &7"
   engellendi: "&a/{komut} &7artık op olmayan oyuncular için engellendi."

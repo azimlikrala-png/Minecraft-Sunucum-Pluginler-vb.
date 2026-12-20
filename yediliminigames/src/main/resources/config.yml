@@ -1,0 +1,133 @@
+# ==============================================================
+#  YediliMinigames - ayarlar (degistirdikten sonra /yminigames reload)
+# ==============================================================
+
+# Lobi esyalari ve cift ziplama sadece bu dunyalarda calisir.
+# Bos birakirsan (liste bos) TUM dunyalarda calisir. Ornek: [lobby, minigames]
+lobi-dunyalari: []
+
+esyalar:
+  gizle:
+    slot: 0
+    gorunur-isim: "&a&lOyuncuları Gizle &7(Sağ Tık)"
+    gorunur-aciklama: ["&7Tüm oyuncuları senin için gizler."]
+    gizli-isim: "&c&lOyuncuları Göster &7(Sağ Tık)"
+    gizli-aciklama: ["&7Oyuncuları tekrar görünür yapar."]
+  pusula:
+    slot: 4
+    materyal: RECOVERY_COMPASS
+    isim: "&b&lOyun Modları &7(Sağ Tık)"
+    aciklama: ["&7Oyun modlarını açmak için sağ tıkla."]
+  xox:
+    slot: 8
+    materyal: BARRIER
+    isim: "&c&lX&9&lO&c&lX &7(Sağ Tık)"
+    aciklama: ["&7XOX oynamak için sağ tıkla."]
+
+cift-ziplama:
+  aktif: true
+  bekleme-saniye: 5
+  yukari-guc: 0.9
+  ileri-guc: 1.1
+
+# --------------------------------------------------------------
+#  OYUN MODLARI MENUSU
+#  Oyuncu sayilari Velocity/BungeeCord'dan gelir ("proxy-sunucular" = proxydeki
+#  sunucu adlari). Birden fazla sunucu yazarsan sayilar TOPLANIR.
+#  {oyuncu} = aktif oyuncu sayisi. "baglan" = tiklayinca gidilecek proxy sunucusu.
+#  Yeni mod eklemek icin bir blok kopyala.
+# --------------------------------------------------------------
+oyun-menusu:
+  baslik: "&8&l✦ &b&lOYUN MODLARI &8&l✦"
+  satir: 3
+  guncelleme-saniye: 5
+  sunucular:
+    bedwars:
+      slot: 11
+      materyal: RED_BED
+      isim: "&c&lBEDWARS"
+      aciklama:
+        - "&7Takım savaşları ve yatak koruma!"
+        - ""
+        - "&7Aktif oyuncu: &e{oyuncu} &7kişi"
+        - ""
+        - "&eTıklayarak giriş yap!"
+      proxy-sunucular: [bedwars]
+      baglan: bedwars
+    skywars:
+      slot: 13
+      materyal: ENDER_EYE
+      isim: "&e&lSKYWARS"
+      aciklama:
+        - "&7Gökyüzü adalarında kapışma!"
+        - ""
+        - "&7Aktif oyuncu: &e{oyuncu} &7kişi"
+        - ""
+        - "&eTıklayarak giriş yap!"
+      proxy-sunucular: [skywars]
+      baglan: skywars
+    oneblock:
+      slot: 15
+      materyal: GRASS_BLOCK
+      isim: "&a&lONEBLOCK"
+      aciklama:
+        - "&7Tek bloktan büyüyen ada macerası!"
+        - ""
+        - "&7Aktif oyuncu: &e{oyuncu} &7kişi"
+        - ""
+        - "&eTıklayarak giriş yap!"
+      proxy-sunucular: [oneblock]
+      baglan: oneblock
+
+# --------------------------------------------------------------
+#  XOX
+# --------------------------------------------------------------
+xox:
+  istek-suresi: 120          # saniye; sure dolunca istek gecersiz olur
+  x-materyal: BARRIER        # X'in esyasi
+  o-materyal: HEART_OF_THE_SEA   # O'nun esyasi (mavi daire gibi)
+  bos-materyal: LIGHT_GRAY_STAINED_GLASS_PANE
+  boyutlar: [3, 4, 5]
+  ai-gecikme-tick: 15        # yapay zeka hamlesinden once bekleme (20 tick = 1 sn)
+  # Kazanmak icin yan yana kac tas gerekir
+  kazanma-uzunlugu:
+    3: 3
+    4: 4
+    5: 4
+
+# --------------------------------------------------------------
+#  MESAJLAR  ({oyuncu}, {boyut}, {sure}, {rakip}, {zorluk} yer tutuculari)
+# --------------------------------------------------------------
+mesajlar:
+  onek: "&8[&c&lX&9&lO&c&lX&8] "
+  yenilendi: "&aAyarlar yenilendi."
+  esya-verildi: "&aLobi eşyaları envanterine yüklendi."
+  oyuncular-gorunur: "&aOyuncular artık görünür!"
+  oyuncular-gizli: "&cOyuncular artık gizli!"
+  cift-ziplama: "&b&lÇİFT ZIPLAMA!"
+  oyun-baslik: "&8XOX &7| &f{rakip} &8({boyut})"
+  xox-yok-oyuncu: "&cOyuncu bulunamadı."
+  xox-kendine: "&cKendine istek gönderemezsin."
+  xox-sen-mesgul: "&cZaten bir maçtasın."
+  xox-mesgul: "&c{oyuncu} şu an bir maçta."
+  xox-zaten-istek: "&c{oyuncu} oyuncusuna zaten bir istek gönderdin."
+  xox-istek-gonderildi: "&a{oyuncu} oyuncusuna &f{boyut} &aXOX isteği gönderildi. &7({sure} sn içinde kabul etmeli)"
+  xox-istek-geldi: "&e{oyuncu} &7sana &f{boyut} &7XOX isteği gönderdi! &7({sure} sn geçerli)"
+  xox-istek-ipucu: "&7Kabul için: &a/xoxkabul {oyuncu} &7veya &e/xox &7menüsünden 'Gelen İstekler'."
+  xox-istek-yok: "&cBekleyen XOX isteğin yok."
+  xox-istek-doldu-gonderen: "&c{oyuncu} isteğine zamanında cevap vermedi, istek geçersiz oldu."
+  xox-istek-doldu-alan: "&c{oyuncu} oyuncusunun XOX isteği zaman aşımına uğradı."
+  xox-reddedildi: "&c{oyuncu} XOX isteğini reddetti."
+  xox-reddettin: "&e{oyuncu} oyuncusunun isteğini reddettin."
+  xox-gonderen-cevrimdisi: "&cİsteği gönderen oyuncu artık çevrimdışı."
+  xox-basladi: "&a{rakip} ile &f{boyut} &aXOX maçı başladı!"
+  xox-ai-basladi: "&aYapay zekaya karşı maç başladı! &7(Zorluk: {zorluk}&7, Tahta: {boyut})"
+  xox-sen-x: "&7Sen &c&lX &7'sin. X her zaman ilk başlar."
+  xox-sen-o: "&7Sen &9&lO &7'sun. X her zaman ilk başlar."
+  xox-kazandin: "&a&lMaçı kazandın!"
+  xox-kaybettin: "&c&lMaçı kaybettin."
+  xox-berabere: "&e&lMaç berabere bitti."
+  xox-teslim-onay: "&cTeslim olmak için tekrar tıkla!"
+  xox-rakip-ayrildi: "&7{oyuncu} oyundan çıktığı için maçı kazandın."
+  xox-bilinmeyen-zorluk: "&cBilinmeyen zorluk. Kullan: kolay, orta, zor, imkansiz"
+  xox-bilinmeyen-boyut: "&cGeçersiz tahta boyutu. Kullan: 3, 4 veya 5"

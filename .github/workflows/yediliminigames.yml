@@ -1,0 +1,23 @@
+name: BuildYediliMinigames
+on:
+  push:
+    paths: ['yediliminigames/**', '.github/workflows/yediliminigames.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: mvn -B -f yediliminigames/pom.xml package
+      - name: Release olustur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete minigames-son-surum -y --cleanup-tag || true
+          gh release create minigames-son-surum yediliminigames/target/YediliMinigames.jar --title "YediliMinigames (son sürüm)" --notes "Paper/Purpur 1.21.11 ve 26.1.x" --target "${{ github.sha }}"

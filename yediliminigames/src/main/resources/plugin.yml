@@ -1,0 +1,27 @@
+name: YediliMinigames
+version: 1.0.0
+main: net.yedili.minigames.YediliMinigames
+api-version: '1.21'
+description: Minigames lobisi - oyun menusu, oyuncu gizle, cift ziplama ve XOX
+authors: [Yedili]
+commands:
+  xox:
+    description: XOX menusunu ac
+    usage: /xox [davet <oyuncu> [boyut]|ai [zorluk] [boyut]|kabul|reddet|istatistik]
+  xoxkabul:
+    description: XOX istegini kabul et
+    usage: /xoxkabul [oyuncu]
+  xoxreddet:
+    description: XOX istegini reddet
+    usage: /xoxreddet [oyuncu]
+  yminigames:
+    description: YediliMinigames yonetim komutu
+    usage: /yminigames reload
+    permission: yediliminigames.admin
+  lobiesyasiver:
+    description: Lobi esyalarini envantere ver
+    usage: /lobiesyasiver
+    permission: yediliminigames.admin
+permissions:
+  yediliminigames.admin:
+    default: op

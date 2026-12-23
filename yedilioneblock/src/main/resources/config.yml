@@ -1,0 +1,10 @@
+# YediliOneBlock ayarlari
+para-birimi: "$"
+baslangic-bakiye: 1000
+# Satis fiyati = alis fiyati x bu oran
+satis-orani: 0.4
+
+# Ozel fiyatlar (alis fiyati). Ornek:
+fiyatlar:
+  # DIAMOND: 900
+  # COBBLESTONE: 5

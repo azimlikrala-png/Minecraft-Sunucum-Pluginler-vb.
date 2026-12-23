@@ -1,0 +1,47 @@
+name: YediliOneBlock
+version: 1.0.0
+main: net.yedili.oneblock.YediliOneBlock
+api-version: '1.21'
+softdepend: [PlaceholderAPI]
+description: OneBlock ekonomisi - market, satis, pay, ayarlar, ozel mesaj
+authors: [Yedili]
+commands:
+  market:
+    aliases: [shop]
+    description: Marketi ac
+    usage: /market [arama]
+  sat:
+    aliases: [sell]
+    description: Satis menusunu ac
+    usage: /sat [el|hepsi]
+  bakiye:
+    aliases: [bal, balance, para]
+    description: Bakiyeni goster
+    usage: /bakiye
+  pay:
+    description: Oyuncuya para gonder
+    usage: /pay <oyuncu> <miktar>
+  ayarlar:
+    aliases: [settings]
+    description: Ayarlar menusu
+    usage: /ayarlar
+  msg:
+    aliases: [mesaj, m, w, tell, whisper, fisilda]
+    description: Ozel mesaj gonder
+    usage: /msg <oyuncu> <mesaj>
+  r:
+    aliases: [cevap, reply]
+    description: Son ozel mesaja cevap ver
+    usage: /r <mesaj>
+  eco:
+    aliases: [ekonomi]
+    description: Ekonomi yonetimi
+    usage: /eco <give|take|set|bakiye> <oyuncu> [miktar]
+    permission: yedilioneblock.admin
+  yoneblock:
+    description: Eklenti yonetimi
+    usage: /yoneblock reload
+    permission: yedilioneblock.admin
+permissions:
+  yedilioneblock.admin:
+    default: op

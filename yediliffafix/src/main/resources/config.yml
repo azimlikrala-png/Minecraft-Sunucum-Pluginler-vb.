@@ -5,9 +5,10 @@ dunyalar: []
 # Hangi patlamalar? (ENDER_CRYSTAL, TNT, CREEPER ...)
 patlama-turleri: [END_CRYSTAL, TNT, TNT_MINECART, CREEPER]
 
-# Patlama yaricapi (sadece blok listesi bos/iptal edilmisse biz hesaplariz)
-yaricap:
-  END_CRYSTAL: 5
+# Patlama gucu (vanilla: crystal 6, TNT 4, creeper 3). Blok listesi bos/iptal edilmisse
+# vanilla isin algoritmasiyla biz hesaplariz: obsidyen ustundeki crystal alttaki bloklari kirmaz.
+guc:
+  END_CRYSTAL: 6
   TNT: 4
   TNT_MINECART: 4
   CREEPER: 3

@@ -53,6 +53,40 @@ public final class YediliFFAFix extends JavaPlugin implements Listener {
         return m.isAir() || protectedBlocks.contains(m) || m.getBlastResistance() > maxResistance;
     }
 
+    /** Vanilla patlama algoritmasi: isinlar blok direncine carpinca durur (obsidyen alttaki bloklari korur). */
+    private List<Block> vanillaBlocks(Location c, double power) {
+        java.util.Random rnd = new java.util.Random();
+        Set<Long> seen = new HashSet<>();
+        List<Block> out = new ArrayList<>();
+        org.bukkit.World w = c.getWorld();
+        for (int j = 0; j < 16; j++) {
+            for (int k = 0; k < 16; k++) {
+                for (int l = 0; l < 16; l++) {
+                    if (j != 0 && j != 15 && k != 0 && k != 15 && l != 0 && l != 15) continue;
+                    double dx = j / 15.0 * 2.0 - 1.0, dy = k / 15.0 * 2.0 - 1.0, dz = l / 15.0 * 2.0 - 1.0;
+                    double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                    dx /= len; dy /= len; dz /= len;
+                    double f = power * (0.7 + rnd.nextDouble() * 0.6);
+                    double x = c.getX(), y = c.getY(), z = c.getZ();
+                    while (f > 0.0) {
+                        int bx = (int) Math.floor(x), by = (int) Math.floor(y), bz = (int) Math.floor(z);
+                        if (by < w.getMinHeight() || by >= w.getMaxHeight()) break;
+                        Block b = w.getBlockAt(bx, by, bz);
+                        double res = b.getType().isAir() ? 0.0 : b.getType().getBlastResistance();
+                        f -= (res + 0.3) * 0.3;
+                        if (f > 0.0 && !b.getType().isAir() && !protectedBlock(b)) {
+                            long key = ((long) bx & 0x3FFFFFF) << 38 | ((long) bz & 0x3FFFFFF) << 12 | ((long) by & 0xFFF);
+                            if (seen.add(key)) out.add(b);
+                        }
+                        f -= 0.225;
+                        x += dx * 0.3; y += dy * 0.3; z += dz * 0.3;
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     // En sona yakin calisir: baska eklentiler listeyi bosaltmis/iptal etmis olsa bile duzeltir
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onExplode(EntityExplodeEvent e) {
@@ -69,19 +103,8 @@ public final class YediliFFAFix extends JavaPlugin implements Listener {
 
         if (e.isCancelled() || e.blockList().isEmpty()) {
             e.setCancelled(false);
-            double r = getConfig().getDouble("yaricap." + type, 4);
-            Location c = e.getLocation();
-            List<Block> list = new ArrayList<>();
-            int ir = (int) Math.ceil(r);
-            for (int x = -ir; x <= ir; x++) {
-                for (int y = -ir; y <= ir; y++) {
-                    for (int z = -ir; z <= ir; z++) {
-                        if (x * x + y * y + z * z > r * r) continue;
-                        Block b = c.getWorld().getBlockAt(c.getBlockX() + x, c.getBlockY() + y, c.getBlockZ() + z);
-                        if (!protectedBlock(b)) list.add(b);
-                    }
-                }
-            }
+            double power = getConfig().getDouble("guc." + type, type.equals("END_CRYSTAL") ? 6 : (type.equals("CREEPER") ? 3 : 4));
+            List<Block> list = vanillaBlocks(e.getLocation(), power);
             e.blockList().clear();
             e.blockList().addAll(list);
             if (debug) getLogger().info("[debug] blok listesi yeniden olusturuldu: " + list.size());

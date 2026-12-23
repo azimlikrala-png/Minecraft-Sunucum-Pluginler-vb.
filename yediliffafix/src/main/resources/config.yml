@@ -1,0 +1,20 @@
+# Patlamada bloklarin kirilmasini ZORLAYACAGIMIZ dunyalar (FFA arena dunyasinin adi).
+# /ffafix dunya yazarak bulundugun dunyanin adini gorebilirsin.
+dunyalar: []
+
+# Hangi patlamalar? (ENDER_CRYSTAL, TNT, CREEPER ...)
+patlama-turleri: [END_CRYSTAL, TNT, TNT_MINECART, CREEPER]
+
+# Patlama yaricapi (sadece blok listesi bos/iptal edilmisse biz hesaplariz)
+yaricap:
+  END_CRYSTAL: 5
+  TNT: 4
+  TNT_MINECART: 4
+  CREEPER: 3
+
+# Asla kirilmayacak bloklar. Patlama direnci bu degerden buyuk bloklar da kirilmaz (obsidyen=1200).
+korunan-bloklar: [BARRIER, BEDROCK, OBSIDIAN, CRYING_OBSIDIAN, REINFORCED_DEEPSLATE, END_PORTAL_FRAME, COMMAND_BLOCK, STRUCTURE_BLOCK]
+maks-patlama-direnci: 600
+
+# Her patlamayi konsola yaz (sorun ararken ac)
+debug: false

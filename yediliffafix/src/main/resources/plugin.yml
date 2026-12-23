@@ -1,0 +1,14 @@
+name: YediliFFAFix
+version: 1.0.0
+main: net.yedili.ffafix.YediliFFAFix
+api-version: '1.21'
+description: FFA arenalarinda crystal/TNT patlamasinda bloklarin kirilmasini saglar ve patlamayi engelleyen eklentiyi bulur
+authors: [Yedili]
+commands:
+  ffafix:
+    description: YediliFFAFix komutu
+    usage: /ffafix <dinleyiciler|debug|reload>
+    permission: yediliffafix.admin
+permissions:
+  yediliffafix.admin:
+    default: op

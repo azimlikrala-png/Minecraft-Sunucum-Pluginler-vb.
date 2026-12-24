@@ -1,0 +1,25 @@
+# YediliHelpEngelleyici
+# Bu komutlar op dahil TUM OYUNCULARA kapatilir: yazinca "bilinmeyen komut" hatasi,
+# tab tamamlamada ve komut listesinde gorunmez. (plugin:komut seklinde yazilanlar da engellenir)
+engellenen:
+  - help
+  - "?"
+  - ehelp
+  - helpop
+  - ehelpop
+  - amsg
+
+# EssentialsX kuruluysa ek olarak engellenecek komutlar (takma adlari otomatik bulunur)
+essentials-engellenen:
+  - help
+  - helpop
+  - ehelp
+  - ehelpop
+
+# true ise konsol da bu komutlari kullanamaz
+konsol-engelle: false
+
+# vanilla = gercek Minecraft "Unknown command" hatasi (oyuncunun diline gore), duz = asagidaki yazi
+mesaj:
+  mod: vanilla
+  bilinmeyen: "&cUnknown command. Type \"/help\" for help."

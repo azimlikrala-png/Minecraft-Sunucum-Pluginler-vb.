@@ -1,0 +1,15 @@
+name: YediliHelpEngelleyici
+main: net.yedili.helpblock.YediliHelpEngelleyici
+version: 1.0.0
+api-version: '1.21'
+authors: [YediliNETWORK]
+description: /help, /? ve EssentialsX /help /helpop komutlarini herkese kapatir (bilinmeyen komut hatasi)
+softdepend: [Essentials, EssentialsX]
+loadbefore: [Essentials]
+commands:
+  helpengelle:
+    description: YediliHelpEngelleyici yonetimi
+    usage: /helpengelle <reload|liste>
+permissions:
+  yedilihelpengelleyici.admin:
+    default: op

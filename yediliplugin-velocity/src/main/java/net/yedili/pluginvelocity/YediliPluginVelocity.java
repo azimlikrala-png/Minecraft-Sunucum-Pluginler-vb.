@@ -116,9 +116,6 @@ public final class YediliPluginVelocity {
             save();
             s.sendMessage(Component.text("/" + c + " engeli kaldırıldı.", NamedTextColor.GREEN));
         }
-        for (Player p : server.getAllPlayers()) {
-            try { p.sendPlayerListHeaderAndFooter(Component.empty(), Component.empty()); } catch (Throwable ignored) { }
-        }
         s.sendMessage(Component.text("Not: komut listesi oyuncular yeniden girince/sunucu değiştirince güncellenir.", NamedTextColor.DARK_GRAY));
     }
 

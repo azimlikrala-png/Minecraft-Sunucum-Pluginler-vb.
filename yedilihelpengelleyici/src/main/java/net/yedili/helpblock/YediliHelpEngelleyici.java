@@ -90,7 +90,31 @@ public final class YediliHelpEngelleyici extends JavaPlugin implements Listener,
         blocked.addAll(n);
     }
 
+    /** /help konularini (eklenti isimleri dahil) tamamen bosaltir: /help <bosluk> tab onerisi bos kalir. */
+    private void clearHelp() {
+        try {
+            Bukkit.getHelpMap().clear();
+        } catch (Throwable t) {
+            getLogger().warning("Yardim konulari temizlenemedi: " + t);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onSyncTab(org.bukkit.event.server.TabCompleteEvent e) {
+        if (!(e.getSender() instanceof Player)) return;
+        String buf = e.getBuffer();
+        if (!buf.startsWith("/")) return;
+        if (buf.contains(" ")) {
+            if (isBlocked(firstToken(buf))) e.setCompletions(Collections.emptyList());
+        } else {
+            List<String> l = new ArrayList<>(e.getCompletions());
+            boolean hp = getConfig().getBoolean("eklenti-oneki-gizle", true);
+            if (l.removeIf(c -> isBlocked(c) || (hp && c.indexOf(':') > 0))) e.setCompletions(l);
+        }
+    }
+
     private void refresh() {
+        clearHelp();
         for (Player p : Bukkit.getOnlinePlayers()) p.updateCommands();
     }
 

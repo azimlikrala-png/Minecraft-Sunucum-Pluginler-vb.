@@ -152,7 +152,8 @@ public final class YediliHelpEngelleyici extends JavaPlugin implements Listener,
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onSend(PlayerCommandSendEvent e) {
-        e.getCommands().removeIf(this::isBlocked);
+        boolean hidePrefixed = getConfig().getBoolean("eklenti-oneki-gizle", true);
+        e.getCommands().removeIf(c -> isBlocked(c) || (hidePrefixed && c.indexOf(':') > 0));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -167,7 +168,8 @@ public final class YediliHelpEngelleyici extends JavaPlugin implements Listener,
             }
         } else {
             List<AsyncTabCompleteEvent.Completion> l = new ArrayList<>(e.completions());
-            if (l.removeIf(c -> isBlocked(c.suggestion()))) {
+            boolean hp = getConfig().getBoolean("eklenti-oneki-gizle", true);
+            if (l.removeIf(c -> isBlocked(c.suggestion()) || (hp && c.suggestion().indexOf(':') > 0))) {
                 e.completions(l);
                 e.setHandled(true);
             }

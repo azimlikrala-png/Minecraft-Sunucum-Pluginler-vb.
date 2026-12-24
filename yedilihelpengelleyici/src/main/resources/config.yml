@@ -8,6 +8,13 @@ engellenen:
   - helpop
   - ehelpop
   - amsg
+  # eklenti isimlerini gosteren komutlar
+  - plugins
+  - pl
+  - version
+  - ver
+  - about
+  - icanhasbukkit
 
 # EssentialsX kuruluysa ek olarak engellenecek komutlar (takma adlari otomatik bulunur)
 essentials-engellenen:
@@ -15,6 +22,9 @@ essentials-engellenen:
   - helpop
   - ehelp
   - ehelpop
+
+# true ise komut listesinde/tab'da "eklenti:komut" seklindeki tum girisler gizlenir (eklenti isimleri gorunmez)
+eklenti-oneki-gizle: true
 
 # true ise konsol da bu komutlari kullanamaz
 konsol-engelle: false

@@ -453,6 +453,12 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
         }
     }
 
+    /** Baska bir eklenti (ornegin koruma/mob engelleyici) ikonun dogumunu iptal ettiyse, sadece kendi ikonumuz icin geri aciyoruz. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onSpawnAllow(CreatureSpawnEvent e) {
+        if (e.isCancelled() && ours.contains(e.getEntity().getUniqueId())) e.setCancelled(false);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onSpawnDbg(CreatureSpawnEvent e) {
         if (e.isCancelled() && ours.contains(e.getEntity().getUniqueId()) && dbgLogs++ < 8) {
@@ -497,6 +503,9 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
             }
             if (s instanceof Player pp) s.sendMessage("senin durumun: " + state(pp));
             s.sendMessage("NeptuneFFA'dakiler: " + inFfaNow().size());
+            StringBuilder sb = new StringBuilder();
+            for (var rl : CreatureSpawnEvent.getHandlerList().getRegisteredListeners()) sb.append(rl.getPlugin().getName()).append('(').append(rl.getPriority()).append(") ");
+            s.sendMessage("CreatureSpawn dinleyenler: " + sb);
             return true;
         }
         if (a.length > 0 && a[0].equalsIgnoreCase("reload")) {

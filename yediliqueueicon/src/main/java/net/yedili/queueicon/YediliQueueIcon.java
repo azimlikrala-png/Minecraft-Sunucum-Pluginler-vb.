@@ -18,6 +18,9 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -58,6 +61,8 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
     private final Map<UUID, String> lastQueue = new HashMap<>();
     private final Map<UUID, String> lastFfa = new HashMap<>();
     private final Map<String, Long> announced = new HashMap<>();
+    private final java.util.Set<UUID> ours = new java.util.HashSet<>();
+    private int dbgLogs;
     private boolean seeded;
     private BukkitTask task;
     private boolean warned;
@@ -277,6 +282,7 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
                 ic.mat = mat;
                 final Material fm = mat;
                 ic.stand = p.getWorld().spawn(base, ArmorStand.class, a -> {
+                    ours.add(a.getUniqueId());
                     a.setVisible(false);
                     a.setMarker(true);
                     a.setSmall(true);
@@ -447,6 +453,21 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
         }
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSpawnDbg(CreatureSpawnEvent e) {
+        if (e.isCancelled() && ours.contains(e.getEntity().getUniqueId()) && dbgLogs++ < 8) {
+            getLogger().warning("Ikon (zirh askisi) dogumu BASKA BIR EKLENTI tarafindan iptal edildi. Sebep: " + e.getSpawnReason()
+                    + " dunya=" + e.getLocation().getWorld().getName());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRemoveDbg(EntityRemoveEvent e) {
+        if (ours.contains(e.getEntity().getUniqueId()) && dbgLogs++ < 8) {
+            getLogger().warning("Ikon zirh askisi kaldirildi. Neden: " + e.getCause());
+        }
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         UUID id = e.getPlayer().getUniqueId();
@@ -472,7 +493,7 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
                 Player pl = Bukkit.getPlayer(e.getKey());
                 Icon ic = icons.get(e.getKey());
                 s.sendMessage(" - " + (pl == null ? e.getKey() : pl.getName()) + " kit=" + e.getValue().name + " materyal=" + e.getValue().mat
-                        + " ikon=" + (ic == null ? "YOK" : (ic.stand != null && ic.stand.isValid() ? "var @" + ic.stand.getLocation().toVector() : "gecersiz")));
+                        + " ikon=" + (ic == null ? "YOK" : (ic.stand != null && ic.stand.isValid() ? "var @" + ic.stand.getLocation().toVector() : "gecersiz (olu=" + (ic.stand != null && ic.stand.isDead()) + ")")));
             }
             if (s instanceof Player pp) s.sendMessage("senin durumun: " + state(pp));
             s.sendMessage("NeptuneFFA'dakiler: " + inFfaNow().size());

@@ -1,6 +1,6 @@
 name: YediliQueueIcon
 main: net.yedili.queueicon.YediliQueueIcon
-version: 2.1.0
+version: 2.2.0
 api-version: '1.21'
 authors: [YediliNETWORK]
 description: Neptune/NeptuneFFA - siradaki oyuncunun ustunde donen kit ikonu ve tiklanabilir sira/FFA duyurusu
@@ -13,7 +13,7 @@ commands:
     usage: /join <duel|ffa> <kit>
   queueicon:
     description: YediliQueueIcon yonetimi
-    usage: /queueicon reload
+    usage: /queueicon <reload|debug>
     permission: yediliqueueicon.admin
 permissions:
   yediliqueueicon.admin:

@@ -464,13 +464,27 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
             if (s instanceof Player p) join(p, a);
             return true;
         }
+        if (a.length > 0 && a[0].equalsIgnoreCase("debug")) {
+            s.sendMessage("sira servisi: " + (hook() ? "BAGLI" : "BAGLANAMADI") + " | ek baglanti: " + (hook2() ? "BAGLI" : "YOK"));
+            Map<UUID, KitInfo> q = queued();
+            s.sendMessage("siradaki oyuncu sayisi: " + q.size() + " | ikon sayisi: " + icons.size());
+            for (Map.Entry<UUID, KitInfo> e : q.entrySet()) {
+                Player pl = Bukkit.getPlayer(e.getKey());
+                Icon ic = icons.get(e.getKey());
+                s.sendMessage(" - " + (pl == null ? e.getKey() : pl.getName()) + " kit=" + e.getValue().name + " materyal=" + e.getValue().mat
+                        + " ikon=" + (ic == null ? "YOK" : (ic.stand != null && ic.stand.isValid() ? "var @" + ic.stand.getLocation().toVector() : "gecersiz")));
+            }
+            if (s instanceof Player pp) s.sendMessage("senin durumun: " + state(pp));
+            s.sendMessage("NeptuneFFA'dakiler: " + inFfaNow().size());
+            return true;
+        }
         if (a.length > 0 && a[0].equalsIgnoreCase("reload")) {
             reloadConfig();
             clearAll();
             start();
             s.sendMessage("YediliQueueIcon yenilendi.");
         } else {
-            s.sendMessage("/queueicon reload");
+            s.sendMessage("/queueicon <reload|debug>");
         }
         return true;
     }

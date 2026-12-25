@@ -61,6 +61,7 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
     private boolean seeded;
     private BukkitTask task;
     private boolean warned;
+    private boolean warned2;
 
     // Neptune yansima onbellegi
     private Object queueService;
@@ -76,7 +77,7 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
         getServer().getPluginManager().registerEvents(this, this);
         var c = getCommand("queueicon");
         if (c != null) c.setExecutor(this);
-        var k = getCommand("katil");
+        var k = getCommand("join");
         if (k != null) k.setExecutor(this);
         start();
     }
@@ -106,28 +107,46 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
         return p.getClass().getClassLoader().loadClass(n);
     }
 
+    /** Sira servisi (ikon ve duyuru icin). */
     private boolean hook() {
         if (queueService != null) return true;
         try {
             Class<?> qs = neptuneClass("dev.lrxh.neptune.feature.queue.QueueService");
-            queueService = qs.getMethod("get").invoke(null);
+            Object svc = qs.getMethod("get").invoke(null);
             qsGetQueues = qs.getMethod("getQueues");
+            queueService = svc;
+            return svc != null;
+        } catch (Throwable t) {
+            queueService = null;
+            if (!warned) {
+                warned = true;
+                getLogger().warning("Neptune sira servisine baglanilamadi: " + t);
+            }
+            return false;
+        }
+    }
+
+    /** Durum okuma ve /join icin ek baglantilar. */
+    private boolean hook2() {
+        if (!hook()) return false;
+        if (kitService != null && apiGetProfile != null && qsAdd != null && qsGet != null) return true;
+        try {
+            Class<?> qs = queueService.getClass();
             queueEntryClass = neptuneClass("dev.lrxh.neptune.feature.queue.QueueEntry");
             qsGet = qs.getMethod("get", UUID.class);
+            for (Method m : qs.getMethods()) {
+                if (m.getName().equals("add") && m.getParameterCount() == 2 && m.getParameterTypes()[0] == queueEntryClass) qsAdd = m;
+            }
             Class<?> ks = neptuneClass("dev.lrxh.neptune.game.kit.KitService");
             kitService = ks.getMethod("get").invoke(null);
             ksByName = ks.getMethod("getKitByName", String.class);
             Class<?> api = neptuneClass("dev.lrxh.neptune.API");
             apiGetProfile = api.getMethod("getProfile", Player.class);
-            for (Method m : qs.getMethods()) {
-                if (m.getName().equals("add") && m.getParameterCount() == 2 && m.getParameterTypes()[0] == queueEntryClass) qsAdd = m;
-            }
-            return queueService != null && qsAdd != null;
+            return qsAdd != null && kitService != null;
         } catch (Throwable t) {
-            queueService = null;
-            if (!warned) {
-                warned = true;
-                getLogger().warning("Neptune'a baglanilamadi: " + t);
+            if (!warned2) {
+                warned2 = true;
+                getLogger().warning("Neptune ek baglantilari kurulamadi: " + t);
             }
             return false;
         }
@@ -136,7 +155,7 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
     /** Oyuncunun Neptune durumu, kucuk harf ve 'neptune:' onekisiz (lobby, game, queue, spectating, kiteditor, party, in_ffa ...). */
     private String state(Player p) {
         try {
-            if (!hook()) return "unknown";
+            if (!hook2()) return "unknown";
             Object prof = apiGetProfile.invoke(null, p);
             if (prof == null) return "unknown";
             String s = String.valueOf(prof.getClass().getMethod("getProfileState").invoke(prof)).toLowerCase(Locale.ROOT);
@@ -234,7 +253,7 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
     private void icons(Map<UUID, KitInfo> now) {
         double h = getConfig().getDouble("ikon.yukseklik", 1.9);
         float speed = (float) getConfig().getDouble("ikon.donus-hizi", 12);
-        boolean hideSelf = getConfig().getBoolean("ikon.kendinden-gizle", true);
+        boolean hideSelf = !getConfig().getBoolean("ikon.kendini-goster", true);
         int period = Math.max(1, Math.min(4, getConfig().getInt("ikon.guncelleme-tick", 2)));
 
         Iterator<Map.Entry<UUID, Icon>> it = icons.entrySet().iterator();
@@ -349,7 +368,7 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
         Component head = MiniMessage.miniMessage().deserialize("<gradient:" + hex("duyuru.renk-baslik-1", "#00E5FF") + ":"
                 + hex(duel ? "duyuru.renk-baslik-2" : "duyuru.renk-ffa", duel ? "#7C4DFF" : "#FF8A65")
                 + "><bold>" + label + "</bold></gradient>");
-        String cmd = "/katil " + type + " " + ki.name;
+        String cmd = "/join " + type + " " + ki.name;
         Component button = Component.text("[Katıl]", btn).decorate(TextDecoration.BOLD)
                 .clickEvent(ClickEvent.runCommand(cmd))
                 .hoverEvent(HoverEvent.showText(Component.text("Tıkla ve katıl: " + ki.name, btn)));
@@ -369,7 +388,7 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
         }
     }
 
-    // ------------------------------------------------------------------ /katil
+    // ------------------------------------------------------------------ /join
 
     private void say(Player p, String key, String def) {
         p.sendMessage(Component.text(getConfig().getString("mesaj." + key, def), NamedTextColor.RED));
@@ -377,12 +396,12 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
 
     private void join(Player p, String[] a) {
         if (a.length < 2) {
-            p.sendMessage(Component.text(getConfig().getString("mesaj.kullanim", "Kullanım: /katil <duel|ffa> <kit>"), NamedTextColor.GRAY));
+            p.sendMessage(Component.text(getConfig().getString("mesaj.kullanim", "Kullanım: /join <duel|ffa> <kit>"), NamedTextColor.GRAY));
             return;
         }
         String type = a[0].toLowerCase(Locale.ROOT);
         String kitName = String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length));
-        if (!hook()) {
+        if (!hook2()) {
             say(p, "yapilamaz", "Şu an bu işlemi yapamazsın. Lobide olmalısın.");
             return;
         }
@@ -420,10 +439,10 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
                 if (!st.equals("lobby")) { say(p, "yapilamaz", "Şu an bu işlemi yapamazsın. Lobide olmalısın."); return; }
                 p.performCommand("ffa join " + kitName);
             } else {
-                p.sendMessage(Component.text(getConfig().getString("mesaj.kullanim", "Kullanım: /katil <duel|ffa> <kit>"), NamedTextColor.GRAY));
+                p.sendMessage(Component.text(getConfig().getString("mesaj.kullanim", "Kullanım: /join <duel|ffa> <kit>"), NamedTextColor.GRAY));
             }
         } catch (Throwable t) {
-            getLogger().warning("/katil hatasi: " + t);
+            getLogger().warning("/join hatasi: " + t);
             say(p, "yapilamaz", "Şu an bu işlemi yapamazsın. Lobide olmalısın.");
         }
     }
@@ -441,7 +460,7 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
 
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
-        if (cmd.getName().equalsIgnoreCase("katil")) {
+        if (cmd.getName().equalsIgnoreCase("join")) {
             if (s instanceof Player p) join(p, a);
             return true;
         }

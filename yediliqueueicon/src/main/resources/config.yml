@@ -1,14 +1,39 @@
-# YediliQueueIcon - Neptune sirasindaki oyuncunun kafasinin ustunde kit ikonu doner.
-# Neptune'a hic dokunmaz; sadece okur. Siradan/maca/sunucudan cikinca ikon kalkar.
-aktif: true
-yukseklik: 2.45        # oyuncunun ayagindan itibaren (isim etiketinin ustu)
-olcek: 0.6
-donus-hizi: 12         # tick basina derece
-guncelleme-tick: 2     # konum/donus yenileme (1-4)
-# Kendi ikonunu gormeyesin istersen true (diger oyuncular gorur)
-kendinden-gizle: true
-# Kit adina gore ozel materyal. Bos birakirsan Neptune'daki kit ikonu kullanilir.
-# Ornek:
-# materyal:
-#   crystalpvp: END_CRYSTAL
-materyal: {}
+# YediliQueueIcon - Neptune / NeptuneFFA yardimcisi. Neptune dosyalarina dokunmaz, sadece okur.
+
+# --- Kafa ustu donen ikon (sirada olan oyuncuda) ---
+ikon:
+  aktif: true
+  # ikon (zirh askisi kafasi) oyuncunun ayagindan itibaren bu yukseklikte; isim etiketinin ustunde durmasi icin
+  yukseklik: 1.9
+  donus-hizi: 12       # tick basina derece
+  guncelleme-tick: 2   # 1-4
+  kendinden-gizle: true
+  # Kit adina gore ozel materyal (bos birakirsan Neptune'daki kit ikonu). Ornek:
+  # materyal:
+  #   crystalpvp: END_CRYSTAL
+  materyal: {}
+
+# --- Sohbet duyurusu ---
+duyuru:
+  duel: true           # biri duel sirasina girince herkese
+  ffa: true            # biri FFA'ya girince herkese
+  bekleme-saniye: 15   # ayni oyuncu icin tekrar duyuru bekleme suresi
+  # Duyuru renkleri (RGB)
+  renk-baslik-1: "#00E5FF"
+  renk-baslik-2: "#7C4DFF"
+  renk-isim: "#FFFFFF"
+  renk-yazi: "#B0BEC5"
+  renk-kit: "#FFD54F"
+  renk-buton: "#69F0AE"
+  renk-ffa: "#FF8A65"
+
+mesaj:
+  maçta: "Maçtayken bu işlemi yapamazsın."
+  ffada-sira: "FFA'dayken sıraya girilemez. Önce /ffa leave ile çık."
+  ffada-ffa: "Zaten bir FFA'dasın."
+  sirada-ffa: "Sıradayken FFA'ya girilemez. Önce sıradan çık."
+  zaten-sirada: "Zaten bu sıradasın."
+  yapilamaz: "Şu an bu işlemi yapamazsın. Lobide olmalısın."
+  kit-yok: "Bu sıra/FFA artık bulunamadı."
+  katildin-sira: "Sıraya katıldın:"
+  kullanim: "Kullanım: /katil <duel|ffa> <kit>"

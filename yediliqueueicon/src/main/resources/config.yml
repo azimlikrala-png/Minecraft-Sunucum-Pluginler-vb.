@@ -1,0 +1,14 @@
+# YediliQueueIcon - Neptune sirasindaki oyuncunun kafasinin ustunde kit ikonu doner.
+# Neptune'a hic dokunmaz; sadece okur. Siradan/maca/sunucudan cikinca ikon kalkar.
+aktif: true
+yukseklik: 2.45        # oyuncunun ayagindan itibaren (isim etiketinin ustu)
+olcek: 0.6
+donus-hizi: 12         # tick basina derece
+guncelleme-tick: 2     # konum/donus yenileme (1-4)
+# Kendi ikonunu gormeyesin istersen true (diger oyuncular gorur)
+kendinden-gizle: true
+# Kit adina gore ozel materyal. Bos birakirsan Neptune'daki kit ikonu kullanilir.
+# Ornek:
+# materyal:
+#   crystalpvp: END_CRYSTAL
+materyal: {}

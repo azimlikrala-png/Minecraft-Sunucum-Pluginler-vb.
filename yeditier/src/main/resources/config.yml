@@ -1,0 +1,34 @@
+# Neon PostgreSQL baglantisi (sifreyi buraya yaz, kimseyle paylasma)
+veritabani:
+  host: "ep-icy-dream-bhgv9eyy-pooler.c-10.eu-central-1.aws.neon.tech"
+  port: 5432
+  isim: "neondb"
+  kullanici: "neondb_owner"
+  sifre: "BURAYA-SIFRE"
+
+# Neptune'daki kit materyalini ezmek istersen (site ikonu icin):
+#   kit-materyal:
+#     crystalpvp: END_CRYSTAL
+kit-materyal: {}
+
+# Neptune'un divisions.yml'sinden alinan tierler. renk: sitede gorunen renk.
+tierler:
+  LT5: {elo: 0,    renk: "#6b7280", materyal: COAL}
+  MT5: {elo: 100,  renk: "#9ca3af", materyal: COAL}
+  HT5: {elo: 200,  renk: "#e5e7eb", materyal: COAL_BLOCK}
+  LT4: {elo: 300,  renk: "#8d99ae", materyal: IRON_INGOT}
+  MT4: {elo: 400,  renk: "#b8c4d6", materyal: IRON_INGOT}
+  HT4: {elo: 500,  renk: "#f1f5f9", materyal: IRON_BLOCK}
+  LT3: {elo: 650,  renk: "#4ade80", materyal: GOLD_INGOT}
+  MT3: {elo: 800,  renk: "#16a34a", materyal: GOLD_INGOT}
+  HT3: {elo: 950,  renk: "#facc15", materyal: GOLD_BLOCK}
+  LT2: {elo: 1100, renk: "#67e8f9", materyal: DIAMOND}
+  MT2: {elo: 1250, renk: "#22b8cf", materyal: DIAMOND}
+  HT2: {elo: 1400, renk: "#3b82f6", materyal: DIAMOND_BLOCK}
+  LT1: {elo: 1600, renk: "#f472b6", materyal: EMERALD}
+  MT1: {elo: 1800, renk: "#a855f7", materyal: NETHERITE_INGOT}
+  HT1: {elo: 2000, renk: "#f59e0b", materyal: NETHER_STAR}
+
+mesaj:
+  yetki-yok: "&cBu komut icin yetkin yok."
+  kullanim: "&e/tier set <oyuncu> <kit> <elo> &7| &e/tier delete <oyuncu> <kit> &7| &e/tier bilgi <oyuncu> &7| &e/tier reload"

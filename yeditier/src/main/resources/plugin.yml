@@ -1,6 +1,6 @@
 name: YediliTier
 main: net.yedili.tier.YediliTier
-version: 1.0.0
+version: 1.1.0
 api-version: '1.21'
 authors: [YediliNETWORK]
 description: Kit bazli tier sistemi - Neon PostgreSQL ve siteyle senkron
@@ -8,7 +8,7 @@ softdepend: [Neptune]
 commands:
   tier:
     description: Tier yonetimi
-    usage: /tier <set|delete|bilgi|reload>
+    usage: /tier <set|delete|bilgi|import|reload>
     permission: yeditier.admin
 permissions:
   yeditier.admin:

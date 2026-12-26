@@ -31,4 +31,4 @@ tierler:
 
 mesaj:
   yetki-yok: "&cBu komut icin yetkin yok."
-  kullanim: "&e/tier set <oyuncu> <kit> <elo> &7| &e/tier delete <oyuncu> <kit> &7| &e/tier bilgi <oyuncu> &7| &e/tier reload"
+  kullanim: "&e/tier set <oyuncu> <kit> <elo> &7| &e/tier delete <oyuncu> <kit> &7| &e/tier bilgi <oyuncu> &7| &e/tier import &7| &e/tier reload"

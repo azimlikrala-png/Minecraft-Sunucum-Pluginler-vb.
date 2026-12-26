@@ -198,6 +198,108 @@ public final class YediliTier extends JavaPlugin implements TabExecutor {
         }
     }
 
+    // ------------------------------------------------------------------ Neptune'dan toplu aktarim
+
+    private volatile boolean importing = false;
+
+    /** Neptune'un kayitli tum oyuncularinin kit ELO'sunu okuyup (oynamis olanlar) veritabanina ekler. Elle girilenleri ezmez. */
+    private void importAll(CommandSender s) {
+        final Object psvc;
+        final java.lang.reflect.Method getProfile;
+        try {
+            Class<?> pc = neptuneClass("dev.lrxh.neptune.profile.ProfileService");
+            psvc = pc.getMethod("get").invoke(null);
+            getProfile = pc.getMethod("getProfile", UUID.class);
+        } catch (Throwable t) {
+            msg(s, "&cNeptune profil servisi bulunamadi: " + t);
+            return;
+        }
+        OfflinePlayer[] all = Bukkit.getOfflinePlayers();
+        List<UUID> ids = new ArrayList<>();
+        for (OfflinePlayer op : all) if (op.getName() != null) ids.add(op.getUniqueId());
+        if (ids.isEmpty()) { msg(s, "&eKayitli oyuncu bulunamadi."); return; }
+        importing = true;
+        msg(s, "&aAktarim basladi: &f" + ids.size() + " &aoyuncu taraniyor. Bitince haber verecegim.");
+        final int[] stat = {0, 0, 0}; // oyuncu, kayit, hata
+        final java.util.concurrent.atomic.AtomicInteger idx = new java.util.concurrent.atomic.AtomicInteger();
+        new org.bukkit.scheduler.BukkitRunnable() {
+            @Override
+            public void run() {
+                // her tick 2 oyuncu
+                for (int n = 0; n < 2; n++) {
+                    int i = idx.getAndIncrement();
+                    if (i >= ids.size()) {
+                        cancel();
+                        importing = false;
+                        db.execute(() -> {
+                            try (Connection c = connect()) { bump(c); } catch (Throwable ignored) { }
+                            reply(s, "&aAktarim bitti. &f" + stat[0] + " &aoyuncu, &f" + stat[1] + " &akit kaydi eklendi" + (stat[2] > 0 ? " &7(" + stat[2] + " hata)" : "") + ".");
+                        });
+                        return;
+                    }
+                    importOne(ids.get(i), psvc, getProfile, stat);
+                }
+            }
+        }.runTaskTimer(YediliTier.this, 20L, 1L);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void importOne(UUID id, Object psvc, java.lang.reflect.Method getProfile, int[] stat) {
+        try {
+            Object fut = getProfile.invoke(psvc, id);
+            ((java.util.concurrent.CompletableFuture<Object>) fut).orTimeout(8, java.util.concurrent.TimeUnit.SECONDS).whenComplete((prof, err) -> {
+                try {
+                    if (err != null || prof == null) { stat[2]++; return; }
+                    Object gd = prof.getClass().getMethod("getGameData").invoke(prof);
+                    Map<Object, Object> kd = (Map<Object, Object>) gd.getClass().getMethod("getKitDataInternal").invoke(gd);
+                    String name;
+                    try { name = String.valueOf(prof.getClass().getMethod("getUsername").invoke(prof)); } catch (Throwable t) { name = null; }
+                    OfflinePlayer op = Bukkit.getOfflinePlayer(id);
+                    if (name == null || name.equals("null")) name = op.getName();
+                    if (name == null) return;
+                    List<Object[]> rows = new ArrayList<>(); // kit, elo
+                    for (Map.Entry<Object, Object> e : kd.entrySet()) {
+                        Object kd1 = e.getValue();
+                        int wins = (int) kd1.getClass().getMethod("getWins").invoke(kd1);
+                        int losses = (int) kd1.getClass().getMethod("getLosses").invoke(kd1);
+                        if (wins + losses <= 0) continue;
+                        int elo = (int) kd1.getClass().getMethod("getElo").invoke(kd1);
+                        KitRow kr = kitRow(e.getKey());
+                        if (kr == null) continue;
+                        rows.add(new Object[]{kr, elo});
+                    }
+                    if (rows.isEmpty()) return;
+                    final String fname = name;
+                    final String plat = bedrock(id, fname) ? "bedrock" : "java";
+                    stat[0]++;
+                    db.execute(() -> {
+                        try (Connection c = connect()) {
+                            for (Object[] r : rows) {
+                                KitRow kr = (KitRow) r[0];
+                                upsertKit(c, kr, 0);
+                                try (PreparedStatement ps = c.prepareStatement(
+                                        "INSERT INTO tier_entries (uuid, name, kit, elo, platform, updated_at) VALUES (?,?,?,?,?, now()) ON CONFLICT (uuid, kit) DO NOTHING")) {
+                                    ps.setString(1, id.toString());
+                                    ps.setString(2, fname);
+                                    ps.setString(3, kr.name);
+                                    ps.setInt(4, (int) r[1]);
+                                    ps.setString(5, plat);
+                                    stat[1] += ps.executeUpdate();
+                                }
+                            }
+                        } catch (Throwable t) {
+                            stat[2]++;
+                        }
+                    });
+                } catch (Throwable t) {
+                    stat[2]++;
+                }
+            });
+        } catch (Throwable t) {
+            stat[2]++;
+        }
+    }
+
     // ------------------------------------------------------------------ komut
 
     private void msg(CommandSender s, String text) {
@@ -288,6 +390,10 @@ public final class YediliTier extends JavaPlugin implements TabExecutor {
                     }
                 });
             }
+            case "import", "aktar" -> {
+                if (importing) { msg(s, "&eAktarim zaten suruyor."); return true; }
+                importAll(s);
+            }
             case "bilgi", "info" -> {
                 if (a.length < 2) { msg(s, "&e/tier bilgi <oyuncu>"); return true; }
                 UUID id = resolve(a[1]);
@@ -341,7 +447,7 @@ public final class YediliTier extends JavaPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         if (!s.hasPermission("yeditier.admin")) return List.of();
         List<String> out = new ArrayList<>();
-        if (a.length == 1) out.addAll(List.of("set", "delete", "bilgi", "reload"));
+        if (a.length == 1) out.addAll(List.of("set", "delete", "bilgi", "import", "reload"));
         else if (a.length == 2 && !a[0].equalsIgnoreCase("reload")) for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
         else if (a.length == 3 && (a[0].equalsIgnoreCase("set") || a[0].equalsIgnoreCase("delete"))) for (KitRow k : neptuneKits()) out.add(k.name);
         else if (a.length == 4 && a[0].equalsIgnoreCase("set")) for (Object[] t : tiers) out.add(String.valueOf(t[1]));

@@ -1,6 +1,6 @@
 name: YediliQueueIcon
 main: net.yedili.queueicon.YediliQueueIcon
-version: 2.4.0
+version: 2.5.0
 api-version: '1.21'
 authors: [YediliNETWORK]
 description: Neptune/NeptuneFFA - siradaki oyuncunun ustunde donen kit ikonu ve tiklanabilir sira/FFA duyurusu

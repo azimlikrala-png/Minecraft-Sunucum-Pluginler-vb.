@@ -259,6 +259,8 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
         double h = getConfig().getDouble("ikon.yukseklik", 1.9);
         float speed = (float) getConfig().getDouble("ikon.donus-hizi", 12);
         boolean hideSelf = !getConfig().getBoolean("ikon.kendini-goster", true);
+        final boolean hand = !"kask".equalsIgnoreCase(getConfig().getString("ikon.mod", "el"));
+        if (hand) h += getConfig().getDouble("ikon.el-yukseklik-ek", 0.35);
         int period = Math.max(1, Math.min(4, getConfig().getInt("ikon.guncelleme-tick", 2)));
 
         Iterator<Map.Entry<UUID, Icon>> it = icons.entrySet().iterator();
@@ -290,16 +292,18 @@ public final class YediliQueueIcon extends JavaPlugin implements Listener, Comma
                     a.setInvulnerable(true);
                     a.setSilent(true);
                     a.setBasePlate(false);
-                    a.setArms(false);
+                    a.setArms(hand);
                     a.setPersistent(false);
                     a.setCanPickupItems(false);
-                    a.getEquipment().setHelmet(new ItemStack(fm));
+                    if (hand) a.getEquipment().setItemInMainHand(new ItemStack(fm));
+                    else a.getEquipment().setHelmet(new ItemStack(fm));
                 });
                 if (hideSelf) p.hideEntity(this, ic.stand);
                 icons.put(en.getKey(), ic);
             } else if (ic.mat != mat) {
                 ic.mat = mat;
-                ic.stand.getEquipment().setHelmet(new ItemStack(mat));
+                if (hand) ic.stand.getEquipment().setItemInMainHand(new ItemStack(mat));
+                else ic.stand.getEquipment().setHelmet(new ItemStack(mat));
             }
             ic.yaw = (ic.yaw + speed * period) % 360f;
             base.setYaw(ic.yaw);

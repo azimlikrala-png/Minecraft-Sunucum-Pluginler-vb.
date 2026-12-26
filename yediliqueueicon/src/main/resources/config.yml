@@ -5,6 +5,9 @@ ikon:
   aktif: true
   # ikon (zirh askisi kafasi) oyuncunun ayagindan itibaren bu yukseklikte; isim etiketinin ustunde durmasi icin
   yukseklik: 1.9
+  # mod: el = esya zirh askisinin elinde (Bedrock'ta gorunur), kask = kafada (Bedrock bazi esyalari gostermez)
+  mod: el
+  el-yukseklik-ek: 0.35
   donus-hizi: 12       # tick basina derece
   guncelleme-tick: 2   # 1-4
   kendini-goster: true   # true: kendi ikonunu da gorursun (3. sahis bakista)

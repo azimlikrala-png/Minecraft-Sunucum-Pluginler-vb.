@@ -202,7 +202,7 @@ public final class YediliTier extends JavaPlugin implements TabExecutor {
 
     private volatile boolean importing = false;
 
-    /** Neptune'un kayitli tum oyuncularinin kit ELO'sunu okuyup (oynamis olanlar) veritabanina ekler. Elle girilenleri ezmez. */
+    /** Neptune'un kayitli tum oyuncularinin kit ELO'sunu okuyup (oynamis olanlar) veritabanina ekler. ELO degerini ezmez, sadece ismi gunceller. */
     private void importAll(CommandSender s) {
         final Object psvc;
         final java.lang.reflect.Method getProfile;
@@ -251,11 +251,13 @@ public final class YediliTier extends JavaPlugin implements TabExecutor {
                 try {
                     if (err != null || prof == null) { stat[2]++; return; }
                     Object gd = prof.getClass().getMethod("getGameData").invoke(prof);
-                    Map<Object, Object> kd = (Map<Object, Object>) gd.getClass().getMethod("getKitDataInternal").invoke(gd);
-                    String name;
-                    try { name = String.valueOf(prof.getClass().getMethod("getUsername").invoke(prof)); } catch (Throwable t) { name = null; }
                     OfflinePlayer op = Bukkit.getOfflinePlayer(id);
-                    if (name == null || name.equals("null")) name = op.getName();
+                    String name = op.getName();
+                    if (name == null || name.isBlank()) {
+                        try { name = String.valueOf(prof.getClass().getMethod("getUsername").invoke(prof)); } catch (Throwable t) { name = null; }
+                    }
+                    if (name == null || name.equals("null") || name.equalsIgnoreCase("username")) return;
+                    Map<Object, Object> kd = (Map<Object, Object>) gd.getClass().getMethod("getKitDataInternal").invoke(gd);
                     if (name == null) return;
                     List<Object[]> rows = new ArrayList<>(); // kit, elo
                     for (Map.Entry<Object, Object> e : kd.entrySet()) {
@@ -278,7 +280,7 @@ public final class YediliTier extends JavaPlugin implements TabExecutor {
                                 KitRow kr = (KitRow) r[0];
                                 upsertKit(c, kr, 0);
                                 try (PreparedStatement ps = c.prepareStatement(
-                                        "INSERT INTO tier_entries (uuid, name, kit, elo, platform, updated_at) VALUES (?,?,?,?,?, now()) ON CONFLICT (uuid, kit) DO NOTHING")) {
+                                        "INSERT INTO tier_entries (uuid, name, kit, elo, platform, updated_at) VALUES (?,?,?,?,?, now()) ON CONFLICT (uuid, kit) DO UPDATE SET name=EXCLUDED.name, platform=EXCLUDED.platform")) {
                                     ps.setString(1, id.toString());
                                     ps.setString(2, fname);
                                     ps.setString(3, kr.name);

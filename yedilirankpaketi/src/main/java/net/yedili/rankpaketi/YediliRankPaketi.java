@@ -24,11 +24,11 @@ import java.util.Properties;
  * Velocity'ye kurulur. Java oyunculara YediliNETWORK rutbe/baslik kaynak paketini otomatik indirtir,
  * Bedrock paketini de Geyser'in packs klasorune kopyalar.
  */
-@Plugin(id = "yedilirankpaketi", name = "YediliRankPaketi", version = "1.0.8", authors = {"YediliNETWORK"})
+@Plugin(id = "yedilirankpaketi", name = "YediliRankPaketi", version = "1.0.9", authors = {"YediliNETWORK"})
 public final class YediliRankPaketi {
     private static final String DEFAULT_URL =
             "https://github.com/azimlikrala-png/Minecraft-Sunucum-Pluginler-vb./releases/download/rankpaketi-son-surum/YediliRank-Java.zip";
-    private static final String DEFAULT_SHA1 = "e7c41262e055d97b85a9433438ab103d3e0c5358";
+    private static final String DEFAULT_SHA1 = "3f5bb33229bce0af657366ffa7d7c733f3880203";
 
     private final ProxyServer proxy;
     private final Logger log;
